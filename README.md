@@ -67,10 +67,12 @@ The local `notebook.mplstyle` uses smaller text and narrower fonts than the shar
 
 ## Checks
 
-Install Node.js 26 and [pnpm](https://pnpm.io/installation). Use the pnpm version pinned in `package.json`. Before opening a PR, install the locked spellchecker packages and run:
+Install [fnm](https://github.com/Schniz/fnm) to select the Node.js version in `.nvmrc`, and install [pnpm](https://pnpm.io/installation). Use the pnpm version pinned in `package.json`. Before opening a PR, install the locked spellchecker packages and run:
 
 ```bash
 uv run ruff check src tests scripts
+fnm install
+fnm use
 pnpm install --frozen-lockfile
 pnpm run spellcheck
 ```
