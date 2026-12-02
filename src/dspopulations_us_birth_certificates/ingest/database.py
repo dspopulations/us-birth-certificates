@@ -9,11 +9,13 @@ import threading
 import time
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 import duckdb
 import psutil
 import pyarrow as pa
 
+from dspopulations_us_birth_certificates.data_utils import required_row
 from dspopulations_us_birth_certificates.preparation import derive_columns
 
 from .layouts import ROOT, TYPES, Layout, identifier, sha256
@@ -177,7 +179,7 @@ def import_year(
             saved_state = con.execute(
                 "SELECT state FROM __natality_build WHERE id=1"
             ).fetchone()
-            previous = (
+            previous: dict[str, Any] = (
                 json.loads(saved_state[0])
                 if saved_state
                 else {"identity": {"year": layout.year}, "status": "incomplete"}
@@ -188,7 +190,9 @@ def import_year(
                 previous["identity"] == identity
                 and previous["status"] == "source_validated"
             ):
-                count = con.execute("SELECT count(*) FROM us_births").fetchone()[0]
+                count = required_row(
+                    con.execute("SELECT count(*) FROM us_births").fetchone()
+                )[0]
                 if count != source["expected_counts"]["occurrence"]:
                     raise ValueError("Completed pilot row count changed")
                 return {**previous, "reused": True}

@@ -417,7 +417,8 @@ def s_anchor_shrinkage_plot(
     )
     race_colours = _colours().RACE_COLOURS
     fig, axes = plt.subplots(1, 2, figsize=styles.FIGSIZE_XL, sharex=True)
-    for (race_idx, race), sub in table.groupby(["race_idx", "race"], sort=False):
+    # pandas types group keys as Hashable; a list of keys yields tuples.
+    for (race_idx, race), sub in table.groupby(["race_idx", "race"], sort=False):  # ty: ignore[not-iterable]
         colour = race_colours[race_idx] if race_idx < len(race_colours) else None
         axes[0].plot(
             sub["year"], sub["sd_ratio"], marker="o", ms=3, color=colour, label=race
@@ -812,7 +813,7 @@ def decomposition_by_race(
     ax.legend()
     fig.tight_layout()
     # Attach the tidy data as an attribute for the rendering CLI to save.
-    fig._selection_data = summary  # type: ignore[attr-defined]
+    fig._selection_data = summary  # ty: ignore[missing-attribute]
     return fig
 
 

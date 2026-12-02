@@ -6,6 +6,8 @@ import re
 
 import duckdb
 
+from dspopulations_us_birth_certificates.data_utils import required_row
+
 
 def require_complete_estimates(
     con: duckdb.DuckDBPyConnection, columns: list[str]
@@ -82,14 +84,16 @@ def reference_coverage(con: duckdb.DuckDBPyConnection, year: int) -> dict:
     results = {}
     for table, filename, values, column, expression in REFERENCE_TABLES:
         keys = "year, mracehisp_c" if column is None else "year"
-        duplicates = con.execute(
-            f"SELECT count(*) FROM (SELECT {keys} FROM {table} "
-            f"GROUP BY {keys} HAVING count(*)>1)"
-        ).fetchone()[0]
+        duplicates = required_row(
+            con.execute(
+                f"SELECT count(*) FROM (SELECT {keys} FROM {table} "
+                f"GROUP BY {keys} HAVING count(*)>1)"
+            ).fetchone()
+        )[0]
         key_null = " OR ".join(f"{k.strip()} IS NULL" for k in keys.split(","))
-        missing_keys = con.execute(
-            f"SELECT count(*) FROM {table} WHERE {key_null}"
-        ).fetchone()[0]
+        missing_keys = required_row(
+            con.execute(f"SELECT count(*) FROM {table} WHERE {key_null}").fetchone()
+        )[0]
         if duplicates or missing_keys:
             raise ValueError(f"Missing or duplicate reference keys in {table}")
         years = [
@@ -99,17 +103,21 @@ def reference_coverage(con: duckdb.DuckDBPyConnection, year: int) -> dict:
             ).fetchall()
         ]
         null_values = " OR ".join(f"{c} IS NULL" for c in values)
-        rows, incomplete = con.execute(
-            f"SELECT count(*), count(*) FILTER (WHERE {null_values}) FROM {table} WHERE year=?",
-            [year],
-        ).fetchone()
+        rows, incomplete = required_row(
+            con.execute(
+                f"SELECT count(*), count(*) FILTER (WHERE {null_values}) FROM {table} WHERE year=?",
+                [year],
+            ).fetchone()
+        )
         join = "b.year=r.year" + (
             " AND b.mracehisp_c=r.mracehisp_c" if column is None else ""
         )
-        unmatched = con.execute(
-            f"SELECT count(*) FROM us_births b LEFT JOIN {table} r ON {join} WHERE b.year=? AND r.year IS NULL",
-            [year],
-        ).fetchone()[0]
+        unmatched = required_row(
+            con.execute(
+                f"SELECT count(*) FROM us_births b LEFT JOIN {table} r ON {join} WHERE b.year=? AND r.year IS NULL",
+                [year],
+            ).fetchone()
+        )[0]
         result = {
             "file": filename,
             "available_years": years,
@@ -123,18 +131,22 @@ def reference_coverage(con: duckdb.DuckDBPyConnection, year: int) -> dict:
             # An unmatched year leaves even non-case weights NULL. A zero would
             # conceal the absence of the year-specific recording assumptions.
             expected = f"CASE WHEN r.year IS NOT NULL THEN {expression} END"
-            mismatch = con.execute(
-                f"""
+            mismatch = required_row(
+                con.execute(
+                    f"""
                 SELECT count(*) FROM us_births b LEFT JOIN {table} r ON {join}
                 WHERE b.year=? AND round(b.{column},12) IS DISTINCT FROM round(({expected}),12)
             """,
-                [year],
-            ).fetchone()[0]
+                    [year],
+                ).fetchone()
+            )[0]
             result["derived_value_mismatches"] = mismatch
-            result["missing_derived_values"] = con.execute(
-                f"SELECT count(*) FROM us_births WHERE year=? AND {column} IS NULL",
-                [year],
-            ).fetchone()[0]
+            result["missing_derived_values"] = required_row(
+                con.execute(
+                    f"SELECT count(*) FROM us_births WHERE year=? AND {column} IS NULL",
+                    [year],
+                ).fetchone()
+            )[0]
         else:
             result["note"] = (
                 "Loaded reference only; ethnicity probability columns remain unimplemented placeholders."

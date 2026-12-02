@@ -33,12 +33,13 @@ from dspopulations_us_birth_certificates.selection.priors import (
 )
 
 SelectionRunConfigName = Literal["dev", "reporting"]
+NutsSampler = Literal["pymc", "nutpie", "numpyro", "blackjax"]
 Variant = Literal["A", "B", "C", "D"]
 
 MODEL_ID = "selection"
 
 
-_SELECTION_PRESETS: dict[str, dict[str, Any]] = {
+_SELECTION_PRESETS: dict[SelectionRunConfigName, dict[str, Any]] = {
     "dev": {
         "draws": 1000,
         "tune": 1000,
@@ -71,7 +72,7 @@ class RunConfig:
     target_accept: float
     prior_predictive_samples: int
     posterior_predictive: bool
-    nuts_sampler: str
+    nuts_sampler: NutsSampler
     random_seed: int = 47
 
 
@@ -104,7 +105,7 @@ def selection_run_config(
     return RunConfig(name=name, random_seed=random_seed, **_SELECTION_PRESETS[name])
 
 
-def preset_names() -> tuple[str, ...]:
+def preset_names() -> tuple[SelectionRunConfigName, ...]:
     return tuple(_SELECTION_PRESETS)
 
 
@@ -174,6 +175,7 @@ class SelectionModelConfig:
 __all__ = [
     "MODEL_ID",
     "FitContext",
+    "NutsSampler",
     "RunConfig",
     "SelectionModelConfig",
     "SelectionRunConfigName",

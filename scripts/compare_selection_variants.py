@@ -355,7 +355,9 @@ def build_comparison(
                 ("s_race", "s_race["),
             ):
                 df = _extract_summary_rows(summary, prefix)
-                for idx, row in df.iterrows():
+                for label, row in df.iterrows():
+                    # pandas types index labels as Hashable; these are race indices.
+                    idx = int(label)  # ty: ignore[invalid-argument-type]
                     rows.append(
                         {
                             "variant": variant,

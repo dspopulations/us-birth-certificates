@@ -41,7 +41,7 @@ def test_run_config_reporting_tighter_than_dev() -> None:
 
 def test_run_config_rejects_unknown_name() -> None:
     with pytest.raises(ValueError, match="Unknown selection run profile"):
-        selection_run_config("bogus")  # type: ignore[arg-type]
+        selection_run_config("bogus")  # ty: ignore[invalid-argument-type]  # deliberately unknown
 
 
 def test_run_config_respects_random_seed() -> None:

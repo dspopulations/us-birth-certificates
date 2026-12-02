@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
+from typing import Any
 
 import pandas as pd
 import xarray as xr
@@ -51,7 +52,7 @@ def main(argv=None):
             "validation",
         )
     }
-    provenance = {}
+    provenance: dict[str, dict[str, Any]] = {}
     reference_cells = None
     reference_years = None
     for scenario in args.scenarios:

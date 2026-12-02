@@ -8,6 +8,7 @@ from pathlib import Path
 
 import duckdb
 
+from dspopulations_us_birth_certificates.data_utils import required_row
 from dspopulations_us_birth_certificates.reference_data import reference_coverage
 from dspopulations_us_birth_certificates.variables import IMPORTED_VARS
 
@@ -74,9 +75,9 @@ def _normalised(field: dict, *, legacy: bool) -> str:
 
 
 def _difference_count(con, left: str, right: str) -> int:
-    return con.execute(
-        f"SELECT count(*) FROM (({left}) EXCEPT ALL ({right}))"
-    ).fetchone()[0]
+    return required_row(
+        con.execute(f"SELECT count(*) FROM (({left}) EXCEPT ALL ({right}))").fetchone()
+    )[0]
 
 
 def compare_database(
@@ -97,7 +98,11 @@ def compare_database(
         check.execute("SET memory_limit = ?", [memory_limit])
         check.execute("SET threads = ?", [threads])
         build = json.loads(
-            check.execute("SELECT state FROM __natality_build WHERE id=1").fetchone()[0]
+            required_row(
+                check.execute(
+                    "SELECT state FROM __natality_build WHERE id=1"
+                ).fetchone()
+            )[0]
         )
         if (
             build["status"] != "source_validated"
@@ -148,9 +153,12 @@ def compare_database(
             ("candidate", "pilot", "year"),
             ("baseline", "old", "year"),
         ):
-            report[f"{side}_count"] = con.execute(
-                f"SELECT count(*) FROM {table}.us_births WHERE {where}=?", [layout.year]
-            ).fetchone()[0]
+            report[f"{side}_count"] = required_row(
+                con.execute(
+                    f"SELECT count(*) FROM {table}.us_births WHERE {where}=?",
+                    [layout.year],
+                ).fetchone()
+            )[0]
         expected_count = layout.source["expected_counts"]["occurrence"]
         # Scan one column at a time. Outputs contain aggregates, never source rows.
         for name in IMPORTED_VARS:
@@ -160,11 +168,13 @@ def compare_database(
                 f"SELECT CAST({identifier(name)} AS {cast}) value, count(*) n FROM {table}.us_births WHERE {year_col}={layout.year} GROUP BY value"
                 for table, year_col in (("pilot", "year"), ("old", "year"))
             ]
-            changed = con.execute(f"""
+            changed = required_row(
+                con.execute(f"""
                 WITH a AS ({queries[0]}), b AS ({queries[1]})
                 SELECT coalesce(sum(abs(coalesce(a.n,0)-coalesce(b.n,0))),0)::BIGINT
                 FROM a FULL OUTER JOIN b ON a.value IS NOT DISTINCT FROM b.value
-            """).fetchone()[0]
+            """).fetchone()
+            )[0]
             report["field_comparisons"][name] = {
                 "frequency_count_absolute_difference": changed,
                 "expected_explanation": EXPECTED_DIFFERENCES.get(name)

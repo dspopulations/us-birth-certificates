@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import math
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
@@ -34,7 +35,7 @@ DEFAULT_INTERVAL_PROB = DEFAULT_ETI_PROB
 
 
 def _inv_logit(x: np.ndarray | float) -> np.ndarray:
-    return invlogit(np.asarray(x, dtype=float))
+    return np.asarray(invlogit(np.asarray(x, dtype=float)))
 
 
 def _summary(
@@ -131,7 +132,7 @@ def _natural_expected_by_year_age(
 def _theta_lb_age_for_report(
     idata: Any,
     cells: pd.DataFrame,
-    priors_config: dict[str, object],
+    priors_config: dict[str, Any],
     *,
     n_age: int,
 ) -> np.ndarray:
@@ -173,7 +174,9 @@ def _age_reduction_variable(idata: Any) -> str | None:
     return None
 
 
-def _age_labels(cells: pd.DataFrame, rho_year_age: Any | None = None) -> list[object]:
+def _age_labels(
+    cells: pd.DataFrame, rho_year_age: Any | None = None
+) -> list[str | int]:
     """Resolve report labels for age bands or exact maternal ages."""
     if "maternal_age" in cells:
         n_age = int(cells["age_idx"].max()) + 1 if len(cells) else 0
@@ -211,7 +214,7 @@ def _maternal_age_band_index(maternal_age: np.ndarray) -> np.ndarray:
 
 
 def _prior_rho_table(
-    priors_config: dict[str, object],
+    priors_config: dict[str, Any],
     *,
     interval_prob: float,
 ) -> pd.DataFrame:
@@ -330,7 +333,7 @@ def _fitted_reduction_prior(idata, priors_config, years, interval_prob, model_co
 def accounting_by_year_table(
     idata: Any,
     cells: pd.DataFrame,
-    priors_config: dict[str, object],
+    priors_config: dict[str, Any],
     *,
     year_range: tuple[int, int] | None,
     interval_prob: float = DEFAULT_INTERVAL_PROB,
@@ -392,7 +395,7 @@ def headline_table(
     idata: Any,
     cells: pd.DataFrame,
     accounting: pd.DataFrame,
-    priors_config: dict[str, object],
+    priors_config: dict[str, Any],
     *,
     interval_prob: float = DEFAULT_INTERVAL_PROB,
 ) -> pd.DataFrame:
@@ -504,7 +507,7 @@ def reduction_prior_posterior_table(
 def age_reduction_by_year_table(
     idata: Any,
     cells: pd.DataFrame,
-    priors_config: dict[str, object],
+    priors_config: dict[str, Any],
     *,
     year_range: tuple[int, int] | None,
     interval_prob: float = DEFAULT_INTERVAL_PROB,
@@ -688,7 +691,7 @@ def age_reduction_by_year_table(
 
 def recording_s_table(
     idata: Any,
-    priors_config: dict[str, object],
+    priors_config: dict[str, Any],
     *,
     interval_prob: float = DEFAULT_INTERVAL_PROB,
 ) -> pd.DataFrame:
@@ -725,7 +728,7 @@ def recording_s_table(
 
 def recording_s_by_year_table(
     idata: Any,
-    priors_config: dict[str, object],
+    priors_config: dict[str, Any],
     *,
     years: list[int],
     recording_model: str = "constant",
@@ -825,7 +828,7 @@ def posterior_predictive_table(
     cells: pd.DataFrame,
     *,
     group_col: str,
-    labels: list[str | int],
+    labels: Sequence[str | int],
     interval_prob: float = DEFAULT_INTERVAL_PROB,
 ) -> pd.DataFrame:
     """Aggregate posterior predictive recorded DS counts by one cell column."""
@@ -861,7 +864,7 @@ def posterior_predictive_age_year_table(
     cells: pd.DataFrame,
     *,
     years: list[int],
-    age_labels: list[object],
+    age_labels: Sequence[str | int],
     interval_prob: float = DEFAULT_INTERVAL_PROB,
 ) -> pd.DataFrame:
     """Summarise cell-level PPC residuals across the complete age-year grid."""
@@ -1156,9 +1159,7 @@ def _age_reduction_plot(
     return fig
 
 
-def _recording_s_plot(
-    idata: Any, table: pd.DataFrame, priors_config: dict[str, object]
-):
+def _recording_s_plot(idata: Any, table: pd.DataFrame, priors_config: dict[str, Any]):
     import matplotlib.pyplot as plt
 
     rng = np.random.default_rng(47)
@@ -1173,8 +1174,9 @@ def _recording_s_plot(
     posterior_draws = idata.posterior["recording_s"].values.reshape(-1)
     fig, ax = plt.subplots(figsize=(7, 4.2))
     bins = np.linspace(0, 1, 50)
-    ax.hist(prior_draws, bins=bins, density=True, alpha=0.25, label="prior")
-    ax.hist(posterior_draws, bins=bins, density=True, alpha=0.55, label="posterior")
+    # Matplotlib's stub omits arrays from the accepted ``bins`` types.
+    ax.hist(prior_draws, bins=bins, density=True, alpha=0.25, label="prior")  # ty: ignore[invalid-argument-type]
+    ax.hist(posterior_draws, bins=bins, density=True, alpha=0.55, label="posterior")  # ty: ignore[invalid-argument-type]
     ax.axvline(
         table["posterior_mean"].iloc[0],
         color="black",
@@ -1226,7 +1228,7 @@ def render_core_all(
     cells: pd.DataFrame,
     out_dir: Path,
     *,
-    priors_config: dict[str, object],
+    priors_config: dict[str, Any],
     year_range: tuple[int, int] | None = None,
     recording_model: str = "constant",
     interval_prob: float = DEFAULT_INTERVAL_PROB,
@@ -1285,7 +1287,7 @@ def render_core_all(
         interval_prob=interval_prob,
     )
     age_reduction_variable = _age_reduction_variable(idata)
-    age_labels: list[object] = AGE_LEVELS
+    age_labels: Sequence[str | int] = AGE_LEVELS
     exact_age_model = "maternal_age" in cells
     if exact_age_model:
         age_labels = _age_labels(cells)

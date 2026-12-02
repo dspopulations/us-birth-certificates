@@ -169,8 +169,10 @@ def open_member(path: Path, layout: Layout):
     # A file for stderr prevents a full pipe from stopping the decompressor.
     with tempfile.TemporaryFile() as errors:
         process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=errors)
+        stdout = process.stdout
+        assert stdout is not None  # stdout=PIPE always creates a pipe.
         try:
-            reader = CheckedReader(process.stdout, member)
+            reader = CheckedReader(stdout, member)
             yield reader, Path(command[0]).name
             code = process.wait(timeout=60)
             if code:
@@ -184,4 +186,4 @@ def open_member(path: Path, layout: Layout):
                 except subprocess.TimeoutExpired:
                     process.kill()
                     process.wait()
-            process.stdout.close()
+            stdout.close()

@@ -351,7 +351,8 @@ def summarise_cells(cells: pd.DataFrame) -> dict[str, Any]:
         "n_total": n_total,
         "r_total": r_total,
         "recorded_rate": (r_total / n_total) if n_total else float("nan"),
-        **{k: cells.attrs.get(k) for k in cells.attrs},
+        # pandas types attrs keys as Hashable; this pipeline sets str keys.
+        **{str(k): v for k, v in cells.attrs.items()},
     }
 
 

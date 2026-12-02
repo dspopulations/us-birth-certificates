@@ -44,14 +44,17 @@ Use Python 3.14 through uv from the repository root:
 ```bash
 uv sync --locked
 uv run ruff check src tests scripts
+uv run ty check
 pnpm install --frozen-lockfile
 pnpm run spellcheck
 uv run pytest
 ```
 
-Run both lint and spellcheck before creating a PR and resolve findings. Spellcheck uses en-GB and `config/spellcheck/allow-en.txt`. Add legitimate unknown terms to that dictionary. Do not rewrite accurate prose to evade false positives.
+Run lint, type checks and spellcheck before creating a PR and resolve findings. Spellcheck uses en-GB and `config/spellcheck/allow-en.txt`. Add legitimate unknown terms to that dictionary. Do not rewrite accurate prose to evade false positives.
 
 The default pytest run excludes `slow` tests. Run `uv run pytest -m slow` when changes require posterior-quality or parameter-recovery checks. Format changed Python files with `uv run ruff format`.
+
+`uv run ty check` checks `src`, `scripts` and `tests` with the `[tool.ty]` settings in `pyproject.toml`. CI and the editor language server read the same settings. Fix the code or annotation first. For an inaccurate third-party annotation or a test that passes invalid input on purpose, add `# ty: ignore[rule-name]` on the reported line and a comment giving the reason. Read `itertuples()` rows by attribute through `data_utils.iter_rows()`, and check DuckDB `fetchone()` results with `data_utils.required_row()`.
 
 The configured platforms are Linux x86-64 and arm64, macOS arm64 and Windows AMD64. macOS needs `brew install libomp` for boosting libraries. Graph plots need Graphviz `dot`; report rendering needs Quarto. These are separate system dependencies.
 

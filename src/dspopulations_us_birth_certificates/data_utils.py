@@ -1,3 +1,6 @@
+from collections.abc import Iterator
+from typing import Any
+
 import duckdb
 import numpy as np
 import pandas as pd
@@ -5,6 +8,23 @@ import pyarrow as pa
 import pyarrow.compute as pc
 
 from dspopulations_us_birth_certificates.variables import Variables as vars
+
+
+def iter_rows(frame: pd.DataFrame, *, index: bool = True) -> Iterator[Any]:
+    """Yield the named tuples from ``frame.itertuples()``.
+
+    pandas annotates each row as ``tuple[Any, ...]``, so a type checker rejects
+    column attributes such as ``row.year``. This wrapper types each row as
+    ``Any`` and yields the same rows.
+    """
+    return iter(frame.itertuples(index=index))
+
+
+def required_row(row: tuple[Any, ...] | None) -> tuple[Any, ...]:
+    """Return a DuckDB ``fetchone()`` result, or raise if the query found no row."""
+    if row is None:
+        raise LookupError("The query returned no rows")
+    return row
 
 
 def load_predictors_data(

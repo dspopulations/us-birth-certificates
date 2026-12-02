@@ -14,6 +14,8 @@ import pandas as pd
 import pytest
 import xarray as xr
 
+from dspopulations_us_birth_certificates.data_utils import iter_rows
+
 matplotlib.use("Agg")
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -683,7 +685,7 @@ def test_end_to_end_audit_is_read_only_and_writes_provenance(
 
     records: list[pd.DataFrame] = []
     code_by_race_idx = {0: 1, 1: 2, 2: 3, 3: 4, 4: 5, 5: None, 6: 6}
-    for row in _race_cells().itertuples(index=False):
+    for row in iter_rows(_race_cells(), index=False):
         n = int(row.N_cell)
         recorded = int(row.R_cell)
         records.append(

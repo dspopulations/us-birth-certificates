@@ -5,9 +5,11 @@ from __future__ import annotations
 import json
 import time
 from pathlib import Path
+from typing import Any
 
 import duckdb
 
+from dspopulations_us_birth_certificates.data_utils import required_row
 from dspopulations_us_birth_certificates.reference_data import REFERENCE_TABLES
 
 from .database import MemoryMonitor, protect_output
@@ -28,9 +30,11 @@ def _managed_state(path: Path) -> dict:
                 f"Existing output is not a managed combined database: {path}"
             )
         return json.loads(
-            con.execute("SELECT state FROM __natality_combined WHERE id=1").fetchone()[
-                0
-            ]
+            required_row(
+                con.execute(
+                    "SELECT state FROM __natality_combined WHERE id=1"
+                ).fetchone()
+            )[0]
         )
 
 
@@ -61,7 +65,7 @@ def combine_years(
     building = output.with_suffix(".building.db")
     protect_output(building, baseline)
     schema = {}
-    inputs = []
+    inputs: list[dict[str, Any]] = []
     references = None
     for year, path in sorted(annual.items()):
         protect_output(output, path)
@@ -72,9 +76,11 @@ def combine_years(
         fingerprint = sha256(path)
         with duckdb.connect(str(path), read_only=True) as con:
             build = json.loads(
-                con.execute("SELECT state FROM __natality_build WHERE id=1").fetchone()[
-                    0
-                ]
+                required_row(
+                    con.execute(
+                        "SELECT state FROM __natality_build WHERE id=1"
+                    ).fetchone()
+                )[0]
             )
             identity = build["identity"]
             if (
@@ -135,7 +141,7 @@ def combine_years(
     started = time.monotonic()
     names = ", ".join(identifier(n) for n in schema)
     row_hash = f"hash({names})"
-    state = {"identity": identity, "status": "loading"}
+    state: dict[str, Any] = {"identity": identity, "status": "loading"}
     with MemoryMonitor() as monitor:
         with duckdb.connect(str(building)) as con:
             con.execute("SET memory_limit = ?", [memory_limit])
@@ -188,9 +194,11 @@ def combine_years(
                 con.execute(
                     f"CREATE TEMP VIEW incoming AS SELECT {projection} FROM annual.us_births"
                 )
-                expected = con.execute(
-                    f"SELECT count(*), bit_xor({row_hash}), sum({row_hash}::HUGEINT)::VARCHAR FROM incoming"
-                ).fetchone()
+                expected = required_row(
+                    con.execute(
+                        f"SELECT count(*), bit_xor({row_hash}), sum({row_hash}::HUGEINT)::VARCHAR FROM incoming"
+                    ).fetchone()
+                )
                 if expected[0] != item["rows"]:
                     raise ValueError(f"Annual row count changed: {year}")
                 con.execute("BEGIN")

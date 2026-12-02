@@ -30,7 +30,7 @@ from dspopulations_us_birth_certificates.selection.data import (
 def _make_row(
     *,
     year: int,
-    mage_c: int,
+    mage_c: int | None,
     mracehisp_c: int | None = 1,
     meduc: int | None = 3,
     pay_rec: int | None = 2,

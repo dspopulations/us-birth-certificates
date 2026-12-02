@@ -67,7 +67,14 @@ from dspopulations_us_birth_certificates.selection import (
     selection_run_config,
     summarise_cells,
 )
-from dspopulations_us_birth_certificates.selection.model import year_slice_for_anchor
+from dspopulations_us_birth_certificates.selection.config import (
+    SelectionRunConfigName,
+    Variant,
+)
+from dspopulations_us_birth_certificates.selection.model import (
+    Spec,
+    year_slice_for_anchor,
+)
 from dspopulations_us_birth_certificates.selection.render import (
     DEFAULT_STRATA,
     RenderOptions,
@@ -84,9 +91,9 @@ VARIANT_D_PREDICTIONS_MODEL_ID = "usbc11_m1_cn"
 
 @dataclass
 class FitSelectionCliConfig:
-    variant: str
-    spec: str
-    profile: str
+    variant: Variant
+    spec: Spec
+    profile: SelectionRunConfigName
     start_year: int
     end_year: int
     random_seed: int

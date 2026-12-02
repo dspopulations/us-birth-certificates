@@ -5,10 +5,12 @@ from __future__ import annotations
 import json
 import time
 from pathlib import Path
+from typing import Any
 
 import duckdb
 
 from dspopulations_us_birth_certificates.chance import get_ds_lb_nt_probability
+from dspopulations_us_birth_certificates.data_utils import required_row
 from dspopulations_us_birth_certificates.reference_data import reference_coverage
 
 from .database import MemoryMonitor, protect_output
@@ -59,7 +61,7 @@ def validate_published(
     before_stat = baseline.stat()
     before_hash = sha256(baseline)
     candidate_before = sha256(candidate)
-    report = {
+    report: dict[str, Any] = {
         "year": layout.year,
         "validation_mode": "published_controls",
         "baseline_path": str(baseline.resolve()),
@@ -75,7 +77,9 @@ def validate_published(
         con.execute("SET memory_limit = ?", [memory_limit])
         con.execute("SET threads = ?", [threads])
         build = json.loads(
-            con.execute("SELECT state FROM __natality_build WHERE id=1").fetchone()[0]
+            required_row(
+                con.execute("SELECT state FROM __natality_build WHERE id=1").fetchone()
+            )[0]
         )
         if (
             build["status"] != "source_validated"
@@ -91,9 +95,11 @@ def validate_published(
         field_checks = report["stored_fields_match_source_frequencies"]
         report["published_controls"] = []
         for control in controls["controls"]:
-            actual = con.execute(
-                f"SELECT count(*) FROM us_births WHERE {control['where']}"
-            ).fetchone()[0]
+            actual = required_row(
+                con.execute(
+                    f"SELECT count(*) FROM us_births WHERE {control['where']}"
+                ).fetchone()
+            )[0]
             report["published_controls"].append(
                 {**control, "actual": actual, "passed": actual == control["expected"]}
             )
@@ -107,9 +113,11 @@ def validate_published(
             "mracehisp_c": "CASE WHEN mracehisp IN (4,5) THEN 4 WHEN mracehisp=7 THEN 5 WHEN mracehisp=8 THEN NULL ELSE mracehisp END",
         }
         checks = {
-            name: con.execute(
-                f"SELECT count(*) FROM us_births WHERE {identifier(name)} IS DISTINCT FROM ({expr})"
-            ).fetchone()[0]
+            name: required_row(
+                con.execute(
+                    f"SELECT count(*) FROM us_births WHERE {identifier(name)} IS DISTINCT FROM ({expr})"
+                ).fetchone()
+            )[0]
             for name, expr in expressions.items()
         }
         # Compare SQL-derived risks with the Python calculation by source age.
@@ -125,9 +133,9 @@ def validate_published(
             for age, lo, hi, nulls in age_risks
         )
         for name in ("p_ds_lb_nt_mage", "p_ds_lb_nt_ethn", "p_ds_lb_wt_ethn"):
-            checks[f"placeholder_{name}"] = con.execute(
-                f"SELECT count({name}) FROM us_births"
-            ).fetchone()[0]
+            checks[f"placeholder_{name}"] = required_row(
+                con.execute(f"SELECT count({name}) FROM us_births").fetchone()
+            )[0]
         report["derived_value_mismatches"] = checks
         coverage = reference_coverage(con, layout.year)
         coverage["reference_sha256"] = build["identity"]["reference_sha256"]

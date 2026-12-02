@@ -29,6 +29,7 @@ def summary_scripts():
         spec = importlib.util.spec_from_file_location(
             f"selection_summary_{name}", root / "scripts" / f"{name}.py"
         )
+        assert spec and spec.loader
         module = importlib.util.module_from_spec(spec)
         sys.modules[spec.name] = module
         spec.loader.exec_module(module)

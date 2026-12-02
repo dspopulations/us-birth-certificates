@@ -458,7 +458,7 @@ def main(argv=None):
                     dict(
                         status=status,
                         race_code=race,
-                        group=GROUPS[race],
+                        group=GROUPS[int(race)],
                         year=year,
                         per_10000=predicted[r, j],
                     )
@@ -473,7 +473,7 @@ def main(argv=None):
                     dict(
                         status=status,
                         race_code=race,
-                        group=GROUPS[race],
+                        group=GROUPS[int(race)],
                         age_band=band,
                         age_label=BANDS[band],
                         annual_change_pct=100 * np.expm1(contrast @ fitted["beta"][0]),

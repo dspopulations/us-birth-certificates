@@ -39,6 +39,7 @@ def scripts():
         spec = importlib.util.spec_from_file_location(
             f"output_paths_{name}", REPO_ROOT / "scripts" / f"{name}.py"
         )
+        assert spec and spec.loader
         module = importlib.util.module_from_spec(spec)
         sys.modules[spec.name] = module
         spec.loader.exec_module(module)

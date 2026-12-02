@@ -25,6 +25,7 @@ from dspopulations_us_birth_certificates.selection.core_reduction import (
     DEFAULT_ANCHOR_TREND_SIGMA,
     CoreReductionModelConfig,
     CoreReductionPriors,
+    RecordedDefinition,
     SurveillanceAnchor,
     build_core_reduction_model,
 )
@@ -57,7 +58,7 @@ class CoreFitSpecification:
     definition: CoreModelDefinition
     priors: CoreReductionPriors
     year_range: tuple[int, int]
-    recorded_definition: str = "confirmed_or_pending"
+    recorded_definition: RecordedDefinition = "confirmed_or_pending"
     anchor: SurveillanceAnchor | None = None
     panel: AnomalyPanel | None = None
     anchor_settings: AnchorSettings = field(default_factory=AnchorSettings)

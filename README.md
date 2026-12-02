@@ -1,6 +1,9 @@
 > [!NOTE]
 > AI-assisted update by Codex (GPT-6).
 
+> [!NOTE]
+> AI-assisted update by Claude Code (Opus 5.5).
+
 # Down syndrome births in US birth certificate data
 
 This repository studies the numbers and characteristics of babies recorded with Down syndrome in US birth certificates from 1989 to 2024. It also estimates expected population counts under explicit assumptions about prenatal reduction and certificate recording.
@@ -71,6 +74,7 @@ Install [fnm](https://github.com/Schniz/fnm) to select the Node.js version in `.
 
 ```bash
 uv run ruff check src tests scripts
+uv run ty check
 fnm install
 fnm use
 pnpm install --frozen-lockfile
@@ -78,6 +82,8 @@ pnpm run spellcheck
 ```
 
 The spellcheck command uses `.cspell.config.yaml`. Keep project words in the separate file `config/spellcheck/allow-en.txt`.
+
+[ty](https://docs.astral.sh/ty/) checks types in `src`, `scripts` and `tests` with the `[tool.ty]` settings in `pyproject.toml`. In VS Code, install the recommended ty extension and select `.venv` as the Python interpreter. The workspace settings replace Pylance with the ty language server from `.venv`, so the Problems panel shows the same diagnostics as CI. Do not set `ty.configuration` in editor settings, since it overrides the project settings.
 
 Run `uv run pytest` for code changes. The default suite excludes slow model fits; use `uv run pytest -m slow` when the change requires those checks.
 

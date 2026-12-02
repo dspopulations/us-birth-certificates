@@ -150,7 +150,7 @@ def test_decomposition_by_race(fitted) -> None:
     cells, idata = fitted
     fig = diagnostics.decomposition_by_race(idata, cells)
     _assert_has_axes(fig)
-    summary = fig._selection_data  # type: ignore[attr-defined]
+    summary = fig._selection_data  # ty: ignore[missing-attribute]
     assert {
         "race",
         "true_livebirths",
@@ -211,7 +211,8 @@ def test_summary_table_disables_arviz_rounding(monkeypatch) -> None:
 
     monkeypatch.setattr(az, "summary", fake_summary)
 
-    summary = diagnostics.summary_table(object())
+    # A stand-in for the DataTree, since az.summary is patched above.
+    summary = diagnostics.summary_table(object())  # ty: ignore[invalid-argument-type]
 
     assert summary is expected
     assert captured["round_to"] == "none"
