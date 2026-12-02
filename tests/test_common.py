@@ -44,7 +44,7 @@ def test_run_config_from_name_reporting() -> None:
 
 def test_run_config_unknown_name_raises() -> None:
     with pytest.raises(ValueError, match="Unknown RunConfig preset"):
-        RunConfig.from_name("prod")  # type: ignore[arg-type]
+        RunConfig.from_name("prod")  # ty: ignore[invalid-argument-type]  # deliberately unknown
 
 
 def test_run_config_seed_override() -> None:
@@ -63,7 +63,7 @@ def test_run_config_is_frozen() -> None:
 
     rc = RunConfig.from_name("dev")
     with pytest.raises(FrozenInstanceError):
-        rc.n_trials = 999  # type: ignore[misc]
+        rc.n_trials = 999  # ty: ignore[invalid-assignment]  # deliberately frozen
 
 
 def _make_config() -> ModelConfig:

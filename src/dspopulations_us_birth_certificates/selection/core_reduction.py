@@ -983,6 +983,9 @@ def build_core_reduction_model(
         "age": age_values,
         "cell": np.arange(len(cells)),
     }
+    # Set only for the reduction models that use them.
+    age_step_scale = None
+    n_latent = None
     if reduction_model == "year_age":
         coords["age_step"] = age_values[1:]
         age_step_scale = np.sqrt(np.diff(age_values).astype(float))

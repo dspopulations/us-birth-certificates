@@ -1,3 +1,5 @@
+from collections.abc import Hashable, Sequence
+
 import numpy as np
 import pandas as pd
 from dse_research_utils.ml.permutation import heldout_permutation_deltas
@@ -383,8 +385,10 @@ def group_permutation_importance(
     """
     rng = np.random.default_rng(random_state)
 
-    column_blocks: dict[str, list[str]] = {}
-    donor_indices: dict[str, np.ndarray] = {}
+    # The shared evaluator takes Hashable keys. Mapping keys are invariant, so
+    # these dicts declare Hashable keys rather than str.
+    column_blocks: dict[Hashable, Sequence[Hashable]] = {}
+    donor_indices: dict[Hashable, np.ndarray] = {}
     for gname, cols in groups.items():
         cols = [c for c in cols if c in X.columns]
         if len(cols) == 0:

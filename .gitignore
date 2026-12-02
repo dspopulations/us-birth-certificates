@@ -19,7 +19,9 @@
 /data/*.xlsx
 __pycache__/
 *.pyc
-/.vscode
+/.vscode/*
+!/.vscode/extensions.json
+!/.vscode/settings.json
 /output
 /logs
 /.claude

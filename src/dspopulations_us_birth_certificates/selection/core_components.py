@@ -439,6 +439,7 @@ def build_recording(
         else pm.math.invlogit(s_logit_year)
     )
 
+    s_unrevised_offset: Any = None
     if recording_model == "revision":
         # ``recording_s`` is the revised-certificate sensitivity, so it stays
         # directly comparable with fits confined to 2016 onward where every

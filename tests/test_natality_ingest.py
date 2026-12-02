@@ -15,6 +15,7 @@ import zipfile
 import duckdb
 import pytest
 
+from dspopulations_us_birth_certificates.data_utils import required_row
 from dspopulations_us_birth_certificates.ingest import database, published_validation
 from dspopulations_us_birth_certificates.ingest.database import (
     import_year,
@@ -120,6 +121,7 @@ def import_command(monkeypatch):
     spec = importlib.util.spec_from_file_location(
         "import_natality", ROOT / "scripts/import_natality.py"
     )
+    assert spec and spec.loader
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     monkeypatch.setattr(module, "init_script", lambda: None)
@@ -246,7 +248,9 @@ def test_parser_preserves_source_codes_and_types():
 
 
 class ShortReads(io.BytesIO):
-    def read(self, size):
+    def read(self, size: int | None = -1, /) -> bytes:
+        # The parser always passes a size.
+        assert size is not None
         return super().read(min(size, 23))
 
 
@@ -358,7 +362,10 @@ def test_failed_year_is_unpublished_and_restart_does_not_duplicate(
         )
     with duckdb.connect(str(output), read_only=True) as con:
         assert "us_births" not in {r[0] for r in con.execute("SHOW TABLES").fetchall()}
-        assert con.execute("SELECT count(*) FROM __incoming").fetchone()[0] == 1
+        assert (
+            required_row(con.execute("SELECT count(*) FROM __incoming").fetchone())[0]
+            == 1
+        )
     monkeypatch.setattr(database, "iter_batches", real)
     with pytest.raises(ValueError, match="--restart"):
         import_year(layout, cache=cache, output=output, with_derivations=False)
@@ -823,6 +830,7 @@ def test_spss_export_keeps_decimal_bmi_numeric(tmp_path):
     spec = importlib.util.spec_from_file_location(
         "export_spss", ROOT / "scripts/export_spss.py"
     )
+    assert spec and spec.loader
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     source, target = tmp_path / "values.parquet", tmp_path / "values.sav"
@@ -839,5 +847,7 @@ def test_spss_export_keeps_decimal_bmi_numeric(tmp_path):
     pyreadstat.write_sav(module.read_for_spss(source), str(target))
     restored, metadata = pyreadstat.read_sav(str(target))
     assert metadata.readstat_variable_types["bmi"] == "double"
+    # pyreadstat's stub also allows a fallback class used when pandas is missing.
+    assert isinstance(restored, pd.DataFrame)
     assert restored.bmi.iloc[0] == 23.7 and pd.isna(restored.bmi.iloc[1])
     assert restored.bmi.iloc[2] == 99.9

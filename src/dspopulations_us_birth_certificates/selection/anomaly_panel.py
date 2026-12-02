@@ -24,6 +24,7 @@ import duckdb
 import numpy as np
 import pandas as pd
 
+from dspopulations_us_birth_certificates.data_utils import iter_rows
 from dspopulations_us_birth_certificates.selection.core_validation import (
     integer_array,
     probability_array,
@@ -501,7 +502,7 @@ def prepare_anomaly_panel(
     )
     excluded = tuple(
         (str(row.condition), str(row.reason))
-        for row in conditions.excluded().itertuples()
+        for row in iter_rows(conditions.excluded())
         if str(row.condition) not in names
     )
     return AnomalyPanel(

@@ -220,7 +220,8 @@ def build_model(
                     eta_det_int
                     + eta_det_year[year_idx]
                     + eta_det_age[age_idx]
-                    + eta_det_year_age[year_idx, age_idx]
+                    # pm.ZeroSumNormal returns a tensor, but ty infers the class.
+                    + eta_det_year_age[year_idx, age_idx]  # ty: ignore[not-subscriptable]
                     + eta_det_race[race_idx]
                     + eta_det_edu[edu_idx]
                     + eta_det_payer[payer_idx]

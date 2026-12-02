@@ -54,6 +54,8 @@ import numpy as np
 import pandas as pd
 from dse_research_utils.environment.setup import init_script
 
+from dspopulations_us_birth_certificates.data_utils import iter_rows
+
 DEFAULT_WORKBOOK = Path(
     "data/cor verwissel jaren overzicht prevalencties races usa birth cert "
     "vanaf 2000 ALT3.xlsx"
@@ -421,10 +423,10 @@ def check_counts(panel: pd.DataFrame, counts: pd.DataFrame, findings: Findings) 
     """
     by_key = {
         (int(r.year), int(r.race_group)): (int(r.births), int(r.recorded))
-        for r in counts.itertuples()
+        for r in iter_rows(counts)
     }
     multirace = {
-        int(r.year): int(r.multirace) for r in counts.itertuples() if r.multirace
+        int(r.year): int(r.multirace) for r in iter_rows(counts) if r.multirace
     }
 
     for year in range(FIRST_YEAR, LAST_YEAR + 1):
@@ -450,7 +452,7 @@ def check_counts(panel: pd.DataFrame, counts: pd.DataFrame, findings: Findings) 
             }
         )
 
-        for row in rows.itertuples():
+        for row in iter_rows(rows):
             ours = by_key.get((year, int(row.mracehisp_c)))
             if ours is None:
                 continue
@@ -477,7 +479,7 @@ def build_reporting_fractions(
     """Recompute five-year reporting fractions on our own counts."""
     by_key = {
         (int(r.year), int(r.race_group)): (int(r.births), int(r.recorded))
-        for r in counts.itertuples()
+        for r in iter_rows(counts)
     }
 
     def window_totals(mid_year: int, code: int) -> tuple[int, int] | None:
@@ -485,15 +487,17 @@ def build_reporting_fractions(
             by_key.get((mid_year + offset, code))
             for offset in range(-WINDOW_HALF_WIDTH, WINDOW_HALF_WIDTH + 1)
         ]
-        if any(part is None for part in parts):
+        present = [part for part in parts if part is not None]
+        if len(present) != len(parts):
             return None
         return (
-            sum(part[0] for part in parts),  # type: ignore[index]
-            sum(part[1] for part in parts),  # type: ignore[index]
+            sum(part[0] for part in present),
+            sum(part[1] for part in present),
         )
 
     records: list[dict[str, Any]] = []
     for mid_year, group in surveillance.groupby("mid_year", sort=True):
+        mid_year = int(mid_year)  # ty: ignore[invalid-argument-type]  # pandas types group keys as Hashable
         prevalence = dict(zip(group.race, group.surveillance_prev_per10k, strict=True))
         window = group.window.iloc[0]
         expected_total = births_total = recorded_total = 0.0
@@ -552,7 +556,7 @@ def build_anchor(reporting: pd.DataFrame, counts: pd.DataFrame) -> pd.DataFrame:
     """
     by_key = {
         (int(r.year), int(r.race_group)): (int(r.births), int(r.recorded))
-        for r in counts.itertuples()
+        for r in iter_rows(counts)
     }
 
     def residual_totals(mid_year: int) -> tuple[int, int] | None:
@@ -560,16 +564,17 @@ def build_anchor(reporting: pd.DataFrame, counts: pd.DataFrame) -> pd.DataFrame:
             by_key.get((mid_year + offset, 0))
             for offset in range(-WINDOW_HALF_WIDTH, WINDOW_HALF_WIDTH + 1)
         ]
-        if any(part is None for part in parts):
+        present = [part for part in parts if part is not None]
+        if len(present) != len(parts):
             return None
         return (
-            sum(part[0] for part in parts),  # type: ignore[index]
-            sum(part[1] for part in parts),  # type: ignore[index]
+            sum(part[0] for part in present),
+            sum(part[1] for part in present),
         )
 
     pooled = reporting[reporting.race == "pooled (5 groups)"]
     records: list[dict[str, Any]] = []
-    for row in pooled.itertuples():
+    for row in iter_rows(pooled):
         residual = residual_totals(int(row.mid_year)) or (0, 0)
         mean_prevalence = row.expected_5yr / row.births_5yr * 1e4
         births_all = row.births_5yr + residual[0]
@@ -659,7 +664,7 @@ def report(findings: Findings, anchor: pd.DataFrame, trend: dict[str, float]) ->
         for year, group in frame.groupby("year"):
             parts = ", ".join(
                 f"{r.race} {r.births_delta:+,} births / {r.recorded_delta:+,} flags"
-                for r in group.itertuples()
+                for r in iter_rows(group)
             )
             print(f"  {year}: {parts}")
 
@@ -668,7 +673,7 @@ def report(findings: Findings, anchor: pd.DataFrame, trend: dict[str, float]) ->
         f"  {'mid':<5}{'window':<12}{'births 5yr':>13}{'prev/10k':>10}"
         f"{'expected/yr':>13}{'recorded/yr':>13}{'reported':>10}{'residual':>10}"
     )
-    for row in anchor.itertuples():
+    for row in iter_rows(anchor):
         print(
             f"  {row.mid_year:<5}{str(row.window):<12}{row.births_5yr_all:>13,}"
             f"{row.prevalence_per10k:>10.4f}{row.expected_ds_per_year:>13,.1f}"

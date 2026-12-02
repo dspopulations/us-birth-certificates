@@ -23,6 +23,8 @@ from __future__ import annotations  # noqa: I001
 
 import dspopulations_us_birth_certificates.env_guard  # noqa: F401
 
+from typing import Any  # noqa: E402
+
 import duckdb  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
@@ -52,7 +54,7 @@ BOULET = {
 # natality resident-livebirth total for 2007-2011 and is the one external number
 # here. `transport_sensitivity_to_denominator` reports the range it induces.
 FL_BIRTHS = 1_120_000
-SALEMI = {
+SALEMI: dict[str, Any] = {
     "label": "Salemi / Florida",
     "recorded": 417,
     "true_positives": 364,

@@ -47,6 +47,7 @@ dev = [
   "ipywidgets>=8.1.8",
   "pytest>=9.2.0",
   "ruff>=0.17.3",
+  "ty>=1.0.0",
 ]
 
 [tool.uv]
@@ -105,3 +106,32 @@ ignore = [
 
 [tool.ruff.lint.isort]
 known-first-party = ["dspopulations_us_birth_certificates"]
+
+# ty reads this table from the command line and from its language server, so
+# editor diagnostics match CI. Do not set `ty.configuration` in editor
+# settings: inline editor configuration overrides this table.
+[tool.ty.environment]
+# Resolve platform-specific code for every supported OS, so Windows and macOS
+# editors report the same diagnostics as Linux CI.
+python-platform = "all"
+# Some tests add scripts/ to sys.path and import a CLI script by name.
+extra-paths = ["scripts"]
+
+[tool.ty.src]
+# The same paths as Ruff. Notebooks are exploratory and are not checked.
+include = ["src", "scripts", "tests"]
+
+[tool.ty.analysis]
+# pyarrow.compute creates its functions at import time, so ty cannot see them.
+replace-imports-with-any = ["pyarrow.compute"]
+
+[tool.ty.rules]
+# Require rule names in suppressions, and report names or imports that are
+# unbound on some paths. Other rules keep ty's default levels.
+blanket-ignore-comment = "error"
+possibly-missing-import = "error"
+possibly-unresolved-reference = "error"
+
+[tool.ty.terminal]
+# Fail on warnings as well as errors, including unused suppressions.
+error-on-warning = true

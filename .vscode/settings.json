@@ -1,0 +1,5 @@
+{
+  "python.languageServer": "None",
+  "ty.importStrategy": "fromEnvironment",
+  "ty.diagnosticMode": "workspace"
+}

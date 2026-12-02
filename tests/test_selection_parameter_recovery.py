@@ -39,6 +39,9 @@ from dspopulations_us_birth_certificates.selection import (  # noqa: E402
     simulate_cells,
     variant_C_default,
 )
+from dspopulations_us_birth_certificates.selection.config import (  # noqa: E402
+    NutsSampler,
+)
 
 # Test-wide constants. A 9-year window matches the real-data fit
 # configuration in Phase 4.
@@ -47,7 +50,7 @@ SEED = 42
 ETI_LO_Q, ETI_HI_Q = eti_quantiles()
 
 
-def _pick_sampler() -> str:
+def _pick_sampler() -> NutsSampler:
     """Prefer nutpie (≥10× faster than the pymc default); fall back gracefully."""
     try:
         import nutpie  # noqa: F401

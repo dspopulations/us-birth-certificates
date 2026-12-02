@@ -4,6 +4,7 @@ from pathlib import Path
 
 import duckdb
 
+from dspopulations_us_birth_certificates.data_utils import required_row
 from dspopulations_us_birth_certificates.file_io import write_atomically
 from dspopulations_us_birth_certificates.variables import IMPORTED_VARS
 
@@ -61,9 +62,11 @@ def export_parquet(
                 f"COPY (SELECT {projection} FROM us_births WHERE {where}) TO ? (FORMAT PARQUET, COMPRESSION ZSTD)",
                 [str(temporary)],
             )
-            stored = con.execute(
-                "SELECT count(*) FROM read_parquet(?)", [str(temporary)]
-            ).fetchone()[0]
+            stored = required_row(
+                con.execute(
+                    "SELECT count(*) FROM read_parquet(?)", [str(temporary)]
+                ).fetchone()
+            )[0]
             if stored != sum(counts.values()):
                 raise ValueError("Parquet row count differs from the source database")
 

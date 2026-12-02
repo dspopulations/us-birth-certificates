@@ -37,6 +37,7 @@ from dse_research_utils.statistics.transforms import (
 from dse_research_utils.statistics.transforms import (
     standardize as standardize,
 )
+from pandas.api.typing import DataFrameGroupBy
 
 
 def describe(series: list[float] | np.ndarray | pd.Series, alpha: float) -> pd.Series:
@@ -52,8 +53,6 @@ def describe_all(df: pd.DataFrame, alpha: float) -> pd.DataFrame:
     return df[numeric_cols].apply(lambda col: describe(col, alpha))
 
 
-def describe_all_grouped(
-    df: pd.core.groupby.DataFrameGroupBy, alpha: float
-) -> pd.DataFrame:
+def describe_all_grouped(df: DataFrameGroupBy, alpha: float) -> pd.DataFrame:
     """Retain grouped table layout and exclude grouping columns."""
     return df.apply(lambda group: describe_all(group, alpha), include_groups=False)

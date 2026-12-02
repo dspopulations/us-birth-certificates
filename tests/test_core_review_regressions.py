@@ -167,9 +167,9 @@ def test_margin_solver_values_and_gradients_at_zero_and_wide_offsets():
 
     target, offset, weight = pt.dvector(), pt.dvector(), pt.dmatrix()
     result = calibrated_age_intercept(target, offset, weight)
-    fn = pytensor.function(
-        [target, offset, weight], [result, pt.grad(result.sum(), offset)]
-    )
+    gradient = pt.grad(result.sum(), offset)
+    # pt.grad returns one variable for one wrt input, but its annotation is wider.
+    fn = pytensor.function([target, offset, weight], [result, gradient])  # ty: ignore[invalid-argument-type]
     weights = np.array([[0.15, 0.28, 0.57], [0.01, 0.98, 0.01]])
     targets = logit([0.35, 0.999])
     for offsets in (
@@ -257,6 +257,7 @@ def test_anchor_loader_weights_and_nonoverlapping_subset(tmp_path):
     )
     assert value.mid_years == (2000, 2005)
     assert value.to_dict()["window_weighting"] == "births"
+    assert value.window_births is not None
     assert value.window_births[0].tolist() == [2998, 2999, 3000, 3001, 3002]
     with pytest.raises(ValueError, match="weights"):
         SurveillanceAnchor.from_csv(
@@ -370,6 +371,7 @@ def test_cli_retains_but_marks_failed_fits(model_id, tmp_path, monkeypatch):
 
     path = Path(__file__).resolve().parents[1] / "scripts/fit_core_reduction_model.py"
     spec = importlib.util.spec_from_file_location("dsp_cli", path)
+    assert spec and spec.loader
     cli = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(cli)
     db = tmp_path / "synthetic.db"

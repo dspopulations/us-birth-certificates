@@ -65,6 +65,7 @@ from dspopulations_us_birth_certificates.models import (
     ModelConfig,
     RunConfig,
 )
+from dspopulations_us_birth_certificates.models.common import RunConfigName
 from dspopulations_us_birth_certificates.models.lgbm_pipeline import (
     LGBMClassifierPipeline,
 )
@@ -159,7 +160,7 @@ _CLI_PROFILE_YEAR_RANGES: dict[str, tuple[int, int]] = {
 }
 
 
-def _profile_defaults(name: str) -> dict[str, object]:
+def _profile_defaults(name: RunConfigName) -> dict[str, object]:
     """Translate a RunConfig preset into argparse defaults for fit_model."""
     rc = RunConfig.from_name(name)
     start_year, end_year = _CLI_PROFILE_YEAR_RANGES[name]
@@ -198,7 +199,7 @@ class FitConfig:
     run_shap: bool = True
     write_predictions: bool = False
     duckdb_path: Path = Path("data/us_births.db")
-    profile: str | None = None
+    profile: RunConfigName | None = None
     load_model: Path | None = None
     model_id: str | None = None
     render: bool = False

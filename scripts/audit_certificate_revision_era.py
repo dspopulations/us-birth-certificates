@@ -32,6 +32,8 @@ import numpy as np
 import pandas as pd
 from dse_research_utils.environment.setup import init_script
 
+from dspopulations_us_birth_certificates.data_utils import iter_rows
+
 DEFAULT_DB_PATH = Path("data/us_births.db")
 DEFAULT_ANCHOR_CSV = Path("output/degraaf_surveillance/expected_births_anchor.csv")
 DEFAULT_OUTPUT_ROOT = Path("output/certificate_revision_audit")
@@ -125,7 +127,9 @@ def summarise_revision_contrast(era: pd.DataFrame) -> dict[str, Any]:
     }
 
 
-def fit_reporting_fraction(anchor: pd.DataFrame, era: pd.DataFrame) -> pd.DataFrame:
+def fit_reporting_fraction(
+    anchor: pd.DataFrame, era: pd.DataFrame
+) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Compare trend, step and coverage explanations of the reporting fraction."""
     indexed = era.set_index("year")
 
@@ -243,7 +247,7 @@ def report(
     )
 
     print("\n--- reporting fraction: trend vs step ---")
-    for row in fits.itertuples():
+    for row in iter_rows(fits):
         r2 = "     n/a" if not np.isfinite(row.r_squared) else f"{row.r_squared:>8.4f}"
         print(
             f"  {row.model:<34} n={row.n:<3} coef={row.slope_or_step:>+9.6f} "

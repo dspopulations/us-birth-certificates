@@ -30,6 +30,9 @@ from dspopulations_us_birth_certificates.selection.core_models import (
     DSP009,
     DSP010,
     CoreModelDefinition,
+    RecordingDrift,
+    RecordingModel,
+    RecordingPanel,
     core_model_names,
     get_core_model_definition,
     validate_core_model_definition,
@@ -728,9 +731,9 @@ def _drift_model(
     n_year: int = 13,
     mid_years: list[int] | None = None,
     drift_sigma: float = 0.06,
-    recording_model: str = "revision",
+    recording_model: RecordingModel = "revision",
     anchor_forecast_flat: bool = False,
-    recording_drift: str = "post_anchor",
+    recording_drift: RecordingDrift = "post_anchor",
 ) -> tuple[Any, SurveillanceAnchor]:
     path = _anchor_csv(tmp_path, mid_years or [2006, 2008], [12.5, 13.0])
     anchor = SurveillanceAnchor.from_csv(
@@ -862,7 +865,7 @@ def test_post_anchor_drift_requires_an_unanchored_year(tmp_path: Path) -> None:
 )
 def test_build_rejects_incoherent_drift_configurations(
     tmp_path: Path,
-    kwargs: dict[str, str],
+    kwargs: dict[str, Any],
     message: str,
 ) -> None:
     pytest.importorskip("pymc")
@@ -1008,7 +1011,7 @@ def _panel_model(
     *,
     n_year: int = 13,
     panel: AnomalyPanel | None = None,
-    recording_panel: str = "anomaly",
+    recording_panel: RecordingPanel = "anomaly",
     **kwargs: Any,
 ) -> tuple[Any, AnomalyPanel]:
     path = _anchor_csv(tmp_path, [2006, 2008], [12.5, 13.0])
@@ -1747,7 +1750,7 @@ def test_build_core_reduction_model_s_year_requires_positive_year_sigma() -> Non
     ],
 )
 def test_build_exact_age_ablation_uses_morris_without_age_reduction(
-    recording_model: str,
+    recording_model: RecordingModel,
     expected_free_rvs: set[str],
 ) -> None:
     cells = pd.DataFrame(

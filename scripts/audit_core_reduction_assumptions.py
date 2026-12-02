@@ -546,7 +546,9 @@ def identified_product_age_table(
 
 
 def _json_records(frame: pd.DataFrame) -> list[dict[str, Any]]:
-    return json.loads(frame.to_json(orient="records"))
+    text = frame.to_json(orient="records")
+    assert text is not None  # to_json returns a string when no path is given.
+    return json.loads(text)
 
 
 def write_audit_outputs(

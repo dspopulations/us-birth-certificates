@@ -15,7 +15,7 @@ def save_fig(
     output_dir: str,
     file_name: str,
     *,
-    dpi: int = 300,
+    dpi: float = 300,
     data: pd.DataFrame | None = None,
 ) -> None:
     """Save a figure as PNG + SVG, plus a companion CSV of the plotted data.
@@ -56,8 +56,8 @@ def plot_roc_curve(
     fig, ax = plt.subplots(figsize=(4, 4))
     ax.plot(fpr, tpr, label="ROC curve")
     ax.plot([0, 1.0], [0, 1], "--", color="#999999", label="Random classifier")
-    ax.set_xlim([-0.03, 1.03])
-    ax.set_ylim([0, 1.03])
+    ax.set_xlim((-0.03, 1.03))
+    ax.set_ylim((0, 1.03))
     ax.set_xlabel("False Positive Rate (FPR)")
     ax.set_ylabel("True Positive Rate (TPR)")
     ax.set_title(f"Model {model_idx}: Receiver Operating Characteristic (ROC) Curve")
@@ -78,8 +78,8 @@ def plot_precision_recall_curve(
 ) -> Figure:
     fig, ax = plt.subplots(figsize=(4, 4))
     ax.plot(fpr, tpr, label="Precision-Recall curve")
-    ax.set_xlim([-0.03, 1.03])
-    ax.set_ylim([0, 1.03])
+    ax.set_xlim((-0.03, 1.03))
+    ax.set_ylim((0, 1.03))
     ax.set_xlabel("Recall [TP / (TP + FN)]")
     ax.set_ylabel("Precision [TP / (TP + FP)]")
     ax.set_title(f"Model {model_idx}: Precision-Recall Curve")

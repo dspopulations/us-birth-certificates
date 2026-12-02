@@ -24,6 +24,7 @@ import xarray as xr  # noqa: E402
 from dse_research_utils.environment import setup  # noqa: E402
 from dse_research_utils.plot import styles  # noqa: E402
 
+from dspopulations_us_birth_certificates.data_utils import required_row  # noqa: E402
 from dspopulations_us_birth_certificates.plot_colours import (  # noqa: E402
     RECORDED_COLOUR,
     VARIANT_COLOURS,
@@ -54,11 +55,13 @@ def main() -> int:
     os.makedirs(OUTPUT_DIR, exist_ok=True)
 
     con = duckdb.connect("data/us_births.db", read_only=True)
-    prev = con.execute(
-        """SELECT SUM(pv.p_ds_lb_wt * c.births) FROM
+    prev = required_row(
+        con.execute(
+            """SELECT SUM(pv.p_ds_lb_wt * c.births) FROM
            (SELECT year, COUNT(*) births FROM us_births WHERE year BETWEEN 2016 AND 2024 GROUP BY year) c
            JOIN prevalence_year pv ON pv.year = c.year"""
-    ).fetchone()[0]
+        ).fetchone()
+    )[0]
     con.close()
 
     tot = {v: total_true(v) for v in ("A", "B", "C", "D")}

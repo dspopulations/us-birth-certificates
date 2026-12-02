@@ -196,7 +196,7 @@ def nested_cross_validate(
             lgb.Dataset(train_X, label=train_y, categorical_feature=list(categorical)),
             num_boost_round=rounds,
         )
-        scores = booster.predict(test_X, num_iteration=rounds)
+        scores = np.asarray(booster.predict(test_X, num_iteration=rounds))
         if not np.all(np.isfinite(scores) & (scores >= 0) & (scores <= 1)):
             raise RuntimeError("Non-finite or invalid outer test predictions")
         predictions[testing] = scores

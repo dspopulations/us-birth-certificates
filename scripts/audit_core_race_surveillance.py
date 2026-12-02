@@ -44,6 +44,7 @@ from dse_research_utils.metadata.provenance import package_versions, sha256_file
 from dse_research_utils.plot.io import save_styled_figure
 from scipy.stats import chi2
 
+from dspopulations_us_birth_certificates.data_utils import iter_rows
 from dspopulations_us_birth_certificates.intervals import (
     DEFAULT_ETI_PROB,
     interval_label,
@@ -194,7 +195,9 @@ def _package_versions() -> dict[str, str]:
 
 def _frame_digest(frame: pd.DataFrame, columns: list[str]) -> str:
     ordered = frame.loc[:, columns].sort_values(columns, ignore_index=True)
-    values = pd.util.hash_pandas_object(ordered, index=False).to_numpy(dtype="uint64")
+    # pandas.util provides this function through a module __getattr__ typed as object.
+    hashes = pd.util.hash_pandas_object(ordered, index=False)  # ty: ignore[not-callable]
+    values = hashes.to_numpy(dtype="uint64")
     return hashlib.sha256(values.tobytes()).hexdigest()
 
 
@@ -813,8 +816,8 @@ def centered_window_support_table(
     if internal.duplicated(["year", "race_idx"]).any():
         raise ValueError("internal accounting must be unique by year and race")
     rows: list[dict[str, Any]] = []
-    for source in surveillance.sort_values(["year", "race_idx"]).itertuples(
-        index=False
+    for source in iter_rows(
+        surveillance.sort_values(["year", "race_idx"]), index=False
     ):
         label_year = int(source.year)
         race_idx = int(source.race_idx)
@@ -870,8 +873,8 @@ def pooled_window_denominator_reconciliation(
 ) -> pd.DataFrame:
     """Compare source and model birth denominators over each centred window."""
     rows: list[dict[str, Any]] = []
-    for source in surveillance.sort_values(["year", "race_idx"]).itertuples(
-        index=False
+    for source in iter_rows(
+        surveillance.sort_values(["year", "race_idx"]), index=False
     ):
         label_year = int(source.year)
         race_idx = int(source.race_idx)
@@ -973,7 +976,7 @@ def _pooled_window_model_draws(
     births = np.zeros((n_race, len(years)), dtype=float)
     recorded = np.zeros_like(births)
     natural = np.zeros_like(births)
-    for row in frame.itertuples(index=False):
+    for row in iter_rows(frame, index=False):
         race_idx = int(row.race_idx)
         year_position = int(row.year) - int(years[0])
         births[race_idx, year_position] += float(row.N_cell)
@@ -1020,7 +1023,7 @@ def build_centered_window_comparison(
     tail = (1.0 - fit.interval_prob) / 2.0
     false_positive_rate = float(fit.config["priors"]["false_positive_rate"])
     for label_year, source_window in surveillance.groupby("year", observed=True):
-        label_year = int(label_year)
+        label_year = int(label_year)  # ty: ignore[invalid-argument-type]  # pandas types group keys as Hashable
         source_window = source_window.sort_values("race_idx")
         support_window = support[support["label_year"] == label_year]
         window_complete = bool(
@@ -1045,20 +1048,7 @@ def build_centered_window_comparison(
             "source_native_implied_true_count"
         ].to_numpy(dtype=float)
         source_native_share = source_native_count / source_native_count.sum()
-        if bundle is not None:
-            model_prevalence = bundle["prevalence"]
-            model_count = bundle["count"]
-            model_share = bundle["named_share"]
-            named_model_births = bundle["births"][list(NAMED_RACE_INDICES)]
-            source_standardised_count = source_prevalence * named_model_births / 1e4
-            source_standardised_share = (
-                source_standardised_count / source_standardised_count.sum()
-            )
-            white_model_log_rate = np.log(model_prevalence[:, WHITE_RACE_IDX])
-            white_source_log_rate = np.log(source_prevalence[WHITE_RACE_IDX])
-            model_all_mean = float(model_count.sum(axis=1).mean())
-            model_unsupported_mean = float(model_count[:, [5, 6]].sum(axis=1).mean())
-        for source in source_window.itertuples(index=False):
+        for source in iter_rows(source_window, index=False):
             race_idx = int(source.race_idx)
             source_true_count = float(source.source_native_implied_true_count)
             source_recording_numerator = (
@@ -1127,6 +1117,20 @@ def build_centered_window_comparison(
                     "source_native_pooled_count_only_model_not_estimable"
                 )
             else:
+                model_prevalence = bundle["prevalence"]
+                model_count = bundle["count"]
+                model_share = bundle["named_share"]
+                named_model_births = bundle["births"][list(NAMED_RACE_INDICES)]
+                source_standardised_count = source_prevalence * named_model_births / 1e4
+                source_standardised_share = (
+                    source_standardised_count / source_standardised_count.sum()
+                )
+                white_model_log_rate = np.log(model_prevalence[:, WHITE_RACE_IDX])
+                white_source_log_rate = np.log(source_prevalence[WHITE_RACE_IDX])
+                model_all_mean = float(model_count.sum(axis=1).mean())
+                model_unsupported_mean = float(
+                    model_count[:, [5, 6]].sum(axis=1).mean()
+                )
                 prevalence_draw = model_prevalence[:, race_idx]
                 count_draw = model_count[:, race_idx]
                 share_draw = model_share[:, race_idx]
@@ -1297,7 +1301,7 @@ def centered_uncertainty_table(
     rows: list[dict[str, Any]] = []
     contrast_indices = [idx for idx in STABLE_RACE_INDICES if idx != WHITE_RACE_IDX]
     for label_year, source_window in surveillance.groupby("year", observed=True):
-        label_year = int(label_year)
+        label_year = int(label_year)  # ty: ignore[invalid-argument-type]  # pandas types group keys as Hashable
         support_window = support[support["label_year"] == label_year]
         if (
             len(support_window) != len(NAMED_RACE_INDICES)
@@ -1383,10 +1387,12 @@ def centered_audit_decision(
         "window_complete"
     ].all()
     complete_labels = [
-        int(label) for label, complete in complete_by_label.items() if bool(complete)
+        int(label)  # ty: ignore[invalid-argument-type]  # pandas types index labels as Hashable
+        for label, complete in complete_by_label.items()
+        if bool(complete)
     ]
     partial_labels = [
-        int(label)
+        int(label)  # ty: ignore[invalid-argument-type]  # pandas types index labels as Hashable
         for label, complete in complete_by_label.items()
         if not bool(complete)
     ]
@@ -1515,7 +1521,7 @@ def plot_centered_prevalence_comparison(
     """Plot incomplete 2016 support and the aligned pooled 2018 comparison."""
     fig, axes = plt.subplots(1, 2, figsize=plot_styles.FIGSIZE_XL, sharey=True)
     partial = sorted(
-        int(label)
+        int(label)  # ty: ignore[invalid-argument-type]  # pandas types group keys as Hashable
         for label, frame in support.groupby("label_year", observed=True)
         if not frame["window_complete"].all()
     )
@@ -1587,7 +1593,7 @@ def plot_centered_composition_comparison(
     """Plot pooled model and source composition on two birth denominators."""
     fig, axes = plt.subplots(1, 2, figsize=plot_styles.FIGSIZE_XL, sharey=True)
     partial = sorted(
-        int(label)
+        int(label)  # ty: ignore[invalid-argument-type]  # pandas types group keys as Hashable
         for label, frame in support.groupby("label_year", observed=True)
         if not frame["window_complete"].all()
     )
@@ -1657,7 +1663,9 @@ def plot_centered_composition_comparison(
 
 
 def _json_records(frame: pd.DataFrame) -> list[dict[str, Any]]:
-    return json.loads(frame.to_json(orient="records"))
+    text = frame.to_json(orient="records")
+    assert text is not None  # to_json returns a string when no path is given.
+    return json.loads(text)
 
 
 def _write_table(frame: pd.DataFrame, output_dir: Path, stem: str) -> Path:

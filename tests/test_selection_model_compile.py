@@ -21,6 +21,7 @@ from dspopulations_us_birth_certificates.selection import (  # noqa: E402
     variant_C_default,
 )
 from dspopulations_us_birth_certificates.selection.model import (  # noqa: E402
+    Spec,
     year_slice_for_anchor,
 )
 
@@ -46,7 +47,7 @@ def tiny_cells() -> pd.DataFrame:
     "spec", ["theta_only", "theta_s", "single_eta", "full"]
 )
 def test_build_model_and_prior_predict(
-    spec: str, tiny_cells: pd.DataFrame
+    spec: Spec, tiny_cells: pd.DataFrame
 ) -> None:
     import pymc as pm
 
@@ -70,7 +71,7 @@ def test_build_model_rejects_unknown_spec(tiny_cells: pd.DataFrame) -> None:
         build_model(
             tiny_cells,
             variant_C_default(),
-            spec="bogus",  # type: ignore[arg-type]
+            spec="bogus",  # ty: ignore[invalid-argument-type]  # deliberately unknown
             n_year=N_YEAR,
         )
 

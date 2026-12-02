@@ -12,6 +12,8 @@ import pandas as pd
 import pytest
 import xarray as xr
 
+from dspopulations_us_birth_certificates.data_utils import iter_rows
+
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
@@ -210,7 +212,7 @@ def _write_run(
     age_year_rows = []
     observed_values = [2, 3, 4, 5]
     for row, observed in zip(
-        cells.itertuples(index=False), observed_values, strict=True
+        iter_rows(cells, index=False), observed_values, strict=True
     ):
         predicted = observed + predictive_shift
         age_year_rows.append(
@@ -574,6 +576,8 @@ def test_posterior_missed_true_cases_falls_back_to_constant_s_formula(
         26_396.633,
         rel=1e-4,
     )
+    assert run.model_implied_expected_missed_true_cases_hi is not None
+    assert run.model_implied_expected_missed_true_cases_lo is not None
     assert run.model_implied_expected_missed_true_cases_hi > (
         run.model_implied_expected_missed_true_cases_lo
     )
@@ -600,6 +604,7 @@ def test_posterior_missed_true_cases_does_not_use_scalar_fallback_for_year_s(
 
     assert run.model_implied_expected_missed_true_cases_mean is None
     assert run.model_implied_expected_missed_true_cases_method is None
+    assert run.model_implied_expected_missed_true_cases_unavailable_reason is not None
     assert "requires posterior true_count_year" in (
         run.model_implied_expected_missed_true_cases_unavailable_reason
     )
@@ -644,10 +649,12 @@ def test_nonfinite_posterior_correlations_are_not_marked_available(
     scenarios = sensitivity.scenario_table([run])
     summary = sensitivity.sensitivity_summary_table([run])
 
-    assert np.isnan(run.standardized_trajectory_error_index_recording_s_correlation)
-    assert np.isnan(
+    correlation = run.standardized_trajectory_error_index_recording_s_correlation
+    logit_correlation = (
         run.standardized_trajectory_error_index_recording_s_logit_correlation
     )
+    assert correlation is not None and np.isnan(correlation)
+    assert logit_correlation is not None and np.isnan(logit_correlation)
     assert not scenarios["standardized_trajectory_error_index_available"].iloc[0]
     assert not scenarios[
         "standardized_trajectory_error_index_recording_s_correlation_available"

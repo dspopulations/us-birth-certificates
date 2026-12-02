@@ -31,6 +31,7 @@ import pandas as pd  # noqa: E402
 from dse_research_utils.environment import setup  # noqa: E402
 from dse_research_utils.plot import styles  # noqa: E402
 
+from dspopulations_us_birth_certificates.data_utils import required_row  # noqa: E402
 from dspopulations_us_birth_certificates.plot_utils import save_fig  # noqa: E402
 
 OUTPUT_DIR = "notes/figures"
@@ -57,7 +58,7 @@ def _counts(con: duckdb.DuckDBPyConnection, col: str) -> dict:
       SUM(CASE WHEN {PRED_MISSING} AND UPPER({col})='N' THEN 1 ELSE 0 END) AS pm_absent
     FROM us_births WHERE year BETWEEN 2016 AND 2024
     """
-    rp, ra, pp, pa = con.execute(q).fetchone()
+    rp, ra, pp, pa = required_row(con.execute(q).fetchone())
     return {"rec_present": rp, "rec_absent": ra, "pm_present": pp, "pm_absent": pa}
 
 

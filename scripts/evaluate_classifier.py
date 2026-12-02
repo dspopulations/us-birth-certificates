@@ -133,7 +133,10 @@ def main(argv=None):
             "n": len(data),
             "n_positive": int(y.sum()),
             "ordered_id_sha256": ids_hash,
-            "years": {str(k): int(v) for k, v in data.groupby("year").size().items()},
+            "years": {
+                str(k): int(v)  # ty: ignore[invalid-argument-type]  # pandas types size() as Series | DataFrame
+                for k, v in data.groupby("year").size().items()
+            },
         },
     )
     del data

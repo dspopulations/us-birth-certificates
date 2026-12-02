@@ -35,6 +35,7 @@ import xarray as xr
 from dse_research_utils.plot.io import save_styled_figure
 
 from dspopulations_us_birth_certificates import cli_output
+from dspopulations_us_birth_certificates.data_utils import iter_rows
 from dspopulations_us_birth_certificates.selection import diagnostics
 from dspopulations_us_birth_certificates.selection.core_reduction import (
     CORE_REDUCTION_MODEL_ID,
@@ -809,7 +810,7 @@ def _metric_materiality_status(
     reference_available = bool(reference[availability_column])
     evaluated: list[bool] = []
     reasons: list[str | None] = []
-    for row in frame.itertuples(index=False):
+    for row in iter_rows(frame, index=False):
         health_evaluated = bool(row.materiality_evaluated_against_reference)
         candidate_available = bool(getattr(row, availability_column))
         if not health_evaluated:
@@ -1157,7 +1158,7 @@ def sensitivity_summary_table(runs: list[CoreSensitivityRun]) -> pd.DataFrame:
             candidate_healthy=bool(row.fit_healthy),
             candidate_is_reference=bool(row.is_reference),
         )
-        for row in out.itertuples(index=False)
+        for row in iter_rows(out, index=False)
     ]
     out["reference_fit_healthy"] = reference_fit_healthy
     out["materiality_evaluated_against_reference"] = [
@@ -1265,7 +1266,7 @@ def sensitivity_summary_table(runs: list[CoreSensitivityRun]) -> pd.DataFrame:
         ],
     )
     decomposition_reasons: list[str | None] = []
-    for row in out.itertuples(index=False):
+    for row in iter_rows(out, index=False):
         if bool(row.decomposition_materiality_evaluated_from_reference):
             decomposition_reasons.append(None)
             continue
@@ -1787,7 +1788,7 @@ def _categorical_scenario_labels(summary: pd.DataFrame) -> list[str]:
             f"corr {row.reduction_error_correlation:.3g}; "
             f"shift {row.reduction_calibration_shift_logit:+.3g}"
         )
-        for row in summary.itertuples(index=False)
+        for row in iter_rows(summary, index=False)
     ]
 
 
