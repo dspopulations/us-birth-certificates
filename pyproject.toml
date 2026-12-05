@@ -1,5 +1,5 @@
 [build-system]
-requires = ["hatchling>=1.32.0"]
+requires = ["hatchling>=1.33.0"]
 build-backend = "hatchling.build"
 
 [project]
@@ -56,11 +56,12 @@ dev = [
 # publishes no macosx x86_64 wheels and shap pins numba<0.63 there, so upstream
 # has dropped it. Native win-amd64 is now covered; it could not be before,
 # because conda-forge has no win-64 jaxlib.
+# The JAX wheels require CPython.
 environments = [
-  "sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "sys_platform == 'linux' and platform_machine == 'aarch64'",
-  "sys_platform == 'darwin' and platform_machine == 'arm64'",
-  "sys_platform == 'win32' and platform_machine == 'AMD64'",
+  "platform_python_implementation == 'CPython' and sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "platform_python_implementation == 'CPython' and sys_platform == 'linux' and platform_machine == 'aarch64'",
+  "platform_python_implementation == 'CPython' and sys_platform == 'darwin' and platform_machine == 'arm64'",
+  "platform_python_implementation == 'CPython' and sys_platform == 'win32' and platform_machine == 'AMD64'",
 ]
 
 [tool.uv.sources]
