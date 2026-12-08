@@ -201,7 +201,12 @@ rprime
 # Literature / authors
 Alberman
 Ammar
+Benn
+Bolnick
 Boulet
+Casto
+Conroy
+Correa
 DerSimonian
 Eiben
 Elkan
@@ -211,20 +216,27 @@ Graaf
 Heinke
 Horvitz
 Iwarsson
+Kistler
 Kuppermann
+Markwalter
+Michalski
 Mikhaylova
 Miltoft
 Natoli
+Nian
 Noto
 Salemi
+Santoro
 Skotko
 Teisseyre
+Timms
 Verma
 Xiao
 Yaron
 graaf
 
 # Literature / journals and terms
+underreporting
 ACOG
 AISTATS
 BJOG
@@ -238,6 +250,7 @@ NIPT
 Obstet
 Paediatr
 Perinat
+Perinatology
 Prenat
 Scand
 SURUSS
