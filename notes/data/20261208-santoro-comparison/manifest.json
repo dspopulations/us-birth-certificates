@@ -1,0 +1,27 @@
+{
+  "input": "us_births.db",
+  "published_table": "https://doi.org/10.3390/children13050612",
+  "input_sha256": "76c155a9c5ace6c7fcce4cb62bafa847e434d4f36aca1546432edcae353b8e01",
+  "published_csv_sha256": "ebe86f0a53843dc6700f0b689545bc072ee534c49e84b2d98017715ca90baa16",
+  "script_sha256": "6475b0f10fc90dc0ebbacef9c68f22855617e947be3136f6089e3a427a90e3ea",
+  "national_helpers_sha256": "965dff2a0e11d6c7b57c546d9484c2116506df22f9bc2ec3a40a18afc54c4065",
+  "recorded_trends_sha256": "9197f217ad3144d61e59581800c76dc3104981d2705c55c3666b6ebfdb84c3bb",
+  "lock_sha256": "746b75244b2ac5c7439ca927b88945baa46eb9f3cf84a68301b021c638d54d1d",
+  "table_sha256": {
+    "age_trend_tests.csv": "485e11627419f0029ffcf18c540572756bbc6bbc21df662bebf1f95ab8a67435",
+    "age_weights.csv": "27b996d76aa2b7c8dfac89c462f24ceb95a2109e6d2048246cb4b07d8b85a261",
+    "historical_rates.csv": "5aa1b481da4d6329329277f451fe9809cb89578b84abdd5e87870aabfb30de69",
+    "recent_rates.csv": "585f209cafc58ccdc3ec83dd2e592a6b76499b434217f65ee3bc7392cd3c48ea",
+    "resident_counts.csv": "df83cd6c7c45e01492fc1bf3bdbcc5ef18f1afba9730f2a502a7b214f1cd39dc",
+    "sensitivity_trends.csv": "f4f0e1acbd2d222eeecdd5e9156255a2c63576025e5dd79ce4c94ba4ce35e34d",
+    "trend_estimates.csv": "e472240f9b9f9c5c343b8a8fe2c97752905ff2a0820c176670160537b192cbcc"
+  },
+  "packages": {
+    "numpy": "2.5.5",
+    "pandas": "3.1.2",
+    "statsmodels": "0.15.0",
+    "duckdb": "2.0.1",
+    "scipy": "1.18.1",
+    "matplotlib": "3.11.2"
+  }
+}

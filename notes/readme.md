@@ -28,6 +28,7 @@ The October documentation review removed completed task lists, duplicate instruc
 
 ## Interpretation and model checks
 
+- [Maternal age and trends in Down syndrome recorded on US birth certificates](20261208-santoro-comparison.md). The manuscript compares the 2016–2025 trend with Santoro et al. and examines what certificate counts can establish about live birth prevalence. The [referee assessment](20261208-santoro-referee-review.md) records the checks, revisions and remaining submission decisions.
 - [National trends in recorded Down syndrome births](20261125-national-recorded-ds-trend.md), with age-adjusted trends for 1989–2025, certificate-transition checks and a detailed 2018–2025 analysis.
 - [Recorded Down syndrome trends by maternal age and race and ethnicity](20261108-recorded-ds-age-dependent-trends.md), with separate confirmed and pending analyses for 2018–2025.
 - [Nested classifier evaluation and isolated selection-model sensitivities](20261108-model-review-evidence.md).
