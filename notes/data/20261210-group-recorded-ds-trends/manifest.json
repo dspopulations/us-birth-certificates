@@ -1,0 +1,70 @@
+{
+  "ai_assisted": "Claude Code (Opus 5.5)",
+  "generated_at": "2026-12-10T14:57:50.481163+00:00",
+  "source": "/Users/frankbuckley/dev/dspopulations/us-birth-certificates/data/us_births.db",
+  "source_sha256": "76c155a9c5ace6c7fcce4cb62bafa847e434d4f36aca1546432edcae353b8e01",
+  "source_type": "duckdb",
+  "source_stat_unchanged": true,
+  "git_commit": "9fb1a6f7146b571b7d8dc8d95ed3fc12c77b7766",
+  "git_dirty": true,
+  "python": "3.14.10",
+  "packages": {
+    "numpy": "2.5.5",
+    "pandas": "3.1.2",
+    "scipy": "1.18.1",
+    "statsmodels": "0.15.0",
+    "matplotlib": "3.11.2",
+    "duckdb": "2.0.1"
+  },
+  "code_sha256": {
+    "scripts/analyse_group_recorded_ds_trends.py": "583e85207c3d4095f8b80ceac9066c4a102d7bd084450f65f6e34c221c0417d5",
+    "src/dspopulations_us_birth_certificates/recorded_trends.py": "9197f217ad3144d61e59581800c76dc3104981d2705c55c3666b6ebfdb84c3bb",
+    "src/dspopulations_us_birth_certificates/chance.py": "d821ebb9a4ca6d163cb2a490dd7e819c5e2bb1406060202c30a63b9b000f6cef"
+  },
+  "recorded": "ca_down_c in C or P: confirmed or pending on the revised item, or yes on the 1989 item.",
+  "source_checks": "Passed: status classes match down_ind and stored Morris chances match the formula in every record.",
+  "denominator": "Births with a known status (ca_down_c in C, P or N), all occurrences in the 50 states and DC, including foreign residents.",
+  "groups": {
+    "1": "NHW",
+    "2": "NHB",
+    "3": "AI/AN",
+    "4": "AS/PI",
+    "5": "HIS",
+    "6": "NH more than one race",
+    "7": "Hispanic origin unknown"
+  },
+  "standard": "All 2018 occurrence births over 27 maternal-age strata (mage_c): under 20, each age 20-44, 45 and over.",
+  "periods": {
+    "2000-2013": [
+      2000,
+      2013
+    ],
+    "2016-2025": [
+      2016,
+      2025
+    ]
+  },
+  "sensitivity_periods": {
+    "2004-2013": [
+      2004,
+      2013
+    ],
+    "2017-2025": [
+      2017,
+      2025
+    ]
+  },
+  "models": "Poisson GLM, log-linear in centred year. crude: offset known births. expected_rate: Morris expected births with offset known births. age_adjusted: one intercept per age stratum. recorded_to_expected: offset Morris expected births.",
+  "group_test": "Five main groups; group-by-age intercepts; one common slope against one slope per group (4 df).",
+  "intervals": "Pointwise 95% Wald, also widened by Pearson dispersion when above one. Standardised rates use Fay-Feuer gamma intervals over strata with births.",
+  "interpretation": "Trends describe certificate recording. They equal trends in live-birth prevalence only if the share of affected live births recorded is constant within each group over the period.",
+  "artefact_sha256": {
+    "annual_by_group.csv": "fe9a8b290067db4bcae8363befbbc55a2073cd15659c80f0194ec49d246cd308",
+    "group_difference_tests.csv": "4b73afd7805ed444f3875628fdfe1357afe4d7eaa478c18e26b238d3b1b0797b",
+    "group_recorded_trends.png": "d3b540b12381d1509fe09c8c5615683b152dd5dbeef00e6c8a0d06987254552d",
+    "group_recorded_trends.svg": "1c76dc53ece9abcf9b6b4ec1e4dc4d5c4d04fa5ee3c32412013701e11b843c53",
+    "period_trends.csv": "67eb9ee559545cfe6e1a6aa1f3997545c3c687e343300235bc2db594143e1696",
+    "sensitivity_period_trends.csv": "4fa50fed62c15f4ae30de4fa3c6c9edf748810ef01f7c4c3aa20ee979e65c6a0",
+    "year_group_age_counts.csv": "d72b3ad32e4d639773bcebbe4be415a00befc904b5959b6b196ccd09ab63fc60"
+  }
+}
