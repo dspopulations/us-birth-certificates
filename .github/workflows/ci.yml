@@ -68,22 +68,14 @@ jobs:
         # contributors onto WSL; on PyPI jaxlib publishes cp314 win_amd64
         # wheels, so the whole stack installs natively.
         #
-        # Intel macOS is absent because upstream has dropped it: numba ships no
-        # macosx x86_64 wheels at all. See `tool.uv.environments` in
-        # pyproject.toml.
-        os: [ubuntu-26.04, macos-latest, windows-latest]
+        # macOS is not tested in CI: hosted macOS arm64 runners were often not
+        # acquired within the job limit. macOS arm64 is still a supported
+        # platform in `tool.uv.environments` (pyproject.toml) and needs
+        # `brew install libomp` locally for the boosting libraries.
+        os: [ubuntu-26.04, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7.0.1
-
-      # The PyPI lightgbm/xgboost wheels for macOS-arm64 link against LLVM's
-      # OpenMP runtime and do not bundle it — conda-forge used to supply it via
-      # llvm-openmp. Without this the `boosting` extra fails to import with
-      # "Library not loaded: @rpath/libomp.dylib". Linux and Windows wheels
-      # carry their own OpenMP runtime, so this is macOS-only.
-      - name: Install OpenMP runtime (macOS)
-        if: runner.os == 'macOS'
-        run: brew install libomp
 
       - uses: astral-sh/setup-uv@v10.4.2
         with:
