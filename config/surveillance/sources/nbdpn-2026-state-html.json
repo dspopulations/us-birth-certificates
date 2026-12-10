@@ -1,0 +1,421 @@
+{
+  "schema_version": 1,
+  "family": "nbdpn_2026_state_html",
+  "publisher": "National Birth Defects Prevention Network",
+  "checked_on": "2026-12-10",
+  "index_url": "https://nbdpn.org/birth-defects-data-tables-and-directory/",
+  "sources": [
+    {
+      "source_id": "nbdpn_2026_state_html_ak",
+      "title": "Birth Defects Counts and Prevalence 2018-2022: AK (NBDPN 2026 state data table)",
+      "published": "2026-09",
+      "url": "https://nbdpn.org/wp-content/uploads/2026/09/AK-FINAL-09242026.html",
+      "filename": "AK-FINAL-09242026.html",
+      "sha256": "e5701834ce196d973473639608159bc86b86316e0132d22f3247e54a396c297d",
+      "bytes": 54476,
+      "description": "Counts and prevalence per 10,000 live births by maternal race and ethnicity and by maternal age, with programme notes on specific birth defects."
+    },
+    {
+      "source_id": "nbdpn_2026_state_html_ar",
+      "title": "Birth Defects Counts and Prevalence 2018-2022: AR (NBDPN 2026 state data table)",
+      "published": "2026-09",
+      "url": "https://nbdpn.org/wp-content/uploads/2026/09/AR-FINAL-09242026.html",
+      "filename": "AR-FINAL-09242026.html",
+      "sha256": "b374e77ee81bf5fca48446a7a56ab03b5f7dc56544d3587f089a7ca97dec4b47",
+      "bytes": 54478,
+      "description": "Counts and prevalence per 10,000 live births by maternal race and ethnicity and by maternal age, with programme notes on specific birth defects."
+    },
+    {
+      "source_id": "nbdpn_2026_state_html_az",
+      "title": "Birth Defects Counts and Prevalence 2018-2022: AZ (NBDPN 2026 state data table)",
+      "published": "2026-09",
+      "url": "https://nbdpn.org/wp-content/uploads/2026/09/AZ-FINAL-09242026.html",
+      "filename": "AZ-FINAL-09242026.html",
+      "sha256": "9137b4c96ba60fd5023e9d405d43469876a6e5d5a81686b612f18b77b1029236",
+      "bytes": 61245,
+      "description": "Counts and prevalence per 10,000 live births by maternal race and ethnicity and by maternal age, with programme notes on specific birth defects."
+    },
+    {
+      "source_id": "nbdpn_2026_state_html_ca",
+      "title": "Birth Defects Counts and Prevalence 2018-2022: CA (NBDPN 2026 state data table)",
+      "published": "2026-09",
+      "url": "https://nbdpn.org/wp-content/uploads/2026/09/CA-FINAL-09242026.html",
+      "filename": "CA-FINAL-09242026.html",
+      "sha256": "0764c6ed14f5afa25de1383fd46ee3f444ca9a6169764f99a8c155fb126a8342",
+      "bytes": 63424,
+      "description": "Counts and prevalence per 10,000 live births by maternal race and ethnicity and by maternal age, with programme notes on specific birth defects."
+    },
+    {
+      "source_id": "nbdpn_2026_state_html_cdc",
+      "title": "Birth Defects Counts and Prevalence 2018-2022: CDC (NBDPN 2026 state data table)",
+      "published": "2026-09",
+      "url": "https://nbdpn.org/wp-content/uploads/2026/09/CDC-FINAL-09242026.html",
+      "filename": "CDC-FINAL-09242026.html",
+      "sha256": "6f41abf3227945d9fd94f1d0198d3a9aa659eda653bf9d95e684df60e26a1178",
+      "bytes": 65757,
+      "description": "Counts and prevalence per 10,000 live births by maternal race and ethnicity and by maternal age, with programme notes on specific birth defects."
+    },
+    {
+      "source_id": "nbdpn_2026_state_html_co",
+      "title": "Birth Defects Counts and Prevalence 2018-2022: CO (NBDPN 2026 state data table)",
+      "published": "2026-09",
+      "url": "https://nbdpn.org/wp-content/uploads/2026/09/CO-FINAL-09242026.html",
+      "filename": "CO-FINAL-09242026.html",
+      "sha256": "ea513038ad85585320cf98887711aa68bd8ff4c6d22be3b8bde3e1b76da58e55",
+      "bytes": 65064,
+      "description": "Counts and prevalence per 10,000 live births by maternal race and ethnicity and by maternal age, with programme notes on specific birth defects."
+    },
+    {
+      "source_id": "nbdpn_2026_state_html_de",
+      "title": "Birth Defects Counts and Prevalence 2018-2022: DE (NBDPN 2026 state data table)",
+      "published": "2026-09",
+      "url": "https://nbdpn.org/wp-content/uploads/2026/09/DE-FINAL-09242026.html",
+      "filename": "DE-FINAL-09242026.html",
+      "sha256": "cb32bc46fc4c5097baa66fdd7ca8a49f3522627a6eb880806db1e69cc7bd5c90",
+      "bytes": 54795,
+      "description": "Counts and prevalence per 10,000 live births by maternal race and ethnicity and by maternal age, with programme notes on specific birth defects."
+    },
+    {
+      "source_id": "nbdpn_2026_state_html_dod",
+      "title": "Birth Defects Counts and Prevalence 2018-2022: DoD (NBDPN 2026 state data table)",
+      "published": "2026-09",
+      "url": "https://nbdpn.org/wp-content/uploads/2026/09/DoD-FINAL-09242026.html",
+      "filename": "DoD-FINAL-09242026.html",
+      "sha256": "6c1a1faa76dab6d825ac96e94cf344ef8072d027eefdf8d57f96432c43996220",
+      "bytes": 62867,
+      "description": "Counts and prevalence per 10,000 live births by maternal race and ethnicity and by maternal age, with programme notes on specific birth defects."
+    },
+    {
+      "source_id": "nbdpn_2026_state_html_fl",
+      "title": "Birth Defects Counts and Prevalence 2018-2022: FL (NBDPN 2026 state data table)",
+      "published": "2026-09",
+      "url": "https://nbdpn.org/wp-content/uploads/2026/09/FL-FINAL-09242026.html",
+      "filename": "FL-FINAL-09242026.html",
+      "sha256": "e8c911b8b3b808c293c3543ef4b38158faf53ab3578150574e77e23717979f81",
+      "bytes": 68293,
+      "description": "Counts and prevalence per 10,000 live births by maternal race and ethnicity and by maternal age, with programme notes on specific birth defects."
+    },
+    {
+      "source_id": "nbdpn_2026_state_html_ga",
+      "title": "Birth Defects Counts and Prevalence 2018-2022: GA (NBDPN 2026 state data table)",
+      "published": "2026-09",
+      "url": "https://nbdpn.org/wp-content/uploads/2026/09/GA-FINAL-09242026.html",
+      "filename": "GA-FINAL-09242026.html",
+      "sha256": "23f2e2143e88c377ce373030bd283e5663ff5e1c082e9e9a5c107aa000f0c25d",
+      "bytes": 67534,
+      "description": "Counts and prevalence per 10,000 live births by maternal race and ethnicity and by maternal age, with programme notes on specific birth defects."
+    },
+    {
+      "source_id": "nbdpn_2026_state_html_hi",
+      "title": "Birth Defects Counts and Prevalence 2018-2022: HI (NBDPN 2026 state data table)",
+      "published": "2026-09",
+      "url": "https://nbdpn.org/wp-content/uploads/2026/09/HI-FINAL-09242026.html",
+      "filename": "HI-FINAL-09242026.html",
+      "sha256": "7021321a63f768a3ac4d989d77f3d242ddfcdca77ce1b6986bda2200efec23b5",
+      "bytes": 66737,
+      "description": "Counts and prevalence per 10,000 live births by maternal race and ethnicity and by maternal age, with programme notes on specific birth defects."
+    },
+    {
+      "source_id": "nbdpn_2026_state_html_ia",
+      "title": "Birth Defects Counts and Prevalence 2018-2022: IA (NBDPN 2026 state data table)",
+      "published": "2026-09",
+      "url": "https://nbdpn.org/wp-content/uploads/2026/09/IA-FINAL-09242026.html",
+      "filename": "IA-FINAL-09242026.html",
+      "sha256": "06c18a155e5ff4e60e86c3c86c6c4cfe10394f0521c4cd26f2e7ae3fde4a4a5b",
+      "bytes": 66333,
+      "description": "Counts and prevalence per 10,000 live births by maternal race and ethnicity and by maternal age, with programme notes on specific birth defects."
+    },
+    {
+      "source_id": "nbdpn_2026_state_html_il",
+      "title": "Birth Defects Counts and Prevalence 2018-2022: IL (NBDPN 2026 state data table)",
+      "published": "2026-09",
+      "url": "https://nbdpn.org/wp-content/uploads/2026/09/IL-FINAL-09242026.html",
+      "filename": "IL-FINAL-09242026.html",
+      "sha256": "3cb7ece4679733ac21f52fdcecb18cb6bd18c7f8bce3c866832f5887c17acf02",
+      "bytes": 65648,
+      "description": "Counts and prevalence per 10,000 live births by maternal race and ethnicity and by maternal age, with programme notes on specific birth defects."
+    },
+    {
+      "source_id": "nbdpn_2026_state_html_in",
+      "title": "Birth Defects Counts and Prevalence 2018-2022: IN (NBDPN 2026 state data table)",
+      "published": "2026-09",
+      "url": "https://nbdpn.org/wp-content/uploads/2026/09/IN-FINAL-09242026.html",
+      "filename": "IN-FINAL-09242026.html",
+      "sha256": "3c768987805aaf4580d726e2d55447276be9f38453ed38b63d8cb99bfafeca74",
+      "bytes": 64694,
+      "description": "Counts and prevalence per 10,000 live births by maternal race and ethnicity and by maternal age, with programme notes on specific birth defects."
+    },
+    {
+      "source_id": "nbdpn_2026_state_html_ks",
+      "title": "Birth Defects Counts and Prevalence 2018-2022: KS (NBDPN 2026 state data table)",
+      "published": "2026-09",
+      "url": "https://nbdpn.org/wp-content/uploads/2026/09/KS-FINAL-09242026.html",
+      "filename": "KS-FINAL-09242026.html",
+      "sha256": "57725d2d65c88aec65fbad873bb642a765ab4bcf3fffda6da354444d20475e1f",
+      "bytes": 65868,
+      "description": "Counts and prevalence per 10,000 live births by maternal race and ethnicity and by maternal age, with programme notes on specific birth defects."
+    },
+    {
+      "source_id": "nbdpn_2026_state_html_ky",
+      "title": "Birth Defects Counts and Prevalence 2018-2022: KY (NBDPN 2026 state data table)",
+      "published": "2026-09",
+      "url": "https://nbdpn.org/wp-content/uploads/2026/09/KY-FINAL-09242026.html",
+      "filename": "KY-FINAL-09242026.html",
+      "sha256": "c0fba7f0f28d47be7560d1e066887b27af1b5a629fb82b1290c724008ff66456",
+      "bytes": 64712,
+      "description": "Counts and prevalence per 10,000 live births by maternal race and ethnicity and by maternal age, with programme notes on specific birth defects."
+    },
+    {
+      "source_id": "nbdpn_2026_state_html_la",
+      "title": "Birth Defects Counts and Prevalence 2018-2022: LA (NBDPN 2026 state data table)",
+      "published": "2026-09",
+      "url": "https://nbdpn.org/wp-content/uploads/2026/09/LA-FINAL-09242026.html",
+      "filename": "LA-FINAL-09242026.html",
+      "sha256": "d98482dac5e8b07d891a8d16bb1743ce7526f2e73032615935d7584290f820e8",
+      "bytes": 53906,
+      "description": "Counts and prevalence per 10,000 live births by maternal race and ethnicity and by maternal age, with programme notes on specific birth defects."
+    },
+    {
+      "source_id": "nbdpn_2026_state_html_ma",
+      "title": "Birth Defects Counts and Prevalence 2018-2022: MA (NBDPN 2026 state data table)",
+      "published": "2026-09",
+      "url": "https://nbdpn.org/wp-content/uploads/2026/09/MA-FINAL-09242026.html",
+      "filename": "MA-FINAL-09242026.html",
+      "sha256": "67bc25a156060c67f16ea9c77672687f852c54c9cc12d10f7391f2e929f1b58a",
+      "bytes": 67097,
+      "description": "Counts and prevalence per 10,000 live births by maternal race and ethnicity and by maternal age, with programme notes on specific birth defects."
+    },
+    {
+      "source_id": "nbdpn_2026_state_html_md",
+      "title": "Birth Defects Counts and Prevalence 2018-2022: MD (NBDPN 2026 state data table)",
+      "published": "2026-09",
+      "url": "https://nbdpn.org/wp-content/uploads/2026/09/MD-FINAL-09242026.html",
+      "filename": "MD-FINAL-09242026.html",
+      "sha256": "3a744c535c89825e47f103529a228d49cecd95615ca935b5e11683d8c89a3a1c",
+      "bytes": 65458,
+      "description": "Counts and prevalence per 10,000 live births by maternal race and ethnicity and by maternal age, with programme notes on specific birth defects."
+    },
+    {
+      "source_id": "nbdpn_2026_state_html_me",
+      "title": "Birth Defects Counts and Prevalence 2018-2022: ME (NBDPN 2026 state data table)",
+      "published": "2026-09",
+      "url": "https://nbdpn.org/wp-content/uploads/2026/09/ME-FINAL-09242026.html",
+      "filename": "ME-FINAL-09242026.html",
+      "sha256": "f08369c439d6c79ef712e010223d32d54b4d1df7125f1fbb58e493a9f5adf68a",
+      "bytes": 66953,
+      "description": "Counts and prevalence per 10,000 live births by maternal race and ethnicity and by maternal age, with programme notes on specific birth defects."
+    },
+    {
+      "source_id": "nbdpn_2026_state_html_mi",
+      "title": "Birth Defects Counts and Prevalence 2018-2022: MI (NBDPN 2026 state data table)",
+      "published": "2026-09",
+      "url": "https://nbdpn.org/wp-content/uploads/2026/09/MI-FINAL-09242026.html",
+      "filename": "MI-FINAL-09242026.html",
+      "sha256": "8d239a003f33f28a1111b6a3daf31c3191a4ac4af3595a749f4f907b75499c39",
+      "bytes": 54591,
+      "description": "Counts and prevalence per 10,000 live births by maternal race and ethnicity and by maternal age, with programme notes on specific birth defects."
+    },
+    {
+      "source_id": "nbdpn_2026_state_html_mn",
+      "title": "Birth Defects Counts and Prevalence 2018-2022: MN (NBDPN 2026 state data table)",
+      "published": "2026-09",
+      "url": "https://nbdpn.org/wp-content/uploads/2026/09/MN-FINAL-09242026.html",
+      "filename": "MN-FINAL-09242026.html",
+      "sha256": "77f7609a9d561428c3afa50ca65445767e3f4cb93faf0489a2a0cf43e0d947cc",
+      "bytes": 56519,
+      "description": "Counts and prevalence per 10,000 live births by maternal race and ethnicity and by maternal age, with programme notes on specific birth defects."
+    },
+    {
+      "source_id": "nbdpn_2026_state_html_mo",
+      "title": "Birth Defects Counts and Prevalence 2018-2022: MO (NBDPN 2026 state data table)",
+      "published": "2026-09",
+      "url": "https://nbdpn.org/wp-content/uploads/2026/09/MO-FINAL-09242026.html",
+      "filename": "MO-FINAL-09242026.html",
+      "sha256": "97a918dc53ca835080c5dfabc828008ff07d0081716546866efe3882a8173591",
+      "bytes": 54487,
+      "description": "Counts and prevalence per 10,000 live births by maternal race and ethnicity and by maternal age, with programme notes on specific birth defects."
+    },
+    {
+      "source_id": "nbdpn_2026_state_html_ms",
+      "title": "Birth Defects Counts and Prevalence 2018-2022: MS (NBDPN 2026 state data table)",
+      "published": "2026-09",
+      "url": "https://nbdpn.org/wp-content/uploads/2026/09/MS-FINAL-09242026.html",
+      "filename": "MS-FINAL-09242026.html",
+      "sha256": "0df52e296ae1c5eda620e549696aff58cf31da1a8b0e844930e51a495e44f301",
+      "bytes": 54373,
+      "description": "Counts and prevalence per 10,000 live births by maternal race and ethnicity and by maternal age, with programme notes on specific birth defects."
+    },
+    {
+      "source_id": "nbdpn_2026_state_html_nc",
+      "title": "Birth Defects Counts and Prevalence 2018-2022: NC (NBDPN 2026 state data table)",
+      "published": "2026-09",
+      "url": "https://nbdpn.org/wp-content/uploads/2026/09/NC-FINAL-09242026.html",
+      "filename": "NC-FINAL-09242026.html",
+      "sha256": "8a71514bc029c43f024e89fa865fd8d12a5f570c7013e31c6fc15c81624fcc35",
+      "bytes": 54489,
+      "description": "Counts and prevalence per 10,000 live births by maternal race and ethnicity and by maternal age, with programme notes on specific birth defects."
+    },
+    {
+      "source_id": "nbdpn_2026_state_html_ne",
+      "title": "Birth Defects Counts and Prevalence 2018-2022: NE (NBDPN 2026 state data table)",
+      "published": "2026-09",
+      "url": "https://nbdpn.org/wp-content/uploads/2026/09/NE-FINAL-09242026.html",
+      "filename": "NE-FINAL-09242026.html",
+      "sha256": "9432087f07f5ad2381fb04bfd09064ca92d8e2cf22cc52f46762bda766f89358",
+      "bytes": 54444,
+      "description": "Counts and prevalence per 10,000 live births by maternal race and ethnicity and by maternal age, with programme notes on specific birth defects."
+    },
+    {
+      "source_id": "nbdpn_2026_state_html_nj",
+      "title": "Birth Defects Counts and Prevalence 2018-2022: NJ (NBDPN 2026 state data table)",
+      "published": "2026-09",
+      "url": "https://nbdpn.org/wp-content/uploads/2026/09/NJ-FINAL-09242026.html",
+      "filename": "NJ-FINAL-09242026.html",
+      "sha256": "0beaebee9aa54fd37b2e390a91648e8d85b08975e166ce59974d9652cdba0838",
+      "bytes": 54380,
+      "description": "Counts and prevalence per 10,000 live births by maternal race and ethnicity and by maternal age, with programme notes on specific birth defects."
+    },
+    {
+      "source_id": "nbdpn_2026_state_html_ny",
+      "title": "Birth Defects Counts and Prevalence 2018-2022: NY (NBDPN 2026 state data table)",
+      "published": "2026-09",
+      "url": "https://nbdpn.org/wp-content/uploads/2026/09/NY-FINAL-09242026.html",
+      "filename": "NY-FINAL-09242026.html",
+      "sha256": "717e92b25d5ee2ace378559aa478b442b50a2d0de04f488ac6f009c63b998905",
+      "bytes": 72866,
+      "description": "Counts and prevalence per 10,000 live births by maternal race and ethnicity and by maternal age, with programme notes on specific birth defects."
+    },
+    {
+      "source_id": "nbdpn_2026_state_html_oh",
+      "title": "Birth Defects Counts and Prevalence 2018-2022: OH (NBDPN 2026 state data table)",
+      "published": "2026-09",
+      "url": "https://nbdpn.org/wp-content/uploads/2026/09/OH-FINAL-09242026.html",
+      "filename": "OH-FINAL-09242026.html",
+      "sha256": "96e8dd16c98ae19d227502dc40a8d178dde860be16fd4c47c4efa104c3df88e7",
+      "bytes": 46685,
+      "description": "Counts and prevalence per 10,000 live births by maternal race and ethnicity and by maternal age, with programme notes on specific birth defects."
+    },
+    {
+      "source_id": "nbdpn_2026_state_html_ok",
+      "title": "Birth Defects Counts and Prevalence 2018-2022: OK (NBDPN 2026 state data table)",
+      "published": "2026-09",
+      "url": "https://nbdpn.org/wp-content/uploads/2026/09/OK-FINAL-09242026.html",
+      "filename": "OK-FINAL-09242026.html",
+      "sha256": "bffa701b6a8c70c80f4bf8255d674c29918e5c057cc45a124ecc96ee36df3600",
+      "bytes": 65954,
+      "description": "Counts and prevalence per 10,000 live births by maternal race and ethnicity and by maternal age, with programme notes on specific birth defects."
+    },
+    {
+      "source_id": "nbdpn_2026_state_html_or",
+      "title": "Birth Defects Counts and Prevalence 2018-2022: OR (NBDPN 2026 state data table)",
+      "published": "2026-09",
+      "url": "https://nbdpn.org/wp-content/uploads/2026/09/OR-FINAL-09242026.html",
+      "filename": "OR-FINAL-09242026.html",
+      "sha256": "a464c07e04768d4bbb12cef4338a3b2c8452ee43a7dbcc499830735adc5ba237",
+      "bytes": 54220,
+      "description": "Counts and prevalence per 10,000 live births by maternal race and ethnicity and by maternal age, with programme notes on specific birth defects."
+    },
+    {
+      "source_id": "nbdpn_2026_state_html_pr",
+      "title": "Birth Defects Counts and Prevalence 2018-2022: PR (NBDPN 2026 state data table)",
+      "published": "2026-09",
+      "url": "https://nbdpn.org/wp-content/uploads/2026/09/PR-FINAL-09242026.html",
+      "filename": "PR-FINAL-09242026.html",
+      "sha256": "9d718b5649ba0120839c912eb278b2182928e9305d1369209259016e587af57d",
+      "bytes": 50931,
+      "description": "Counts and prevalence per 10,000 live births by maternal race and ethnicity and by maternal age, with programme notes on specific birth defects."
+    },
+    {
+      "source_id": "nbdpn_2026_state_html_ri",
+      "title": "Birth Defects Counts and Prevalence 2018-2022: RI (NBDPN 2026 state data table)",
+      "published": "2026-09",
+      "url": "https://nbdpn.org/wp-content/uploads/2026/09/RI-FINAL-09242026.html",
+      "filename": "RI-FINAL-09242026.html",
+      "sha256": "cfa4955a321082ab885f1fd3fad888c8233edac32ac30a72ecd50fd60d941848",
+      "bytes": 65481,
+      "description": "Counts and prevalence per 10,000 live births by maternal race and ethnicity and by maternal age, with programme notes on specific birth defects."
+    },
+    {
+      "source_id": "nbdpn_2026_state_html_sc",
+      "title": "Birth Defects Counts and Prevalence 2018-2022: SC (NBDPN 2026 state data table)",
+      "published": "2026-09",
+      "url": "https://nbdpn.org/wp-content/uploads/2026/09/SC-FINAL-09242026.html",
+      "filename": "SC-FINAL-09242026.html",
+      "sha256": "4cf5714b05683d6f8f46d1dca545e17fb9ef79e02780e49efe0fb54dedb64d91",
+      "bytes": 52244,
+      "description": "Counts and prevalence per 10,000 live births by maternal race and ethnicity and by maternal age, with programme notes on specific birth defects."
+    },
+    {
+      "source_id": "nbdpn_2026_state_html_tn",
+      "title": "Birth Defects Counts and Prevalence 2018-2022: TN (NBDPN 2026 state data table)",
+      "published": "2026-09",
+      "url": "https://nbdpn.org/wp-content/uploads/2026/09/TN-FINAL-09242026.html",
+      "filename": "TN-FINAL-09242026.html",
+      "sha256": "52e04502b497b015f365ccce32f58fe21e653586ee0ff29f8c1ee683df5077bc",
+      "bytes": 80667,
+      "description": "Counts and prevalence per 10,000 live births by maternal race and ethnicity and by maternal age, with programme notes on specific birth defects."
+    },
+    {
+      "source_id": "nbdpn_2026_state_html_tx",
+      "title": "Birth Defects Counts and Prevalence 2018-2022: TX (NBDPN 2026 state data table)",
+      "published": "2026-09",
+      "url": "https://nbdpn.org/wp-content/uploads/2026/09/TX-FINAL-09242026.html",
+      "filename": "TX-FINAL-09242026.html",
+      "sha256": "85f59dba8cc037f3d11b519a131f54bee7da930058f7910286a0bfba8914d6af",
+      "bytes": 67018,
+      "description": "Counts and prevalence per 10,000 live births by maternal race and ethnicity and by maternal age, with programme notes on specific birth defects."
+    },
+    {
+      "source_id": "nbdpn_2026_state_html_ut",
+      "title": "Birth Defects Counts and Prevalence 2018-2022: UT (NBDPN 2026 state data table)",
+      "published": "2026-09",
+      "url": "https://nbdpn.org/wp-content/uploads/2026/09/UT-FINAL-09242026.html",
+      "filename": "UT-FINAL-09242026.html",
+      "sha256": "dbe714f8ca992783f81092a86f17c309f0a5c2609b72974cfbed379f763e3119",
+      "bytes": 65167,
+      "description": "Counts and prevalence per 10,000 live births by maternal race and ethnicity and by maternal age, with programme notes on specific birth defects."
+    },
+    {
+      "source_id": "nbdpn_2026_state_html_va",
+      "title": "Birth Defects Counts and Prevalence 2018-2022: VA (NBDPN 2026 state data table)",
+      "published": "2026-09",
+      "url": "https://nbdpn.org/wp-content/uploads/2026/09/VA-FINAL-09242026.html",
+      "filename": "VA-FINAL-09242026.html",
+      "sha256": "dfb57c4caed502dc0383ba37b8aab1fdf1a9486bb70fcd3315a0c4fea47e32a4",
+      "bytes": 55101,
+      "description": "Counts and prevalence per 10,000 live births by maternal race and ethnicity and by maternal age, with programme notes on specific birth defects."
+    },
+    {
+      "source_id": "nbdpn_2026_state_html_vt",
+      "title": "Birth Defects Counts and Prevalence 2018-2022: VT (NBDPN 2026 state data table)",
+      "published": "2026-09",
+      "url": "https://nbdpn.org/wp-content/uploads/2026/09/VT-FINAL-09242026.html",
+      "filename": "VT-FINAL-09242026.html",
+      "sha256": "0793f19a0922bc7234b743bab75f7ab9b4bfa084295179de800fd1f6aeab84a7",
+      "bytes": 54245,
+      "description": "Counts and prevalence per 10,000 live births by maternal race and ethnicity and by maternal age, with programme notes on specific birth defects."
+    },
+    {
+      "source_id": "nbdpn_2026_state_html_wa",
+      "title": "Birth Defects Counts and Prevalence 2018-2022: WA (NBDPN 2026 state data table)",
+      "published": "2026-09",
+      "url": "https://nbdpn.org/wp-content/uploads/2026/09/WA-FINAL-09242026.html",
+      "filename": "WA-FINAL-09242026.html",
+      "sha256": "4fae15cd8f14409bcaeaa14d0a0d213fab33deaa3864e11a4ced4ad32344dcde",
+      "bytes": 32191,
+      "description": "Counts and prevalence per 10,000 live births by maternal race and ethnicity and by maternal age, with programme notes on specific birth defects."
+    },
+    {
+      "source_id": "nbdpn_2026_state_html_wi",
+      "title": "Birth Defects Counts and Prevalence 2018-2022: WI (NBDPN 2026 state data table)",
+      "published": "2026-09",
+      "url": "https://nbdpn.org/wp-content/uploads/2026/09/WI-FINAL-09242026.html",
+      "filename": "WI-FINAL-09242026.html",
+      "sha256": "b54f8242a1b4f338fe633dc6c30d41300da6e60e1efc7bc29b53f2095670dfe1",
+      "bytes": 54449,
+      "description": "Counts and prevalence per 10,000 live births by maternal race and ethnicity and by maternal age, with programme notes on specific birth defects."
+    }
+  ],
+  "normalise": "strip_cdn_script",
+  "release": "nbdpn_2026"
+}

@@ -32,6 +32,7 @@ authors = [{ name = "Frank Buckley" }]
 dependencies = [
   "dse-research-utils[boosting,columnar,dependence,graphs,io,jax,notebook,tuning]",
   "joblib>=1.4.0",   # imported at module top by tuning/training/models.lgbm_pipeline, so a runtime dep
+  "pdfplumber>=0.11.7",  # surveillance report tables are published as PDFs; reads word positions
   "truststore",      # CDC source downloads use the operating system's trusted certificates
 ]
 

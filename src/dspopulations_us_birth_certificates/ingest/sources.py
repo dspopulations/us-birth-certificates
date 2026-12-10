@@ -29,9 +29,18 @@ def save_json(path: Path, value: dict) -> None:
 
 
 def download(
-    url: str, destination: Path, expected_hash: str, *, attempts: int = 3
+    url: str,
+    destination: Path,
+    expected_hash: str,
+    *,
+    attempts: int = 3,
+    headers: dict[str, str] | None = None,
 ) -> dict:
-    """Never overwrite a different cached source or accept a partial download."""
+    """Never overwrite a different cached source or accept a partial download.
+
+    ``headers`` adds request headers. Some publishers refuse the default
+    urllib user agent, so callers may send a generic client name.
+    """
     if not url.startswith("https://"):
         raise ValueError("Source downloads require HTTPS")
     destination.parent.mkdir(parents=True, exist_ok=True)
@@ -58,7 +67,11 @@ def download(
         try:
             with (
                 os.fdopen(fd, "wb") as out,
-                urllib.request.urlopen(url, timeout=60, context=context) as response,
+                urllib.request.urlopen(
+                    urllib.request.Request(url, headers=headers or {}),
+                    timeout=60,
+                    context=context,
+                ) as response,
             ):
                 if not response.url.startswith("https://"):
                     raise ValueError("Source redirected away from HTTPS")

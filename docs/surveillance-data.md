@@ -1,0 +1,126 @@
+> [!NOTE]
+> AI-assisted draft by Claude Code (Opus 5.5).
+
+# Surveillance data on Down syndrome
+
+This guide describes the database of published birth defects surveillance data on Down syndrome (trisomy 21). It covers the sources, the tables, the build command, the checks and the limits of comparison with birth certificates.
+
+The database holds published aggregate tables only. It holds no record-level data.
+
+## Build
+
+Run from the repository root after `uv sync --locked`:
+
+```bash
+uv run python scripts/build_surveillance_database.py
+```
+
+The script downloads each reviewed source into `data/raw/surveillance/` and checks its SHA-256 hash. It then parses the tables and writes these tracked files to `data/surveillance/`:
+
+| File | Contents |
+| --- | --- |
+| `down-syndrome-estimates.csv` | One row per published value set: source, area, delivery years, stratum, cases, live births and prevalence |
+| `programmes.csv` | Programme methods as each directory reports them |
+| `programme-profiles.csv` | The directory profile matched to each estimate source and area |
+| `sources.csv` | Every reviewed file, with its URL and hash |
+| `state-certificate-comparison.csv` | Surveillance totals beside CDC WONDER certificate counts for the same state and years |
+| `count-reconciliation.csv` | Pooled totals beside annual sums and other sources for the same area and years |
+| `validation-issues.csv` | Check results that are not clean, marked known or new |
+
+It also writes `data/surveillance/surveillance.db`, a DuckDB file with the same tables and the WONDER extract. Its `state_totals` view joins each total row to its programme profile. Git ignores the database and the raw files.
+
+Use `--no-download` to work from cached files only. Hashes are still checked.
+
+## Sources
+
+Each JSON file in `config/surveillance/sources/` lists one family of files. A download whose hash differs from the reviewed hash fails, so a revised report must be reviewed before its values enter the database.
+
+The National Birth Defects Prevention Network (NBDPN) web pages are served through a content delivery network that adds a script with a request token to each HTML file. Entries marked `"normalise": "strip_cdn_script"` remove only that script before hashing. The table content is not changed.
+
+| Manifest | Sources | Delivery years | Strata |
+| --- | --- | --- | --- |
+| `nbdpn-2026-state-html.json` | NBDPN 2026 state tables, one HTML page for each of 41 programmes | 2018–2022, pooled | Maternal race and ethnicity; maternal age under 35 and 35 or over |
+| `nbdpn-state-pdf.json` | NBDPN 2026 all-states PDF; 2024 data and directory; state data supplements to the 2017, 2018 and 2019 annual reports | 2018–2022, 2016–2020, 2012–2016, 2011–2015 and 2010–2014, pooled | As above |
+| `nbdpn-archive-pdf.json` | Internet Archive copies of the NBDPN state data for the 2012–2016 annual reports and the 2022 web release | 2005–2009 to 2009–2013, and 2014–2018, pooled | As above |
+| `nbdpn-directory.json` | NBDPN 2026 State Directory | None | Programme name and start year only |
+| `national-estimates.json` | CDC/NBDPN 2018–2022 data brief; Mai et al. (2019); Stallings et al. (2024) | 1999–2001 to 2018–2022 | National totals, crude and adjusted |
+| `state-programmes.json` | Texas Birth Defects Registry Table 2A (two editions); Michigan Birth Defects Registry; New York State Birth Defects Registry open data; Puerto Rico surveillance system workbook; Wisconsin tracking data | Annual, except Wisconsin (rolling five-year windows) | Totals; New York by area and infant sex; Wisconsin by infant sex, maternal race, Hispanic origin and age |
+
+Programme periods within one NBDPN release can differ from the release title. Each programme's period comes from its own table heading. Windows from consecutive reports overlap by up to four years, so never sum counts across reports.
+
+The archived reports are copies of nbdpn.org held by the Internet Archive. Some copies there are cut off at 1 MiB; the manifest lists complete copies only. The 2022 release uses font codes that the parser decodes. The directories in the archived reports are not parsed yet. Reports from 2000 to 2011 are not included: most are scanned images without a text layer.
+
+The state programme sources differ from NBDPN tables in ways that matter:
+
+- **Texas** counts live births, stillbirths and terminations found by active review of records. Each edition revises earlier years, so the source ID names the edition. Live births are not printed.
+- **Michigan** counts live births diagnosed within one year, from passive reports. The coding changed from ICD-9 to ICD-10 in October 2015.
+- **New York** counts children born alive to residents and matched with a birth certificate. Conditions are reportable to age two.
+- **Puerto Rico** reports children born in Puerto Rico, with diagnosis by karyotype, suspicion or clinical findings. The workbook does not say which pregnancy outcomes are counted. 2020 and 2021 are preliminary. CDC WONDER has no Puerto Rico data, so these rows have no certificate comparison.
+- **Wisconsin** counts come from vital records and hospital records. They are not independent of birth certificates. Race and Hispanic origin are tabulated separately.
+
+Transcribed national values are in `config/surveillance/transcribed/`. Its README explains how each value is checked against the cached source.
+
+## Table definitions
+
+`src/dspopulations_us_birth_certificates/surveillance/schema.py` defines the columns. The main points:
+
+- One estimate row is one source, area, period of delivery years, condition and stratum.
+- `table_id` names the published table, such as `race_ethnicity` or `maternal_age`. A source can print the same total in two tables; both rows are kept.
+- `stratum_type` is `total`, `maternal_race_ethnicity`, `maternal_race`, `maternal_ethnicity`, `maternal_age` or `infant_sex`. Codes such as `nh_white`, `hispanic`, `lt35` and `ge35` are listed in `STRATA`. `maternal_race_ethnicity` groups are mutually exclusive. `maternal_race` and `maternal_ethnicity` are for sources that tabulate race and Hispanic origin separately, so a race group there includes Hispanic mothers.
+- A suppressed count stays missing. `cases_suppressed` is true and `cases_upper_bound` holds the largest value the suppression rule allows. Suppressed counts are never read as zero.
+- `prevalence_type` is `crude` for published cases divided by live births. National estimates standardised for maternal age or race and ethnicity use an `adjusted_` prefix.
+- `geography_code` uses postal codes. `GA-MACDP` is the Metropolitan Atlanta Congenital Defects Program. The 2024 NBDPN directory says it covers births to residents of three central counties of metropolitan Atlanta. `DOD` is the Department of Defense programme for military families. `US` marks national estimates.
+- `notes` keeps the programme's footnotes and comments on the whole submission or on trisomy 21.
+
+Programme rows use `(source_id, geography_code)` as the key, because methods change between reports.
+
+The 2026 State Directory prints no case-finding method, pregnancy outcomes or age limit. `programme-profiles.csv` therefore matches each estimate source to a profile: the directory from the same release when it has one (`profile_match` is `same_release`), otherwise the latest profile published no later than the source (`latest_earlier`). For the 2026 tables this is the 2024 directory. `profile_source_id` names the directory used. Directory text is taken as printed. Some values need care; for example, Indiana's directory lists fetal deaths, but its limit says it records only a mother's earlier stillbirths or miscarriages.
+
+## Checks
+
+The build runs five kinds of check:
+
+1. Schema checks: required fields, codes, unique keys, suppression flags and printed rates against cases and live births, allowing for rounding.
+2. Internal consistency: totals printed in two tables of one source must agree, and stratum counts must not exceed the total.
+3. Cross-format checks: the 2026 NBDPN release is published both as HTML files and as a PDF. Both must give the same values.
+4. Transcription checks: each typed national value must appear in the cited table of the cached source.
+5. Denominator checks: for a source that prints a rate but no live births, cases divided by the rate give an implied denominator. It must be within 5% of certificate live births for the same state and years.
+
+A check that fails is reported, not corrected. `config/surveillance/known-source-issues.csv` lists confirmed errors in the published tables, each with an explanation. Any other issue is new and makes the build exit with status 1. Review a new issue against the source before adding it to that list. The build also reports known issues that it no longer finds.
+
+## Comparing with birth certificates
+
+`state-certificate-comparison.csv` joins each surveillance total with the CDC WONDER state-by-year extract, `data/us-births-wonder-state-year-2016-2024.csv`. The certificate count is the confirmed or pending Down syndrome checkbox among live births by state of residence. WONDER suppresses state counts from 1 to 9 and shows zeros. A period with a suppressed year gets lower and upper bounds instead of a point count. The 2026 NBDPN release has one row per programme for each format, HTML and PDF, with the same values; use one of them. Only periods within 2016–2024 can be compared. Public natality files have no state identifier from 2005, and WONDER has no anomaly data before 2016 (see the [WONDER feasibility note](../notes/20260803-cdc-wonder-state-level-feasibility.md)).
+
+Three ratios are reported:
+
+- `coverage_ratio` divides surveillance live births by certificate live births. A value far from 1 means the programme covers part of the state or a different population. California's programme covers 10 counties, so its ratio is about 0.3. Rows with a ratio between 0.95 and 1.05 are marked `statewide`.
+- `implied_to_certificate_births` divides the implied denominator (cases divided by the printed rate) by certificate live births. It is computed only when the source prints no live births. A value far from 1 means the count and rate do not fit the state's births.
+- `certificate_to_surveillance` divides certificate prevalence by surveillance prevalence. Surveillance prevalence is cases divided by live births when both are printed, otherwise the printed rate.
+
+The last ratio is not recording sensitivity. Read it with these differences in mind:
+
+- **Pregnancy outcomes.** Many programmes count fetal deaths and elective terminations. A live-birth certificate cannot record those cases. Others count live births only. The directory fields `includes_fetal_deaths` and `includes_terminations` record what each programme reports.
+- **Case finding.** Active programmes review medical records. Passive programmes rely on reports, with or without confirmation. Passive systems can miss cases or include unconfirmed ones.
+- **Timing.** Programmes can add diagnoses made after birth, up to an age limit. The certificate is completed around delivery.
+- **Residence and denominators.** Programmes count births to residents of their catchment area. Small differences in live births can reflect residence rules or data vintage.
+- **Published errors.** Some tables contain inconsistent denominators. See the known issues file.
+
+The [aims](../plans/readme.md) also apply. A surveillance count is not a verified count of missed certificate diagnoses, and the ratio does not identify which births were missed.
+
+## Reconciling counts
+
+`count-reconciliation.csv` sets each pooled total beside other counts for the same area and years:
+
+- `annual_sum`: the sum of an annual series that covers every year of the period;
+- `same_period`: a pooled total from another source for exactly the same years. The NBDPN source is the reference.
+
+Counts from one programme should agree when they come from the same data vintage. A difference can come from later case additions, a changed case definition, different data sources within a state or an extraction error. Two formats of one release are compared by the cross-format check instead.
+
+## Adding a source
+
+1. Download the file into a scratch directory and review it.
+2. Add an entry to a manifest in `config/surveillance/sources/`, with its SHA-256 hash and size.
+3. Register a parser in `surveillance/build.py` that returns rows of the shared schema.
+4. Run the build, review every new issue against the source and record confirmed source errors in the known issues file.
+5. Add tests that do not need the downloaded file.
