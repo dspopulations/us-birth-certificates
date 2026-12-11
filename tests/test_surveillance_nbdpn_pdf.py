@@ -826,7 +826,7 @@ def test_table_total_differences_and_stratum_sums_flag_disagreements():
     assert "births sum to 285000 > total 190000" in problems[1]
 
 
-def _report_2012_pages() -> list[m.PageLayout]:
+def _report_2012_pages(*, threshold_only: bool = False) -> list[m.PageLayout]:
     """A 2012-style race table with drawn cell edges and an age table."""
     header, stacked = _race_header_2012()
     race = _page(
@@ -880,8 +880,17 @@ def _report_2012_pages() -> list[m.PageLayout]:
         _words(109, ("13.7", 193.4), ("52.5", 307.7), ("15.9", 421.9)),
         _text(118, "Total Live Births", 55.2),
         _words(118, ("37354", 193.4), ("6859", 307.7), ("54796", 421.9)),
-        _text(140, "*Cell size suppressed to protect confidentiality or to indicate"),
-        _text(149, "case count <6"),
+        *(
+            [_text(140, "*Counts <6 are suppressed")]
+            if threshold_only
+            else [
+                _text(
+                    140,
+                    "*Cell size suppressed to protect confidentiality or to indicate",
+                ),
+                _text(149, "case count <6"),
+            ]
+        ),
         _text(158, "**Total includes unknown race"),
     )
     return [race, age]
@@ -899,13 +908,18 @@ def test_parse_pages_reads_a_2012_report():
     assert race.loc["all", "prevalence_per_10000"] == 15.9
     api = race.loc["nh_api"]
     assert bool(api["cases_suppressed"])
-    assert api["cases_upper_bound"] == 5
-    assert api["notes"].startswith(
-        "Count printed as '*', which the notes define as a suppressed count below 6."
-    )
+    assert pd.isna(api["cases_upper_bound"])
+    assert api["cases_suppression_symbol"] == "*"
     age = frame[frame["table_id"] == "maternal_age"].set_index("stratum")
     assert age.loc["ge35", "stratum_label"] == "35 and greater"
     assert (age.loc["ge35", "cases"], age.loc["ge35", "live_births"]) == (36, 6859)
+
+
+def test_symbol_with_an_explicit_threshold_has_a_bound():
+    frame = m.parse_pages(_report_2012_pages(threshold_only=True), "test_source")
+    api = frame.set_index("stratum").loc["nh_api"]
+    assert api["cases_upper_bound"] == 5
+    assert api["cases_suppression_symbol"] == "*"
 
 
 def test_directory_programmes_skips_footnote_lines():
@@ -1240,7 +1254,8 @@ def test_cached_2012_unreported_groups_and_star_suppression():
         "nbdpn_2012_state_data_pdf", "CA", "race_ethnicity", "nh_api"
     )
     assert bool(california["cases_suppressed"])
-    assert california["cases_upper_bound"] == 4
+    assert pd.isna(california["cases_upper_bound"])
+    assert california["cases_suppression_symbol"] == "*"
 
 
 def test_cached_2013_zero_birth_groups_and_bare_35_heading():

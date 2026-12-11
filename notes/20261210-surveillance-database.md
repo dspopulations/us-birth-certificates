@@ -1,27 +1,33 @@
 > [!NOTE]
+> AI-assisted revision by Codex (GPT-6).
+
+> [!NOTE]
 > AI-assisted draft by Claude Code (Opus 5.5).
 
 # Published surveillance counts of Down syndrome and birth certificates by state
 
-**Date:** 10 December 2026.
+**First build:** 10 December 2026. **Revised:** 11 December 2026.
 
-This note records the first build of the surveillance database described in [the surveillance data guide](../docs/surveillance-data.md). It lists the sources, the errors found in them, a first comparison with birth certificate counts and the sources not yet extracted. The numbers come from the build on this date. Later source revisions will change them.
+This note describes the published surveillance counts and compares them with birth certificate counts. The figures come from the 11 December rebuild. The [surveillance data guide](../docs/surveillance-data.md) gives the sources and build commands.
 
 ## What was built
 
 `scripts/build_surveillance_database.py` downloads each reviewed source, checks its hash, parses it and writes tracked CSVs to `data/surveillance/`. Every value is a published aggregate. The build stores no record-level data.
 
-The first build reads 64 files and writes 4,921 estimate rows. Of these, 4,872 cover 49 states, territories and sub-state or military programmes, and 49 are national estimates.
+The build reads 64 files and writes 4,921 estimate rows. Of these, 4,872 cover 49 states, territories and sub-state or military programmes, and 49 are national estimates.
 
 | Source family | Files | Estimate rows | Delivery years |
 | --- | ---: | ---: | --- |
 | NBDPN 2026 state HTML pages | 41 | 369 | 2018–2022 |
 | NBDPN state PDFs (2017, 2018, 2019, 2024 and 2026 reports) | 5 | 1,833 | 2010–2014 to 2018–2022 |
 | Archived NBDPN state PDFs (2012–2016 reports and the 2022 release) | 6 | 2,087 | 2005–2009 to 2014–2018 |
-| State programme files (Texas, Michigan, New York, Puerto Rico, Wisconsin) | 6 | 583 | 1992–2024 |
+| NBDPN 2026 State Directory | 1 | 0 | Programme details only |
+| State programme files, including two companion files (Texas, Michigan, New York, Puerto Rico, Wisconsin) | 8 | 583 | 1992–2024 |
 | National estimates (two articles and the 2026 data brief) | 3 | 49 | 1999–2022 |
 
 The NBDPN tables now give pooled state counts for every five-year window from 2005–2009 to 2018–2022, except 2013–2017, 2015–2019 and 2017–2021. The archive inventory found no NBDPN state tables for those windows. The 2026 release is published as HTML pages and as a PDF. The two give the same values in all 369 rows. Programme methods come from five NBDPN directories (238 rows).
+
+The 2012 and 2013 reports label the metropolitan Atlanta tables "Georgia". Their totals of 456 and 535 cases cover five counties. Atlanta's catchment fell to three counties in 2012. Some race tables also use different definitions. In the 2012–2014 reports, Maryland tabulates Hispanic origin separately and its birth denominators overlap the race groups. Where the Department of Defense identifies the military sponsor as the source of race and ethnicity, the sponsor can be either parent. The workbook marks these rows. It also keeps California's two printed asterisks in the 2012 report because either count could have been hidden to protect another cell.
 
 ## Errors and inconsistencies in the sources
 
@@ -65,12 +71,12 @@ Totals include unknown and other race, so the last two may reflect missing race 
 | Area | Programme's own counts | NBDPN windows compared | Programme count against NBDPN |
 | --- | --- | ---: | --- |
 | Texas | Registry Table 2A, annual sums (2022 and 2023 editions) | 11 | −0.4% to +2.2% |
-| New York | Open data, annual sums | 11 | −10% to +4%; within ±4% except 2010–2014 |
+| New York | Open data, annual sums | 11 | −10% to +4%, within ±4% in nine windows |
 | Puerto Rico | Surveillance system workbook, annual sums | 10 | +0.3% to +3% to 2010–2014, then +18% to +26% |
-| Michigan | Registry, annual sums | 8 | −8% to −25% |
+| Michigan | Registry, annual sums | 7 | 8% to 25% lower |
 | Wisconsin | Tracking data, five-year windows | 9 | +20% to +41% |
 
-Texas agrees closely in every window. Each Texas edition adds a few cases to earlier years, which fits later case additions. New York agrees within 4% except in the 2017 supplement (2010–2014), where NBDPN prints 1,693 cases against 1,525.
+Each window counts once, including 2018–2022, which NBDPN published in two formats. Texas agrees closely in every window. Each Texas edition adds a few cases to earlier years, which fits later case additions. New York's annual counts differ from NBDPN by more than 4% in two windows. They sum to 1,525 against 1,693 in 2010–2014 (9.9% lower) and 1,496 against 1,583 in 2011–2015 (5.5% lower).
 
 The other three differ in ways that need care:
 
@@ -80,7 +86,7 @@ The other three differ in ways that need care:
 
 ## Comparison with birth certificates
 
-`state-certificate-comparison.csv` sets each surveillance total beside CDC WONDER certificate counts for the same state and years. The certificate count is the confirmed or pending Down syndrome checkbox among live births. The table below uses the 2026 NBDPN release (mostly 2018–2022) and adds the ratio from the 2024 release (mostly 2016–2020). "Ratio" is certificate prevalence divided by surveillance prevalence. Outcomes and case finding come from the 2024 NBDPN directory: LB is live births, FD fetal deaths and TOP terminations of pregnancy.
+`state-certificate-comparison.csv` sets each surveillance total beside CDC WONDER certificate counts for the same state and years. The certificate count is the confirmed or pending Down syndrome checkbox among live births. The table below uses the 2026 NBDPN release (mostly 2018–2022) and adds the ratio from the 2024 release (mostly 2016–2020). "Ratio" is certificate prevalence divided by surveillance prevalence. LB means live births, FD fetal deaths and TOP terminations of pregnancy. The 2026 submission supplies the outcome group when it gives a definition. Otherwise the table uses the 2024 directory. Case-finding methods come from the same directory, with changes or condition-specific methods taken from the submission.
 
 | Area | Years | Surveillance cases | Surveillance per 10,000 | Certificate cases | Certificate per 10,000 | Ratio | Ratio, 2016–2020 | Outcomes counted | Case finding |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- |
@@ -95,9 +101,9 @@ The other three differ in ways that need care:
 | NC | 2018–2022 | 794 | 13.3 | 297 | 5.0 | 0.37 | 0.35 | LB, FD, TOP | active |
 | KS | 2018–2022 | 273 | 16.3 | 110 | 6.3 | 0.39 | 0.55 | LB, FD | passive with confirmation |
 | LA | 2018–2022 | 388 | 13.8 | 156 | 5.4 | 0.39 | 0.39 | LB, FD | mixed |
-| NY | 2018–2022 | 1,418 | 13.3 | 555 | 5.2 | 0.39 | 0.40 | LB, FD | mixed |
+| NY | 2018–2022 | 1,418 | 13.3 | 555 | 5.2 | 0.39 | 0.40 | LB, FD | passive |
 | VA | 2018–2022 | 522 | 10.8 | 205 | 4.2 | 0.39 | 0.34 | LB | passive without confirmation |
-| AZ | 2018–2022 | 625 | 15.6 | 256 | 6.5 | 0.42 | 0.40 | LB, FD, TOP | mixed |
+| AZ | 2018–2022 | 625 | 15.6 | 256 | 6.5 | 0.42 | 0.40 | LB, FD | mixed |
 | OK | 2018–2022 | 316 | 13.0 | 132 | 5.4 | 0.42 | 0.39 | LB, FD, TOP | active |
 | SC | 2018–2022 | 381 | 13.4 | 163 | 5.7 | 0.43 | 0.46 | LB, FD, TOP | active |
 | MN | 2018–2022 | 512 | 16.4 | 235 | 7.2 | 0.44 | 0.45 | LB, FD | active |
@@ -108,7 +114,7 @@ The other three differ in ways that need care:
 | OR | 2018–2022 | 321 | 16.0 | 166 | 8.1 | 0.51 | 0.52 | LB | passive without confirmation |
 | MD | 2018–2022 | 294 | 8.5 | 155 | 4.5 | 0.53 | 0.57 | LB, FD, TOP | passive with confirmation |
 | OH | 2018–2022 | 908 | 13.8 | 482 | 7.3 | 0.53 |  | LB, FD | mixed |
-| IN | 2018–2022 | 538 | 13.7 | 298 | 7.4 | 0.54 | 0.52 | LB, FD | passive with confirmation |
+| IN | 2018–2022 | 538 | 13.7 | 298 | 7.4 | 0.54 | 0.52 | LB | passive with confirmation |
 | CO | 2018–2022 | 425 | 13.6 | 254 | 8.1 | 0.60 | 0.46 | LB, FD | passive without confirmation |
 | IA | 2018–2021 | 242 | 16.3 | 152 | 10.2 | 0.63 | 0.67 | LB, FD, TOP | active |
 | NJ | 2018–2022 | 559 | 11.1 | 373 | 7.4 | 0.67 | 0.79 | LB, FD | passive with confirmation |
@@ -119,15 +125,15 @@ California's programme covers 10 counties, so its row compares rates for differe
 
 Across the 29 statewide programmes with a point count, certificates record 7,584 cases where the surveillance rates imply 19,838 for the same births: a pooled ratio of 0.38. The median state ratio is 0.43. The 2016–2020 release gives 0.38 and 0.40 for 26 programmes. Most states' ratios change little between the two releases, which share three delivery years. Kansas (0.55 to 0.39), New Jersey (0.79 to 0.67) and Colorado (0.46 to 0.60) change most. Colorado moved to passive surveillance in 2021.
 
-The ratio does not follow the outcomes a programme counts:
+Of the 29 statewide programmes, Arizona, Florida, Illinois, Massachusetts and Texas specify their outcomes in the 2026 submission. For the other 24, the grouping assumes the 2024 directory describes the reporting period. Arizona explicitly excludes terminations. Indiana records fetal losses in the mother's previous pregnancies, so its group for the current birth is live births only. Each pooled ratio divides the sum of certificate cases by the sum expected if each state's surveillance rate applied to its certificate births.
 
-| Outcomes counted (2024 directory) | Programmes | Median ratio | Pooled ratio |
+| Outcomes counted | Programmes | Median ratio | Pooled ratio |
 | --- | ---: | ---: | ---: |
-| Live births only | 4 | 0.44 | 0.31 |
-| Live births and fetal deaths | 16 | 0.45 | 0.43 |
-| Live births, fetal deaths and terminations | 9 | 0.42 | 0.34 |
+| Live births only | 5 | 0.48 | 0.35 |
+| Live births and fetal deaths | 16 | 0.43 | 0.42 |
+| Live births, fetal deaths and terminations | 8 | 0.42 | 0.33 |
 
-Programmes that count terminations should show lower ratios for that reason alone. Pooled, they are lower than programmes that count live births and fetal deaths (0.34 against 0.43). But the lowest ratio is Florida's, which counts live births only. Florida's 2026 comment says falling linkage rates over 2018–2022 could lower its rates artificially. Massachusetts prints 34.3 per 10,000, about twice the other states, and counts stillbirths and terminations. Groups this small, with mixed methods, cannot separate the effects of outcomes, case finding and certificate recording.
+Florida counts live births only and has a ratio of 0.18. Its 2026 submission says that fewer birth certificates could be matched to hospital records over 2018–2022, which could lower the surveillance rate. Massachusetts also has a ratio of 0.18. It reports 34.3 cases per 10,000 live births and includes stillbirths and terminations. These data cannot separate the effects of pregnancy outcomes, case finding and certificate recording on the ratios.
 
 Eight states have certificate counts suppressed in at least one year, so they get bounds rather than a ratio: Alaska 0.42–0.79, Arkansas 0.22–0.25, Delaware 0.24–0.64, Hawaii 0.03–0.27, Maine 0.09–0.80, Mississippi 0.04–0.14, Rhode Island 0.18–0.51 and Vermont 0.07–0.60. The Atlanta programme, Puerto Rico and the Department of Defense programme cannot be compared with WONDER.
 
@@ -180,6 +186,6 @@ No public Down syndrome counts were found for several programmes, including Alab
 ## Limits
 
 - The certificate comparison covers only 2016–2024, because state-level certificate counts of Down syndrome are public only for those years.
-- Programme methods come from directories, which describe a programme at one time. A programme can change method within a pooled window.
+- A directory describes a programme at one time. A programme can change method within a pooled window or submit a narrower set of cases for a particular report.
 - The ratio of certificate to surveillance prevalence is not recording sensitivity. Programmes that count fetal deaths and terminations will show lower ratios for that reason alone.
 - Surveillance counts are not verified counts of missed certificate diagnoses.

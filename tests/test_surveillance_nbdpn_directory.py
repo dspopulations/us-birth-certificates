@@ -195,6 +195,16 @@ def test_outcome_flags_live_births_only():
     assert (fetal, terminations, notes) == (False, False, [])
 
 
+def test_previous_pregnancy_losses_do_not_count_for_current_delivery():
+    fetal, terminations, notes = nd.outcome_flags(
+        "Livebirths (All gestational ages), Fetal deaths - stillbirths, spontaneous "
+        "abortions, etc. (We only capture if mom had a past stillbirth or spontaneous "
+        "abortion, not for the current child.)"
+    )
+    assert (fetal, terminations) == (False, False)
+    assert any("not for the current child" in note for note in notes)
+
+
 def test_outcome_flags_missing_text_is_unknown():
     assert nd.outcome_flags(None) == (None, None, [])
 

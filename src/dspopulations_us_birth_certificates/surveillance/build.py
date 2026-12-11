@@ -13,7 +13,7 @@ schema, runs checks and writes:
 ``programmes.csv``
     programme methods as each directory reports them;
 ``programme-profiles.csv``
-    the directory profile matched to each source and area;
+    the reporting outcomes and directory background for each source and area;
 ``sources.csv``
     the reviewed files with their hashes;
 ``state-certificate-comparison.csv``
@@ -34,6 +34,7 @@ import importlib
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import duckdb
 import pandas as pd
@@ -230,22 +231,52 @@ PROFILE_COLUMNS = (
     "geography_code",
     "profile_source_id",
     "profile_match",
+    "outcomes_basis",
+    "directory_pregnancy_outcomes",
+    "directory_includes_fetal_deaths",
+    "directory_includes_terminations",
     *(c for c in schema.PROGRAMME_COLUMNS if c not in ("source_id", "geography_code")),
 )
+
+
+# Reviewed definitions from the 2026 submission comments, shared by both formats.
+# The directory supplies background when the submission gives no definition.
+_LIVE = "live births"
+_FETAL = "live births, stillbirths"
+_ALL = "live births, stillbirths, terminations"
+_SUBMISSION_2026 = {
+    "AZ": _FETAL,
+    "DOD": _LIVE,
+    "FL": _LIVE,
+    "GA-MACDP": _ALL,
+    "IL": _FETAL,
+    "MA": _ALL,
+    "ME": _LIVE,
+    "TX": _ALL,
+}
+_REPORT_FLAGS = {
+    _LIVE: (False, False),
+    _FETAL: (True, False),
+    _ALL: (True, True),
+    "not stated": (None, None),
+}
+_DIRECTORY_OUTCOMES = ("pregnancy_outcomes", *schema.BOOLEAN_PROGRAMME_COLUMNS)
 
 
 def programme_profiles(
     estimates: pd.DataFrame, programmes: pd.DataFrame, sources: pd.DataFrame
 ) -> pd.DataFrame:
-    """Choose the directory profile that describes each source's programme.
+    """Match directory background and reporting outcomes for each source and area.
 
     A profile is a directory row that prints a method, ascertainment or
     pregnancy outcomes. The 2026 State Directory prints none of these, so a
     source is matched to a profile from its own release when one exists
     (``profile_match`` "same_release"). Otherwise it takes the latest profile
     published no later than the source (``"latest_earlier"``). A source with
-    no publication date takes the latest profile. Each output row names the
-    estimate source and area, and ``profile_source_id`` names the directory.
+    no publication date takes the latest profile. ``profile_source_id`` names
+    the directory when one is available. For state series and 2026 submissions
+    with a reviewed definition, the report takes precedence for the outcome
+    flags. The directory text and flags remain in separate columns.
     """
     release = dict(zip(sources["source_id"], sources["release"], strict=True))
     published = dict(zip(sources["source_id"], sources["published"], strict=True))
@@ -255,48 +286,70 @@ def programme_profiles(
     profiles["published"] = profiles["source_id"].map(published).fillna("")
     profiles = profiles.sort_values("published", ignore_index=True)
 
+    state_rows = estimates.loc[estimates["source_id"].isin(STATE_PROGRAMME_PARSERS)]
+    stated = {}
+    if not state_rows.empty:
+        for pair, group in state_rows.groupby(["source_id", "geography_code"]):
+            definitions = group["pregnancy_outcomes"].unique()
+            if len(definitions) != 1 or definitions[0] not in _REPORT_FLAGS:
+                raise ValueError(f"Review pregnancy outcomes for {pair}: {definitions}")
+            stated[pair] = definitions[0]
+
     pairs = estimates.loc[:, ["source_id", "geography_code"]].drop_duplicates()
     rows = []
     for pair in data_utils.iter_rows(pairs):
-        source_id = str(pair.source_id)
-        options = profiles.loc[profiles["geography_code"] == pair.geography_code]
-        if options.empty:
-            continue
+        source_id, code = str(pair.source_id), str(pair.geography_code)
+        options = profiles.loc[profiles["geography_code"] == code]
         same = options.loc[options["release"] == release.get(source_id)]
-        if len(same):
-            chosen, match = same.iloc[-1], "same_release"
-        else:
+        candidates, match = same, "same_release"
+        if same.empty:
             cutoff = published.get(source_id) or ""
-            # Dates are printed to the year, month or day. Compare at the
-            # source's precision, so a profile from the same year counts as
-            # no later than a source dated by year only.
-            earlier = (
+            candidates = (
                 options.loc[options["published"].str[: len(cutoff)] <= cutoff]
                 if cutoff
                 else options
             )
-            if earlier.empty:
-                continue
-            chosen, match = earlier.iloc[-1], "latest_earlier"
-        row = {c: chosen[c] for c in schema.PROGRAMME_COLUMNS}
-        row["profile_source_id"] = row.pop("source_id")
-        row["source_id"] = source_id
-        row["profile_match"] = match
+            match = "latest_earlier"
+
+        definition = stated.get((source_id, code))
+        if release.get(source_id) == "nbdpn_2026":
+            definition = _SUBMISSION_2026.get(code)
+        if candidates.empty and definition is None:
+            continue
+        if candidates.empty:
+            row = dict.fromkeys(schema.PROGRAMME_COLUMNS)
+            row["geography_name"] = schema.geography_name(code)
+            match = None
+        else:
+            row = candidates.iloc[-1].loc[list(schema.PROGRAMME_COLUMNS)].to_dict()
+        row["profile_source_id"] = row["source_id"]
+        row.update(source_id=source_id, geography_code=code, profile_match=match)
+        for field in _DIRECTORY_OUTCOMES:
+            row[f"directory_{field}"] = row[field]
+        if definition is None:
+            row["outcomes_basis"] = (
+                "directory" if pd.notna(row["pregnancy_outcomes"]) else None
+            )
+        else:
+            row["outcomes_basis"] = "report"
+            row["pregnancy_outcomes"] = definition
+            row["includes_fetal_deaths"], row["includes_terminations"] = _REPORT_FLAGS[
+                definition
+            ]
         rows.append(row)
-    if rows:
-        typed = schema.coerce_programmes(
-            pd.DataFrame(rows).drop(columns=["profile_source_id", "profile_match"])
-        )
-        out = pd.DataFrame(rows).loc[:, ["profile_source_id", "profile_match"]]
-        out = pd.concat([typed, out.astype("string")], axis=1)
-    else:
-        typed = schema.coerce_programmes(
-            pd.DataFrame(columns=list(schema.PROGRAMME_COLUMNS))
-        )
-        out = typed.assign(
-            profile_source_id=pd.Series(dtype="string"),
-            profile_match=pd.Series(dtype="string"),
-        )
+
+    frame = pd.DataFrame(rows, columns=list(PROFILE_COLUMNS))
+    out = schema.coerce_programmes(frame.loc[:, list(schema.PROGRAMME_COLUMNS)])
+    extra_types = {
+        "profile_source_id": "string",
+        "profile_match": "string",
+        "outcomes_basis": "string",
+        "directory_pregnancy_outcomes": "string",
+        "directory_includes_fetal_deaths": "boolean",
+        "directory_includes_terminations": "boolean",
+    }
+    for column, dtype in extra_types.items():
+        out[column] = frame[column].astype(dtype)
     return out.loc[:, list(PROFILE_COLUMNS)].sort_values(
         ["source_id", "geography_code"], ignore_index=True
     )
@@ -360,7 +413,9 @@ def internal_checks(estimates: pd.DataFrame) -> list[dict[str, str]]:
                 whole = total[column].iloc[0]
                 if pd.isna(whole):
                     continue
-                part_sum = parts[column].dropna().sum()
+                # A source can tabulate race and Hispanic origin separately.
+                # Only the groups within one classification can be summed.
+                part_sum = parts.groupby("stratum_type")[column].sum().max()
                 if part_sum > whole:
                     issues.append(
                         _issue(
@@ -422,7 +477,9 @@ def denominator_checks(comparison: pd.DataFrame) -> list[dict[str, str]]:
 SAME_VALUES = (("nbdpn_2026_all_states_pdf", "nbdpn_2026_state_html_"),)
 
 
-def cross_source_checks(estimates: pd.DataFrame) -> list[dict[str, str]]:
+def cross_source_checks(
+    estimates: pd.DataFrame, *, expected_sources: Iterable[str] | None = None
+) -> list[dict[str, str]]:
     """Check that one release printed in two formats gives identical values."""
     issues: list[dict[str, str]] = []
     keys = [
@@ -434,10 +491,29 @@ def cross_source_checks(estimates: pd.DataFrame) -> list[dict[str, str]]:
         "stratum_type",
         "stratum",
     ]
-    values = ["cases", "cases_suppressed", "live_births", "prevalence_per_10000"]
+    values = [
+        "cases",
+        "cases_suppressed",
+        "cases_upper_bound",
+        "live_births",
+        "prevalence_per_10000",
+    ]
+    expected = set(
+        estimates["source_id"] if expected_sources is None else expected_sources
+    )
     for left_id, right_prefix in SAME_VALUES:
         left = estimates[estimates["source_id"] == left_id]
         right = estimates[estimates["source_id"].str.startswith(right_prefix)]
+        expected_html = {name for name in expected if name.startswith(right_prefix)}
+        if left_id not in expected or not expected_html:
+            continue
+        missing = ({left_id} | expected_html) - set(estimates["source_id"])
+        for name in sorted(missing):
+            issues.append(
+                _issue(
+                    name, "format_missing", "Expected source produced no estimate rows"
+                )
+            )
         if left.empty or right.empty:
             continue
         merged = left[keys + values].merge(
@@ -527,27 +603,29 @@ def write_database(path: Path, tables: dict[str, pd.DataFrame]) -> None:
     the ``state_totals`` view joins.
     """
     path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_name(path.name + ".tmp")
-    temporary.unlink(missing_ok=True)
-    with duckdb.connect(str(temporary)) as db:
-        for name, frame in tables.items():
-            db.register("frame_view", frame)
-            db.execute(f'CREATE TABLE "{name}" AS SELECT * FROM frame_view')
-            db.unregister("frame_view")
-        db.execute(
-            """
-            CREATE VIEW state_totals AS
-            SELECT e.*, p.profile_source_id, p.profile_match,
-                   p.surveillance_method, p.ascertainment,
-                   p.pregnancy_outcomes AS programme_outcomes,
-                   p.includes_fetal_deaths, p.includes_terminations
-            FROM estimates e
-            LEFT JOIN programme_profiles p
-              ON p.source_id = e.source_id AND p.geography_code = e.geography_code
-            WHERE e.stratum_type = 'total'
-            """
-        )
-    temporary.replace(path)
+    with TemporaryDirectory(dir=path.parent) as staging:
+        temporary = Path(staging) / path.name
+        with duckdb.connect(str(temporary)) as db:
+            for name, frame in tables.items():
+                db.register("frame_view", frame)
+                db.execute(f'CREATE TABLE "{name}" AS SELECT * FROM frame_view')
+                db.unregister("frame_view")
+            db.execute(
+                """
+                CREATE VIEW state_totals AS
+                SELECT e.*, p.profile_source_id, p.profile_match,
+                       p.surveillance_method, p.ascertainment,
+                       p.directory_pregnancy_outcomes AS programme_outcomes,
+                       p.directory_includes_fetal_deaths, p.directory_includes_terminations,
+                       p.pregnancy_outcomes AS reporting_outcomes, p.outcomes_basis,
+                       p.includes_fetal_deaths, p.includes_terminations
+                FROM estimates e
+                LEFT JOIN programme_profiles p
+                  ON p.source_id = e.source_id AND p.geography_code = e.geography_code
+                WHERE e.stratum_type = 'total'
+                """
+            )
+        temporary.replace(path)
 
 
 __all__ = [

@@ -516,7 +516,7 @@ def outcome_flags(text: str | None) -> tuple[bool | None, bool | None, list[str]
     """Return fetal-death and termination flags and notes on their limits.
 
     The flags are ``None`` when no pregnancy outcome is printed. Otherwise a
-    flag is true when the outcome type is listed, whatever limit follows it.
+    flag is true when the outcome type is listed for the current pregnancy.
     Terminations also count when "Unspecified non-live births" names them.
     The notes record each printed limit, and live-birth limits other than
     "All gestational ages and birth weights".
@@ -540,6 +540,9 @@ def outcome_flags(text: str | None) -> tuple[bool | None, bool | None, list[str]
     if not fetal:
         outside = "".join(c for c, d in zip(text, _depths(text), strict=True) if d == 0)
         fetal = bool(re.search(r"stillbirth", outside, re.IGNORECASE))
+    # Indiana lists earlier pregnancy losses in the mother's history.
+    if "not for the current child" in (parts.get("fetal_deaths") or "").lower():
+        fetal = False
     terminations = "terminations" in parts or bool(
         re.search(
             r"termination",

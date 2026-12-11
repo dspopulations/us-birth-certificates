@@ -10,8 +10,9 @@ release gets one sheet with one row per programme area:
 
 - column A names the area, with ``DOD`` for the Department of Defense;
 - columns B to G give the Down syndrome counts and columns I to N the live
-  births, each for five maternal race and ethnicity groups and the total;
-- column P gives the delivery years of that programme's table.
+  births, each for five race and ethnicity groups and the total;
+- column P gives the delivery years of that programme's table;
+- column Q qualifies the race headings when a programme's definitions differ.
 
 Totals are as printed in the PDF, so they include other and unknown race.
 Suppressed counts are written as printed, such as ``"<5"``. A group that a
@@ -59,7 +60,7 @@ SUPPRESSED_WITHOUT_BOUND = "suppressed"
 Count = int | str | None
 
 NOTES = (
-    "Down syndrome (trisomy 21) counts and live births by maternal race and "
+    "Down syndrome (trisomy 21) counts and live births by race and "
     "ethnicity, from the state data tables of the National Birth Defects "
     "Prevention Network (NBDPN). Each release has one sheet, named by release "
     "year and main delivery years.",
@@ -71,15 +72,21 @@ NOTES = (
     "race and ethnicity, so the groups need not add up to it.",
     "Column P gives the delivery years of each programme's table. Most "
     "programmes cover the release's main years; some cover fewer.",
-    "Suppressed counts are shown as printed, such as '<5'. 'suppressed' marks "
-    "a count hidden to protect a small count in another column; no bound is "
-    "printed for it. A blank cell is a group the programme did not print.",
+    "Suppressed counts with a known bound appear as '<5' or the printed limit. "
+    "California's 2012 sheet retains the printed asterisk. The source may also "
+    "hide a count to protect another cell, so the asterisk gives no upper bound. "
+    "'suppressed' marks other counts hidden without a bound. A blank cell is "
+    "a group the programme did not report.",
+    "Where a programme used a different race definition or its footnote conflicts "
+    "with its headings, column Q gives the definition for that row. The 2024 "
+    "and 2026 Department of Defense tables have maternal headings and do not "
+    "say whether they used the sponsor's race.",
     "Windows in consecutive releases overlap by up to four years. Do not add "
     "counts across sheets.",
     "Programmes differ in the pregnancy outcomes they count (some include "
     "fetal deaths and terminations), in case finding and in catchment. "
-    "Metropolitan Atlanta covers three counties, and California's programme "
-    "covers part of the state. Programme methods are in "
+    "Metropolitan Atlanta covered five counties before 2012 and three from "
+    "2012. California covers part of the state. Programme methods are in "
     "data/surveillance/programmes.csv. Row notes are in "
     "data/surveillance/down-syndrome-estimates.csv, and confirmed source "
     "errors are in config/surveillance/known-source-issues.csv.",
@@ -94,6 +101,7 @@ class AreaRow:
     cases: tuple[Count, ...]
     live_births: tuple[int | None, ...]
     years: str
+    race_definition: str | None = None
 
 
 @dataclass(frozen=True)
@@ -118,31 +126,45 @@ def read_estimates(path: Path = DEFAULT_ESTIMATES) -> pd.DataFrame:
     return coerce_estimates(frame)
 
 
-def printed_count(cases: Any, suppressed: Any, upper_bound: Any) -> Count:
+def printed_count(
+    cases: Any, suppressed: Any, upper_bound: Any, symbol: Any = None
+) -> Count:
     """Return a count as the source printed it.
 
     A known count is a number. A suppressed count is ``"<n"``, where ``n`` is
-    one more than the upper bound, or ``"suppressed"`` when no bound is
-    printed. A count the source did not report is ``None``.
+    one more than the upper bound. Without a bound it keeps the source's
+    symbol, or reads ``"suppressed"``. An unreported count is ``None``.
     """
     if not pd.isna(cases):
         return int(cases)
     if not pd.isna(suppressed) and bool(suppressed):
         if pd.isna(upper_bound):
-            return SUPPRESSED_WITHOUT_BOUND
+            return SUPPRESSED_WITHOUT_BOUND if pd.isna(symbol) else str(symbol)
         return f"<{int(upper_bound) + 1}"
     return None
 
 
 def _area_row(group: pd.DataFrame) -> AreaRow:
     by_stratum = {}
+    definition = None
     for row in iter_rows(group):
-        if row.stratum in by_stratum:
+        key = row.stratum
+        if row.stratum_type == "sponsor_race_ethnicity":
+            definition = "Race and ethnicity refer to the military sponsor, who may be either parent."
+        elif row.stratum_type == "maternal_race":
+            # Align the printed race columns with the template and qualify them in Q.
+            key = f"nh_{key}"
+            definition = (
+                "Maryland reports Hispanic origin separately. Its birth denominator "
+                "notes describe overlapping groups. The non-Hispanic headings "
+                "cannot be assumed for these race columns."
+            )
+        if key in by_stratum:
             raise ValueError(
                 f"{row.source_id} {row.geography_code}: more than one "
                 f"{row.stratum} row in the {TABLE_ID} table"
             )
-        by_stratum[row.stratum] = row
+        by_stratum[key] = row
     total = by_stratum.get("all")
     if total is None:
         raise ValueError(f"{group['source_id'].iloc[0]}: no total row")
@@ -155,7 +177,12 @@ def _area_row(group: pd.DataFrame) -> AreaRow:
             births.append(None)
             continue
         cases.append(
-            printed_count(row.cases, row.cases_suppressed, row.cases_upper_bound)
+            printed_count(
+                row.cases,
+                row.cases_suppressed,
+                row.cases_upper_bound,
+                row.cases_suppression_symbol,
+            )
         )
         births.append(None if pd.isna(row.live_births) else int(row.live_births))
     code = str(total.geography_code)
@@ -164,6 +191,7 @@ def _area_row(group: pd.DataFrame) -> AreaRow:
         cases=tuple(cases),
         live_births=tuple(births),
         years=f"{total.period_start}-{total.period_end}",
+        race_definition=definition,
     )
 
 
@@ -226,6 +254,12 @@ def _write_release(workbook: Workbook, sheet: ReleaseSheet) -> None:
             if births is not None:
                 ws.cell(line, BIRTHS_COLUMN + offset, births).number_format = "#,##0"
         ws.cell(line, YEARS_COLUMN, area.years)
+        if area.race_definition:
+            ws.cell(1, 17, "Race definition")
+            ws.cell(line, 17, area.race_definition).alignment = Alignment(
+                wrap_text=True
+            )
+            ws.column_dimensions["Q"].width = 66
     # The template's annotations go under the data.
     notes = len(sheet.rows) + 3
     ws.cell(notes, CASES_COLUMN, "number of DS counted").fill = CASES_FILL
@@ -252,7 +286,7 @@ def build_workbook(sheets: Sequence[ReleaseSheet], *, built_on: date) -> Workboo
         2,
         1,
         f"Built on {built_on:%d %B %Y} from data/surveillance/"
-        "down-syndrome-estimates.csv. Notes drafted with Claude Code (Opus 5.5).",
+        "down-syndrome-estimates.csv. Notes drafted with Claude Code (Opus 5.5) and revised by Codex (GPT-6).",
     )
     for line, text in enumerate(NOTES, start=4):
         notes.cell(line, 1, text).alignment = Alignment(wrap_text=True, vertical="top")

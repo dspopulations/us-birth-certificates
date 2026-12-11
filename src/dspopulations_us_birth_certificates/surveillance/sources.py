@@ -117,6 +117,10 @@ def load_sources(manifest_dir: Path = DEFAULT_MANIFEST_DIR) -> list[Source]:
     sources: list[Source] = []
     for path in sorted(manifest_dir.glob("*.json")):
         sources.extend(load_manifest(path))
+    if not sources:
+        raise ValueError(
+            f"No surveillance sources in manifest directory: {manifest_dir}"
+        )
     seen: set[str] = set()
     for source in sources:
         if source.source_id in seen:

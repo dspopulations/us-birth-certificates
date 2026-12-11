@@ -175,3 +175,22 @@ def test_duplicate_strata_are_rejected():
     doubled = pd.concat([rows, rows.iloc[[0]]], ignore_index=True)
     with pytest.raises(ValueError, match="more than one"):
         export.release_sheets(doubled, _sources())
+
+
+def test_published_workbook_preserves_historic_geography_and_race_definitions():
+    estimates = export.read_estimates(ROOT / export.DEFAULT_ESTIMATES)
+    sources = pd.read_csv(ROOT / export.DEFAULT_SOURCES)
+    sheets = {s.source_id: s for s in export.release_sheets(estimates, sources)}
+    for year, cases in ((2012, 456), (2013, 535)):
+        sheet = sheets[f"nbdpn_{year}_state_data_pdf"]
+        rows = {r.area: r for r in sheet.rows}
+        assert "Georgia" not in rows
+        assert rows["Metropolitan Atlanta"].cases[-1] == cases
+    sheet = sheets["nbdpn_2012_state_data_pdf"]
+    workbook = export.build_workbook([sheet], built_on=date(2026, 12, 11))
+    ws = workbook[sheet.title]
+    cells = {r[0]: r for r in ws.values}
+    assert cells["California"][4:6] == ("*", "*")
+    assert cells["Maryland"][1:7] == (213, 126, 42, 30, 1, 429)
+    assert "Hispanic origin separately" in cells["Maryland"][16]
+    assert "military sponsor" in cells["DOD"][16]

@@ -45,6 +45,7 @@ ESTIMATE_COLUMNS: tuple[str, ...] = (
     "cases",
     "cases_suppressed",
     "cases_upper_bound",
+    "cases_suppression_symbol",
     "live_births",
     "prevalence_per_10000",
     "prevalence_ci_lower",
@@ -102,6 +103,7 @@ STRATUM_TYPES = frozenset(
     {
         "total",
         "maternal_race_ethnicity",
+        "sponsor_race_ethnicity",
         "maternal_race",
         "maternal_ethnicity",
         "maternal_age",
@@ -140,7 +142,10 @@ STRATA: Mapping[str, frozenset[str]] = {
             "unknown",
         }
     ),
-    "maternal_race": frozenset({"white", "black", "other", "unknown"}),
+    "sponsor_race_ethnicity": frozenset(
+        {"nh_white", "nh_black", "hispanic", "nh_api", "nh_aian"}
+    ),
+    "maternal_race": frozenset({"white", "black", "api", "aian", "other", "unknown"}),
     "maternal_ethnicity": frozenset({"hispanic", "non_hispanic", "unknown"}),
     "infant_sex": frozenset({"male", "female", "unknown"}),
 }

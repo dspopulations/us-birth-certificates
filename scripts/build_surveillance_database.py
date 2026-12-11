@@ -80,7 +80,7 @@ def main(argv: list[str] | None = None) -> int:
 
     raw_issues = (
         build.internal_checks(estimates)
-        + build.cross_source_checks(estimates)
+        + build.cross_source_checks(estimates, expected_sources=releases)
         + build.transcription_checks(estimates, args.raw_root, args.manifest_dir)
         + build.denominator_checks(comparison)
     )

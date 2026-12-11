@@ -1,4 +1,7 @@
 > [!NOTE]
+> AI-assisted revision by Codex (GPT-6).
+
+> [!NOTE]
 > AI-assisted draft by Claude Code (Opus 5.5).
 
 # Surveillance data on Down syndrome
@@ -21,7 +24,7 @@ The script downloads each reviewed source into `data/raw/surveillance/` and chec
 | --- | --- |
 | `down-syndrome-estimates.csv` | One row per published value set: source, area, delivery years, stratum, cases, live births and prevalence |
 | `programmes.csv` | Programme methods as each directory reports them |
-| `programme-profiles.csv` | The directory profile matched to each estimate source and area |
+| `programme-profiles.csv` | Pregnancy outcomes for each source and area, with the matched directory entry where available |
 | `sources.csv` | Every reviewed file, with its URL and hash |
 | `state-certificate-comparison.csv` | Surveillance totals beside CDC WONDER certificate counts for the same state and years |
 | `count-reconciliation.csv` | Pooled totals beside annual sums and other sources for the same area and years |
@@ -29,7 +32,7 @@ The script downloads each reviewed source into `data/raw/surveillance/` and chec
 
 It also writes `data/surveillance/surveillance.db`, a DuckDB file with the same tables and the WONDER extract. Its `state_totals` view joins each total row to its programme profile. Git ignores the database and the raw files.
 
-Use `--no-download` to work from cached files only. Hashes are still checked.
+Use `--no-download` to work from cached files only. The build checks their hashes. An empty or missing manifest directory stops the build before it writes any outputs.
 
 ## Sources
 
@@ -66,23 +69,25 @@ Transcribed national values are in `config/surveillance/transcribed/`. Its READM
 
 - One estimate row is one source, area, period of delivery years, condition and stratum.
 - `table_id` names the published table, such as `race_ethnicity` or `maternal_age`. A source can print the same total in two tables; both rows are kept.
-- `stratum_type` is `total`, `maternal_race_ethnicity`, `maternal_race`, `maternal_ethnicity`, `maternal_age` or `infant_sex`. Codes such as `nh_white`, `hispanic`, `lt35` and `ge35` are listed in `STRATA`. `maternal_race_ethnicity` groups are mutually exclusive. `maternal_race` and `maternal_ethnicity` are for sources that tabulate race and Hispanic origin separately, so a race group there includes Hispanic mothers.
-- A suppressed count stays missing. `cases_suppressed` is true and `cases_upper_bound` holds the largest value the suppression rule allows. Suppressed counts are never read as zero.
+- `stratum_type` identifies a total or a grouping by race and ethnicity, maternal age or infant sex. `STRATA` lists the codes for each grouping. `maternal_race_ethnicity` uses mutually exclusive groups. `sponsor_race_ethnicity` marks Department of Defense reports that use the military sponsor's race and ethnicity. The sponsor can be either parent. `maternal_race` and `maternal_ethnicity` identify sources that tabulate race and Hispanic origin separately. In Maryland's 2012–2014 reports, the birth denominators for the race groups include Hispanic mothers. The printed headings are kept in `stratum_label`.
+- A suppressed count stays missing and `cases_suppressed` is true. `cases_upper_bound` holds the largest count the source permits when it gives a bound. `cases_suppression_symbol` preserves a printed mark such as California's asterisk in 2012. The asterisk can also protect another cell, so those rows have no bound.
 - `prevalence_type` is `crude` for published cases divided by live births. National estimates standardised for maternal age or race and ethnicity use an `adjusted_` prefix.
-- `geography_code` uses postal codes. `GA-MACDP` is the Metropolitan Atlanta Congenital Defects Program. The 2024 NBDPN directory says it covers births to residents of three central counties of metropolitan Atlanta. `DOD` is the Department of Defense programme for military families. `US` marks national estimates.
+- `geography_code` uses postal codes. `GA-MACDP` is the Metropolitan Atlanta Congenital Defects Program, including the tables headed "Georgia" in the 2012 and 2013 reports. It covered five counties before 2012 and three from 2012. `GA` marks the statewide programme. `DOD` is the Department of Defense programme for military families. `US` marks national estimates.
 - `notes` keeps the programme's footnotes and comments on the whole submission or on trisomy 21.
 
 Programme rows use `(source_id, geography_code)` as the key, because methods change between reports.
 
-The 2026 State Directory prints no case-finding method, pregnancy outcomes or age limit. `programme-profiles.csv` therefore matches each estimate source to a profile: the directory from the same release when it has one (`profile_match` is `same_release`), otherwise the latest profile published no later than the source (`latest_earlier`). For the 2026 tables this is the 2024 directory. `profile_source_id` names the directory used. Directory text is taken as printed. Some values need care; for example, Indiana's directory lists fetal deaths, but its limit says it records only a mother's earlier stillbirths or miscarriages.
+In `programme-profiles.csv`, `pregnancy_outcomes`, `includes_fetal_deaths` and `includes_terminations` describe the counts for the named source and area. Check `outcomes_basis` before using these fields. A value of `report` means the definition comes from the state series or NBDPN submission. Michigan's annual registry series, New York's open data and Wisconsin's tracking data count live births. Puerto Rico's workbook leaves the definition unstated, so both flags are missing. A value of `directory` means that applying the programme's directory definition to those counts is an assumption.
+
+The fields prefixed with `directory_` preserve the background outcome definition and flags. The programme name, case-finding method and age limit in the profile also describe the directory entry. `profile_source_id` names that directory. The build uses the same release when it contains a full profile (`same_release`), otherwise the latest earlier profile (`latest_earlier`). These fields are blank when there is no matching directory. The 2026 directory gives no case-finding method, pregnancy outcomes or age limit, so the 2024 directory supplies the background for that release. Indiana's directory lists fetal deaths in the mother's pregnancy history. Its flag for fetal deaths in the current pregnancy is false.
 
 ## Checks
 
 The build runs five kinds of check:
 
 1. Schema checks: required fields, codes, unique keys, suppression flags and printed rates against cases and live births, allowing for rounding.
-2. Internal consistency: totals printed in two tables of one source must agree, and stratum counts must not exceed the total.
-3. Cross-format checks: the 2026 NBDPN release is published both as HTML files and as a PDF. Both must give the same values.
+2. Internal consistency: totals printed in two tables of one source must agree. Counts within one classification must not sum to more than its total. The check sums race separately from Hispanic origin when groups overlap.
+3. Cross-format checks: when the manifest includes the 2026 NBDPN PDF and HTML files, each must produce rows. Their counts, suppression flags and bounds, live births and prevalence must agree for each group.
 4. Transcription checks: each typed national value must appear in the cited table of the cached source.
 5. Denominator checks: for a source that prints a rate but no live births, cases divided by the rate give an implied denominator. It must be within 5% of certificate live births for the same state and years.
 
@@ -100,7 +105,7 @@ Three ratios are reported:
 
 The last ratio is not recording sensitivity. Read it with these differences in mind:
 
-- **Pregnancy outcomes.** Many programmes count fetal deaths and elective terminations. A live-birth certificate cannot record those cases. Others count live births only. The directory fields `includes_fetal_deaths` and `includes_terminations` record what each programme reports.
+- **Pregnancy outcomes.** Many programmes count fetal deaths and elective terminations. A live-birth certificate cannot record those cases. Others count live births only. In the DuckDB `state_totals` view, read `reporting_outcomes` and both inclusion flags alongside `outcomes_basis`. The `programme_outcomes` column gives the directory text.
 - **Case finding.** Active programmes review medical records. Passive programmes rely on reports, with or without confirmation. Passive systems can miss cases or include unconfirmed ones.
 - **Timing.** Programmes can add diagnoses made after birth, up to an age limit. The certificate is completed around delivery.
 - **Residence and denominators.** Programmes count births to residents of their catchment area. Small differences in live births can reflect residence rules or data vintage.
@@ -130,8 +135,9 @@ The workbook has a notes sheet and one sheet per NBDPN PDF release, newest first
 - Column A names the area. The Department of Defense programme reads `DOD`.
 - Columns B to G hold Down syndrome counts and columns I to N hold live births. Each block covers non-Hispanic White (`NHW`), non-Hispanic Black (`NHB`), Hispanic (`HIS`), non-Hispanic Asian or Pacific Islander (`AS/PI`), non-Hispanic American Indian or Alaska Native (`AIAN`) and the printed total (`tot`).
 - Column P gives the delivery years of the programme's table, which can be fewer than the release covers.
+- Column Q gives the race definition for rows where the military sponsor can be either parent or where Maryland's birth denominators overlap.
 
-Suppressed counts are written as printed, such as `<5`. A count hidden to protect another cell, with no printed bound, reads `suppressed`. A blank cell is a group the programme did not print. The 2026 sheet uses the PDF; the HTML pages give the same values.
+Suppressed counts keep the printed limit, such as `<5`, or the source's symbol, such as California's `*`. Other counts hidden without a bound read `suppressed`. A blank cell is a group the programme did not print. The 2026 sheet uses the PDF. The HTML pages give the same values.
 
 ## Adding a source
 

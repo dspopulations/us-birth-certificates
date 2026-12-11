@@ -35,7 +35,7 @@ A suppressed count stays missing. ``cases_upper_bound`` holds the printed
 threshold minus one. A cell suppressed only to protect another cell (the
 "rhomboidal star" in the 2017 and 2018 supplements) has no printed bound, so
 its bound stays missing too. Some older reports print "*" for a suppressed
-count; the bound then comes from the table's own note. A group printed with
+count. The marker alone gives no upper bound. A group printed with
 "." (or 0) for both count and births was not reported and has no row.
 
 Each table takes its period from its own heading. Programmes often report
@@ -106,6 +106,13 @@ COUNT_RE = re.compile(r"^(?P<lt><)?\s*(?P<number>\d{1,3}(?:,\d{3})+|\d+)$")
 RATE_RE = re.compile(r"^\d*\.\d+$|^\d+$")
 # A printed note that states the suppression rule.
 SUPPRESSION_RE = re.compile(r"suppress|censor|confidential", re.IGNORECASE)
+# Match a complete, single threshold rule. A note may also permit hiding
+# larger counts to protect another cell.
+BOUND_NOTE_RE = re.compile(
+    r"(?:case\s+)?counts?\s*<\s*(\d+)(?:\s+and associated prevalences)?"
+    r"\s+(?:are |is )?(?:suppressed|censored)\.?",
+    re.IGNORECASE,
+)
 # A 2026 "Notes on Specific Birth Defects" row that applies to every defect.
 UNIVERSAL_COMMENT_RE = re.compile(r"^universal comment\b")
 INLINE_CELL_RE = re.compile(r"^(?P<count>[^()]*?)\s*(?:\(\s*(?P<rate>[^()]*?)\s*\))?$")
@@ -1191,7 +1198,7 @@ def parse_count(token: str) -> tuple[int | None, bool, int | None, str]:
         return None, False, None, NOT_REPORTED_NOTE
     if SYMBOLS_ONLY_RE.match(text):
         # The 2012 California table prints "*" for a suppressed count; its
-        # notes give the threshold.
+        # note also allows suppression to protect confidentiality.
         return None, True, None, f"Count printed as '{text}'."
     match = COUNT_RE.match(text)
     if match is None:
@@ -1359,31 +1366,6 @@ def programme_comments(
     return specific + universal
 
 
-def _symbol_bound(cell: Cell, tokens: Sequence[str], group: Sequence[Table]) -> Cell:
-    """Take the bound of a count printed as a symbol from the symbol's note.
-
-    A note such as "*Cell size suppressed to protect confidentiality or to
-    indicate case count <5" gives a bound of 4.
-    """
-    symbol = "".join(tokens).replace(" ", "")
-    if not cell.suppressed or not SYMBOLS_ONLY_RE.match(symbol):
-        return cell
-    for table in group:
-        for item in table.note_items:
-            if item.key != symbol or not SUPPRESSION_RE.search(item.text):
-                continue
-            match = re.search(r"<\s*(\d+)", item.text)
-            if match:
-                threshold = int(match[1])
-                return replace(
-                    cell,
-                    upper_bound=threshold - 1,
-                    note=f"Count printed as '{symbol}', which the notes define as "
-                    f"a suppressed count below {threshold}.",
-                )
-    return cell
-
-
 def _programme_groups(tables: Sequence[Table]) -> dict[int, list[Table]]:
     groups: dict[int, list[Table]] = {}
     current: list[Table] = []
@@ -1395,6 +1377,36 @@ def _programme_groups(tables: Sequence[Table]) -> dict[int, list[Table]]:
     return groups
 
 
+def _stratum(table: Table, key: str, code: str, notes: str) -> tuple[str, str]:
+    if key == "all":
+        return "total", "all"
+    if table.table_id == TABLE_RACE_ETHNICITY:
+        if code == "DOD" and "military parent" in notes:
+            return "sponsor_race_ethnicity", key
+        if code == "MD" and (
+            "included in the data for each race group" in notes
+            or "leads to totals not adding up" in notes
+        ):
+            if key == "hispanic":
+                return "maternal_ethnicity", key
+            return "maternal_race", key.removeprefix("nh_")
+    return STRATUM_TYPE[table.table_id], key
+
+
+def _symbol_bound(symbol: str, tables: Sequence[Table]) -> int | None:
+    definitions = {
+        item.text
+        for table in tables
+        for item in table.note_items
+        if item.key == symbol and SUPPRESSION_RE.search(item.text)
+    }
+    if len(definitions) == 1:
+        match = BOUND_NOTE_RE.fullmatch(definitions.pop().strip())
+        if match:
+            return int(match[1]) - 1
+    return None
+
+
 def report_rows(report: ParsedReport, source_id: str) -> list[dict[str, Any]]:
     """Turn parsed tables into rows of the shared schema."""
     rows: list[dict[str, Any]] = []
@@ -1402,6 +1414,13 @@ def report_rows(report: ParsedReport, source_id: str) -> list[dict[str, Any]]:
     for table in report.tables:
         code = geography_code(table.programme_text)
         programme = report.programme_names.get(code, table.programme_text)
+        if code == "GA" and (
+            "Metropolitan Atlanta Congenital Defects Program" in programme
+            or source_id in {"nbdpn_2012_state_data_pdf", "nbdpn_2013_state_data_pdf"}
+        ):
+            # Both archived reports head the MACDP table "Georgia". Their
+            # directory may be outside the selected pages of a partial read.
+            code = "GA-MACDP"
         births = next(
             (
                 r
@@ -1448,9 +1467,7 @@ def report_rows(report: ParsedReport, source_id: str) -> list[dict[str, Any]]:
                     )
                 except ValueError as error:
                     raise ValueError(f"{context}: {error}") from error
-                cells.append(
-                    (column, _symbol_bound(cell, tokens, groups[id(table)]), birth_cell)
-                )
+                cells.append((column, cell, birth_cell))
             # A group with "." for both the count and the births, or with no
             # cases and no births (2013 Puerto Rico), is one the programme
             # does not report, so it gets no row.
@@ -1470,10 +1487,18 @@ def report_rows(report: ParsedReport, source_id: str) -> list[dict[str, Any]]:
                     "Groups printed with '.' or 0 for both count and births are "
                     f"not reported and have no row: {'; '.join(unreported)}."
                 )
+            definition_notes = " ".join(notes).lower()
             for column, cell, birth_cell in cells:
                 if column.label in unreported:
                     continue
                 row_notes = list(notes)
+                symbol = "".join(record.counts[column.key]).strip()
+                suppression_symbol = None
+                if cell.suppressed and SYMBOLS_ONLY_RE.fullmatch(symbol):
+                    suppression_symbol = symbol
+                    cell = replace(
+                        cell, upper_bound=_symbol_bound(symbol, groups[id(table)])
+                    )
                 if cell.note:
                     row_notes.insert(0, cell.note)
                 elif cell.upper_bound is not None:
@@ -1490,10 +1515,9 @@ def report_rows(report: ParsedReport, source_id: str) -> list[dict[str, Any]]:
                         f"Column heading prints '{column.label}'; read as Hispanic "
                         "because the other columns are the non-Hispanic groups.",
                     )
-                if column.key == "all":
-                    stratum_type, stratum = "total", "all"
-                else:
-                    stratum_type, stratum = STRATUM_TYPE[table.table_id], column.key
+                stratum_type, stratum = _stratum(
+                    table, column.key, code, definition_notes
+                )
                 rows.append(
                     {
                         "source_id": source_id,
@@ -1512,6 +1536,7 @@ def report_rows(report: ParsedReport, source_id: str) -> list[dict[str, Any]]:
                         "cases": cell.cases,
                         "cases_suppressed": cell.suppressed,
                         "cases_upper_bound": cell.upper_bound,
+                        "cases_suppression_symbol": suppression_symbol,
                         "live_births": (
                             birth_cell.cases if birth_cell is not None else None
                         ),
@@ -1579,7 +1604,8 @@ def stratum_sum_problems(frame: pd.DataFrame) -> list[str]:
     """Check that strata do not add up to more than the total column.
 
     Totals include births with other or unknown race or age, so the strata
-    may sum to less than the total but never to more. Suppressed counts are
+    of one classification may sum to less than the total but never to more.
+    Race and separately reported ethnicity can overlap. Suppressed counts are
     taken as zero, so a problem means the printed counts alone exceed the
     total.
     """
@@ -1591,21 +1617,22 @@ def stratum_sum_problems(frame: pd.DataFrame) -> list[str]:
         if total.empty or strata.empty:
             continue
         total_row = total.iloc[0]
-        lower = int(strata["cases"].fillna(0).sum())
-        if pd.notna(total_row["cases"]) and lower > int(total_row["cases"]):
-            problems.append(
-                f"{key}: strata counts sum to {lower} > total {total_row['cases']}"
-            )
-        births = strata["live_births"]
-        if (
-            births.notna().all()
-            and pd.notna(total_row["live_births"])
-            and int(births.sum()) > int(total_row["live_births"])
-        ):
-            problems.append(
-                f"{key}: strata births sum to {int(births.sum())} > total "
-                f"{total_row['live_births']}"
-            )
+        for _, parts in strata.groupby("stratum_type"):
+            lower = int(parts["cases"].sum())
+            if pd.notna(total_row["cases"]) and lower > int(total_row["cases"]):
+                problems.append(
+                    f"{key}: strata counts sum to {lower} > total {total_row['cases']}"
+                )
+            births = parts["live_births"]
+            if (
+                births.notna().all()
+                and pd.notna(total_row["live_births"])
+                and int(births.sum()) > int(total_row["live_births"])
+            ):
+                problems.append(
+                    f"{key}: strata births sum to {int(births.sum())} > total "
+                    f"{total_row['live_births']}"
+                )
     return problems
 
 

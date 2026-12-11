@@ -203,6 +203,21 @@ def test_load_manifest_rejects_unsafe_filename(tmp_path, filename):
         load_manifest(path)
 
 
+@pytest.mark.parametrize("directory", ["missing", "empty", "empty_manifest"])
+def test_empty_sources_rejected(tmp_path, directory):
+    from dspopulations_us_birth_certificates.surveillance.sources import load_sources
+
+    path = tmp_path / directory
+    if directory != "missing":
+        path.mkdir()
+    if directory == "empty_manifest":
+        (path / "m.json").write_text(
+            json.dumps({"schema_version": 1, "family": "f", "sources": []})
+        )
+    with pytest.raises(ValueError, match="No surveillance sources"):
+        load_sources(path)
+
+
 def test_repository_manifests_load():
     from dspopulations_us_birth_certificates.surveillance.sources import load_sources
 
@@ -362,6 +377,30 @@ def test_cross_source_checks_compare_formats():
     assert [i["check"] for i in issues] == ["formats_disagree"]
 
 
+def test_cross_format_checks_bounds_and_expected_sources():
+    from dspopulations_us_birth_certificates.surveillance import build
+
+    pdf = "nbdpn_2026_all_states_pdf"
+    html = "nbdpn_2026_state_html_ak"
+    expected = [pdf, html]
+    row = _row(cases=None, cases_suppressed=True)
+    both = schema.rows_to_estimates(
+        [
+            {**row, "source_id": pdf, "cases_upper_bound": 10},
+            {**row, "source_id": html, "cases_upper_bound": 5},
+        ]
+    )
+    issues = build.cross_source_checks(both, expected_sources=expected)
+    assert len(issues) == 1 and "cases_upper_bound" in issues[0]["detail"]
+    for missing in ([pdf], [html], expected):
+        remaining = both[~both["source_id"].isin(missing)]
+        issues = build.cross_source_checks(remaining, expected_sources=expected)
+        assert {
+            i["source_id"] for i in issues if i["check"] == "format_missing"
+        } == set(missing)
+    assert build.cross_source_checks(both.iloc[:1], expected_sources=[pdf]) == []
+
+
 def test_classify_issues_marks_known_and_stale():
     from dspopulations_us_birth_certificates.surveillance import build
 
@@ -445,6 +484,95 @@ def test_programme_profiles_prefer_same_release_then_latest_earlier():
     assert ("early", "TX") not in out.index
     # A source dated by year only can use a profile from the same year.
     assert out.loc[("year_only", "TX"), "profile_source_id"] == "dir_2024"
+
+
+def test_source_outcomes_override_directory_even_when_unknown():
+    from dspopulations_us_birth_certificates.surveillance import build
+
+    directory = "directory"
+    sources = [
+        "mi_mbdr_counts_by_year",
+        "pr_svpdc_down_syndrome_2001_2021",
+        "nbdpn_2026_state_html_az",
+        "ny_bdr_prevalence_trisomy21",
+    ]
+    programmes = schema.coerce_programmes(
+        pd.DataFrame(
+            [
+                dict(
+                    source_id=directory,
+                    geography_code=code,
+                    pregnancy_outcomes="All outcomes",
+                    includes_fetal_deaths=True,
+                    includes_terminations=True,
+                )
+                for code in ["MI", "PR", "AZ"]
+            ]
+        )
+    )
+    metadata = pd.DataFrame(
+        {
+            "source_id": [directory, *sources],
+            "release": ["2024", "MI", "PR", "nbdpn_2026", "NY"],
+            "published": ["2024", "2025", "2025", "2026", "2026"],
+        }
+    )
+    estimates = pd.DataFrame(
+        {
+            "source_id": sources,
+            "geography_code": ["MI", "PR", "AZ", "NY-NYC"],
+            "pregnancy_outcomes": ["live births", "not stated", None, "live births"],
+        }
+    )
+    profiles = build.programme_profiles(estimates, programmes, metadata).set_index(
+        "geography_code"
+    )
+    assert profiles["outcomes_basis"].eq("report").all()
+    assert bool(profiles.loc["MI", "directory_includes_fetal_deaths"])
+    assert not bool(profiles.loc["MI", "includes_fetal_deaths"])
+    assert pd.isna(profiles.loc["PR", "includes_terminations"])
+    assert bool(profiles.loc["AZ", "includes_fetal_deaths"])
+    assert not bool(profiles.loc["AZ", "includes_terminations"])
+    assert pd.isna(profiles.loc["NY-NYC", "profile_source_id"])
+    assert not bool(profiles.loc["NY-NYC", "includes_fetal_deaths"])
+
+
+def test_overlapping_database_writes_publish_complete_files(tmp_path, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+
+    import duckdb
+
+    from dspopulations_us_birth_certificates.surveillance import build
+
+    path = tmp_path / "surveillance.db"
+    connect = duckdb.connect
+    started = Barrier(2)
+    paths = []
+
+    def simultaneous_connect(staging_path):
+        paths.append(staging_path)
+        started.wait(timeout=10)
+        return connect(staging_path)
+
+    monkeypatch.setattr(build.duckdb, "connect", simultaneous_connect)
+    profiles = pd.DataFrame(columns=list(build.PROFILE_COLUMNS))
+
+    def publish(cases):
+        estimates = schema.rows_to_estimates([_row(cases=cases)])
+        build.write_database(
+            path, {"estimates": estimates, "programme_profiles": profiles}
+        )
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        list(pool.map(publish, [20, 30]))
+    assert len(set(paths)) == 2
+    with connect(str(path), read_only=True) as db:
+        assert db.execute("SELECT cases FROM state_totals").fetchall() in (
+            [(20,)],
+            [(30,)],
+        )
+    assert list(tmp_path.iterdir()) == [path]
 
 
 def test_implied_births_ratio_and_denominator_check():
