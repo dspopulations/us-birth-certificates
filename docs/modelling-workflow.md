@@ -143,6 +143,21 @@ unknown-status shares, and tests the gap between certificate types in
 Read the [research note](../notes/20261125-national-recorded-ds-trend.md) for
 the findings and limits.
 
+To compare certificate counts with published surveillance counts, run:
+
+```bash
+uv run python scripts/analyse_surveillance_recording.py
+```
+
+The command reads tracked aggregate CSVs, so it needs no database or download.
+Rerun the surveillance build first only after changing its sources. The command
+writes a new run under `output/surveillance_recording/`. It summarises certificate-to-surveillance
+ratios across statewide programmes, fits annual trends for the Texas, New York
+and Michigan registries and compares maternal race and Hispanic-origin groups
+within states. Read the
+[research note](../notes/20261211-surveillance-recording-evidence.md) for the
+findings and limits. The ratio is not recording sensitivity.
+
 ```bash
 uv run python scripts/analyse_descriptive.py --render
 uv run python scripts/analyse_predicted.py --years 2016-2024 --render

@@ -25,6 +25,7 @@ The October documentation review removed completed task lists, duplicate instruc
 - [Corrected prevalence extraction](20260628-degraaf-corrected-prevalence-extraction.md) and [five-year workbook windows](20260803-degraaf-surveillance-workbook-extraction.md).
 - [State-level WONDER feasibility](20260803-cdc-wonder-state-level-feasibility.md).
 - [Published surveillance counts of Down syndrome and birth certificates by state](20261210-surveillance-database.md). It records the first build of the surveillance database, the errors found in sources, a state comparison for 2016–2022 and the sources not yet extracted.
+- [What published surveillance counts show about Down syndrome recording on birth certificates](20261211-surveillance-recording-evidence.md). It compares certificate and surveillance prevalence across states, by maternal race within states and over time in three registries.
 - [Local recording validation and transport](20260804-salemi-boulet-study-area-transport.md).
 
 ## Interpretation and model checks
