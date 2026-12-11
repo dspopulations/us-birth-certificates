@@ -85,8 +85,10 @@ def load_manifest(path: Path) -> list[Source]:
         for key in ("source_id", "url", "filename", "sha256"):
             if not entry.get(key):
                 raise ValueError(f"{path}: source entry lacks {key}: {entry}")
-        if "/" in entry["filename"] or entry["filename"].startswith("."):
-            raise ValueError(f"{path}: unsafe filename {entry['filename']!r}")
+        # Reject both path separators: Windows treats a backslash as one.
+        filename = entry["filename"]
+        if "/" in filename or "\\" in filename or filename.startswith("."):
+            raise ValueError(f"{path}: unsafe filename {filename!r}")
         normalise = entry.get("normalise", data.get("normalise", "none"))
         if normalise not in NORMALISERS:
             raise ValueError(f"{path}: unknown normaliser {normalise!r}")

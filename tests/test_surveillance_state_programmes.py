@@ -21,6 +21,7 @@ from dspopulations_us_birth_certificates.surveillance.tx_tbdr import (
     parse_tbdr_table_2a,
 )
 from dspopulations_us_birth_certificates.surveillance.wi_epht import parse_wi_epht
+from dspopulations_us_birth_certificates.surveillance.xlsx import read_sheet_cells
 
 
 def _group_page(values: list[str]) -> str:
@@ -101,6 +102,20 @@ def test_parse_tbdr_table_2a_reads_carried_labels(tmp_path: Path):
     assert list(frame["period_start"]) == [2021, 2022]
     assert list(frame["cases"]) == [579, 532]
     assert frame["live_births"].isna().all()
+
+
+def test_read_sheet_cells_reads_inline_strings(tmp_path: Path):
+    path = tmp_path / "inline.xlsx"
+    ns = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"'
+    sheet = (
+        f'<worksheet {ns}><sheetData><row r="2">'
+        '<c r="A2" t="inlineStr"><is><t>Down syndrome</t></is></c>'
+        '<c r="B2"><v>2021</v></c>'
+        "</row></sheetData></worksheet>"
+    )
+    with zipfile.ZipFile(path, "w") as archive:
+        archive.writestr("xl/worksheets/sheet1.xml", sheet)
+    assert read_sheet_cells(path) == {2: {0: "Down syndrome", 1: "2021"}}
 
 
 def test_parse_tbdr_rejects_missing_block(tmp_path: Path):

@@ -151,12 +151,7 @@ def compare_with_certificates(
         (estimates["stratum_type"] == "total")
         & (estimates["geography_level"].isin(["state", "substate", "territory"]))
     ]
-    # Prefer the race-and-ethnicity table when a source also prints the same
-    # total in its maternal-age table.
-    totals = totals.sort_values("table_id", key=lambda s: s != "race_ethnicity")
-    totals = totals.drop_duplicates(
-        ["source_id", "geography_code", "period_start", "period_end", "condition"]
-    )
+    totals = _one_total_per_period(totals)
     records = []
     for row in iter_rows(totals, index=False):
         code = str(row.geography_code)
@@ -281,15 +276,27 @@ RECONCILIATION_COLUMNS: tuple[str, ...] = (
 )
 
 
+def _one_total_per_period(totals: pd.DataFrame) -> pd.DataFrame:
+    """Keep one total row per source, area, period and condition.
+
+    A source can print the same total in several tables. The race-and-
+    ethnicity table is preferred; otherwise the first table in parser order
+    is kept. The sort is stable, so the choice does not depend on the sort
+    algorithm.
+    """
+    ordered = totals.sort_values(
+        "table_id", key=lambda s: s != "race_ethnicity", kind="stable"
+    )
+    return ordered.drop_duplicates(
+        ["source_id", "geography_code", "period_start", "period_end", "condition"]
+    )
+
+
 def _pooled_totals(estimates: pd.DataFrame) -> pd.DataFrame:
     totals = estimates[
         (estimates["stratum_type"] == "total") & estimates["cases"].notna()
     ]
-    pooled = totals[totals["period_start"] < totals["period_end"]]
-    pooled = pooled.sort_values("table_id", key=lambda s: s != "race_ethnicity")
-    return pooled.drop_duplicates(
-        ["source_id", "geography_code", "period_start", "period_end", "condition"]
-    )
+    return _one_total_per_period(totals[totals["period_start"] < totals["period_end"]])
 
 
 def _reconciliation_row(
@@ -337,12 +344,19 @@ def reconcile_counts(
     totals = estimates[
         (estimates["stratum_type"] == "total") & estimates["cases"].notna()
     ]
-    annual = totals[totals["period_start"] == totals["period_end"]]
+    # Some reports print one year's total in both their tables, so keep one
+    # row per year before summing a series.
+    annual = _one_total_per_period(
+        totals[totals["period_start"] == totals["period_end"]]
+    )
     pooled = _pooled_totals(estimates)
     records = []
-    for (code, condition, annual_id), series in annual.groupby(
+    for key, series in annual.groupby(
         ["geography_code", "condition", "source_id"], sort=True
     ):
+        # Grouping by a list of columns gives a tuple key.
+        assert isinstance(key, tuple)
+        code, condition, annual_id = key
         by_year = series.set_index("period_start")["cases"]
         matches = pooled[
             (pooled["geography_code"] == code) & (pooled["condition"] == condition)

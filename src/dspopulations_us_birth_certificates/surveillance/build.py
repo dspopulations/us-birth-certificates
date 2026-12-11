@@ -267,7 +267,14 @@ def programme_profiles(
             chosen, match = same.iloc[-1], "same_release"
         else:
             cutoff = published.get(source_id) or ""
-            earlier = options.loc[options["published"] <= cutoff] if cutoff else options
+            # Dates are printed to the year, month or day. Compare at the
+            # source's precision, so a profile from the same year counts as
+            # no later than a source dated by year only.
+            earlier = (
+                options.loc[options["published"].str[: len(cutoff)] <= cutoff]
+                if cutoff
+                else options
+            )
             if earlier.empty:
                 continue
             chosen, match = earlier.iloc[-1], "latest_earlier"
@@ -484,14 +491,9 @@ def classify_issues(issues: list[dict[str, str]], known: pd.DataFrame) -> pd.Dat
         (r["source_id"], r["check"], r["detail"]): r["explanation"]
         for r in known.to_dict("records")
     }
-    frame["status"] = [
-        "known" if (s, c, d) in lookup else "new"
-        for s, c, d in frame[["source_id", "check", "detail"]].itertuples(index=False)
-    ]
-    frame["explanation"] = [
-        lookup.get((s, c, d), "")
-        for s, c, d in frame[["source_id", "check", "detail"]].itertuples(index=False)
-    ]
+    keys = _issue_keys(frame)
+    frame["status"] = ["known" if key in lookup else "new" for key in keys]
+    frame["explanation"] = [lookup.get(key, "") for key in keys]
     return frame.loc[:, list(ISSUE_COLUMNS)].sort_values(
         ["status", "source_id", "check", "detail"], ignore_index=True
     )
@@ -499,16 +501,14 @@ def classify_issues(issues: list[dict[str, str]], known: pd.DataFrame) -> pd.Dat
 
 def stale_known_issues(issues: pd.DataFrame, known: pd.DataFrame) -> pd.DataFrame:
     """Return known issues that this build no longer finds."""
-    found = set(
-        issues.loc[
-            issues["status"] == "known", ["source_id", "check", "detail"]
-        ].itertuples(index=False, name=None)
-    )
-    mask = [
-        (s, c, d) not in found
-        for s, c, d in known[["source_id", "check", "detail"]].itertuples(index=False)
-    ]
+    found = set(_issue_keys(issues.loc[issues["status"] == "known"]))
+    mask = [key not in found for key in _issue_keys(known)]
     return known.loc[mask]
+
+
+def _issue_keys(frame: pd.DataFrame) -> list[tuple[str, str, str]]:
+    """Return the ``(source_id, check, detail)`` key of each issue row."""
+    return list(zip(frame["source_id"], frame["check"], frame["detail"], strict=True))
 
 
 def write_csv(frame: pd.DataFrame, path: Path) -> None:

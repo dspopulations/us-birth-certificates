@@ -460,7 +460,15 @@ def _expand_rows(rows: list[ET.Element]) -> list[list[str]]:
                 if rowspan > 1:
                     carried[column] = (text, rowspan - 1)
                 column += 1
-        _take_carried(out, carried, column)
+        # A row may stop before a column that an earlier cell still spans.
+        # Place those cells now, with empty gaps, so each span ends on time.
+        column = _take_carried(out, carried, column)
+        while any(key >= column for key in carried):
+            if column in carried:
+                column = _take_carried(out, carried, column)
+            else:
+                out.append("")
+                column += 1
         grid.append(out)
     width = max((len(r) for r in grid), default=0)
     return [r + [""] * (width - len(r)) for r in grid]

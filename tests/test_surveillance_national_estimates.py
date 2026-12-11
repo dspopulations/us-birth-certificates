@@ -258,6 +258,29 @@ def _synthetic_rows(index: int = 1, **changes: object) -> pd.DataFrame:
     return rows_to_estimates(rows)
 
 
+def test_row_spans_end_on_time_after_a_short_row() -> None:
+    from xml.etree import ElementTree as ET
+
+    from dspopulations_us_birth_certificates.surveillance.national_estimates import (
+        _expand_rows,
+    )
+
+    table = ET.fromstring(
+        "<tbody>"
+        '<tr><td>A</td><td>B</td><td rowspan="3">C</td></tr>'
+        "<tr><td>A1</td></tr>"
+        "<tr><td>A2</td><td>B2</td></tr>"
+        "<tr><td>A3</td><td>B3</td><td>X3</td></tr>"
+        "</tbody>"
+    )
+    assert _expand_rows(list(table)) == [
+        ["A", "B", "C"],
+        ["A1", "", "C"],
+        ["A2", "B2", "C"],
+        ["A3", "B3", "X3"],
+    ]
+
+
 def test_verify_finds_values_across_spans(tmp_path: Path) -> None:
     raw_root, manifest_dir = _write_source(tmp_path, SYNTHETIC_JATS)
     check = verify_transcribed(

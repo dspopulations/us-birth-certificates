@@ -690,6 +690,7 @@ tuning = [
 name = "dspopulations-us-birth-certificates"
 source = { editable = "." }
 dependencies = [
+    { name = "beautifulsoup4" },
     { name = "dse-research-utils", extra = ["boosting", "columnar", "dependence", "graphs", "io", "jax", "notebook", "tuning"] },
     { name = "joblib" },
     { name = "pdfplumber" },
@@ -707,6 +708,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "beautifulsoup4", specifier = ">=4.12" },
     { name = "dse-research-utils", extras = ["boosting", "columnar", "dependence", "graphs", "io", "jax", "notebook", "tuning"], git = "https://github.com/dseinternational/research.git?subdirectory=src%2Fpython&tag=v0.19.4" },
     { name = "joblib", specifier = ">=1.4.0" },
     { name = "pdfplumber", specifier = ">=0.11.7" },

@@ -56,12 +56,18 @@ def read_sheet_cells(
     for row in root.iter(f"{NS}row"):
         cells: dict[int, str] = {}
         for cell in row.iter(f"{NS}c"):
-            value = cell.find(f"{NS}v")
-            if value is None or value.text is None:
-                continue
-            text = (
-                shared[int(value.text)] if cell.attrib.get("t") == "s" else value.text
-            )
+            kind = cell.attrib.get("t")
+            if kind == "inlineStr":
+                # Inline strings keep their text in <is>, not in <v>.
+                inline = cell.find(f"{NS}is")
+                if inline is None:
+                    continue
+                text = "".join(node.text or "" for node in inline.iter(f"{NS}t"))
+            else:
+                value = cell.find(f"{NS}v")
+                if value is None or value.text is None:
+                    continue
+                text = shared[int(value.text)] if kind == "s" else value.text
             cells[column_index(cell.attrib["r"])] = text.strip()
         if cells:
             rows[int(row.attrib["r"])] = cells

@@ -192,9 +192,10 @@ def test_strip_cdn_script_removes_only_the_injected_block():
     assert b"cdn-cgi" not in strip_cdn_script(page)
 
 
-def test_load_manifest_rejects_unsafe_filename(tmp_path):
+@pytest.mark.parametrize("filename", ["../a", ".hidden", "a\\..\\..\\b"])
+def test_load_manifest_rejects_unsafe_filename(tmp_path, filename):
     path = tmp_path / "m.json"
-    entry = {"source_id": "a", "url": "https://x", "filename": "../a", "sha256": "0"}
+    entry = {"source_id": "a", "url": "https://x", "filename": filename, "sha256": "0"}
     path.write_text(
         json.dumps({"schema_version": 1, "family": "f", "sources": [entry]})
     )
@@ -416,12 +417,19 @@ def test_programme_profiles_prefer_same_release_then_latest_earlier():
             {"source_id": "tables_2019", "release": "r2019", "published": "2019-11"},
             {"source_id": "tables_2026", "release": "r2026", "published": "2026-09"},
             {"source_id": "early", "release": "early", "published": "2010"},
+            {"source_id": "year_only", "release": "y2024", "published": "2024"},
         ]
     )
     estimates = pd.DataFrame(
         {
-            "source_id": ["tables_2019", "tables_2026", "tables_2026", "early"],
-            "geography_code": ["TX", "TX", "MI", "TX"],
+            "source_id": [
+                "tables_2019",
+                "tables_2026",
+                "tables_2026",
+                "early",
+                "year_only",
+            ],
+            "geography_code": ["TX", "TX", "MI", "TX", "TX"],
         }
     )
     out = build.programme_profiles(estimates, programmes, sources).set_index(
@@ -435,6 +443,8 @@ def test_programme_profiles_prefer_same_release_then_latest_earlier():
     assert out.loc[("tables_2026", "MI"), "profile_source_id"] == "dir_2024"
     # No profile was published before 2010.
     assert ("early", "TX") not in out.index
+    # A source dated by year only can use a profile from the same year.
+    assert out.loc[("year_only", "TX"), "profile_source_id"] == "dir_2024"
 
 
 def test_implied_births_ratio_and_denominator_check():
@@ -489,3 +499,27 @@ def test_reconcile_counts_sums_annual_series_and_pairs_same_periods():
     # One release in two formats is not reconciled, and "partial" is skipped.
     assert ("nbdpn_html_tx", "nbdpn_pdf", "same_period") not in pairs
     assert not any(other == "partial" for _, other, _ in pairs)
+
+
+def test_reconcile_counts_keeps_one_annual_total_per_year():
+    # Some reports print a single year's total in both of their tables.
+    rows = [
+        _row(
+            source_id="two_tables",
+            table_id=table_id,
+            period_start=year,
+            period_end=year,
+            cases=cases,
+        )
+        for year, cases in ((2018, 14), (2019, 17))
+        for table_id in ("maternal_age", "race_ethnicity")
+    ]
+    rows.append(_row(source_id="pooled", cases=33))
+    estimates = schema.rows_to_estimates(
+        [{**r, "live_births": None, "prevalence_per_10000": None} for r in rows]
+    )
+    out = compare.reconcile_counts(estimates)
+    sums = out[out["other_kind"] == "annual_sum"]
+    assert list(zip(sums["other_source_id"], sums["other_cases"], strict=True)) == [
+        ("two_tables", 31)
+    ]
