@@ -31,7 +31,8 @@ An issue missing from that list is new and stops a strict build.
 from __future__ import annotations
 
 import importlib
-from collections.abc import Callable, Iterable
+import re
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -51,6 +52,7 @@ from dspopulations_us_birth_certificates.surveillance.sources import (
 
 DEFAULT_OUTPUT_DIR = Path("data/surveillance")
 DEFAULT_KNOWN_ISSUES = Path("config/surveillance/known-source-issues.csv")
+DEFAULT_REPORTED_OUTCOMES = Path("config/surveillance/reported-outcomes.csv")
 DATABASE_NAME = "surveillance.db"
 
 ISSUE_COLUMNS = ("source_id", "check", "detail", "status", "explanation")
@@ -81,7 +83,7 @@ ESTIMATE_PARSERS: dict[str, FamilyParser] = {
         "estimates",
     ),
     # Internet Archive copies of older NBDPN reports. Their directories are
-    # not parsed yet, so this family has no programme parser.
+    # read by the programme parser below.
     "nbdpn_archive_pdf": FamilyParser(
         "dspopulations_us_birth_certificates.surveillance.nbdpn_pdf",
         "parse_state_tables",
@@ -126,11 +128,16 @@ STATE_PROGRAMME_PARSERS: dict[str, FamilyParser | None] = {
     ),
 }
 
-# Directory pages: these families hold programme metadata. The 2017-2019
-# supplements and the 2024 report carry both data tables and a directory.
-# The 2026 all-states PDF has tables only, so it yields no programme rows.
+# Directory pages: these families hold programme metadata. The 2012-2024
+# reports and supplements carry both data tables and a directory. The 2026
+# all-states PDF has tables only, so it yields no programme rows.
 PROGRAMME_PARSERS: dict[str, FamilyParser] = {
     "nbdpn_directory": FamilyParser(
+        "dspopulations_us_birth_certificates.surveillance.nbdpn_directory",
+        "parse_directory",
+        "programmes",
+    ),
+    "nbdpn_archive_pdf": FamilyParser(
         "dspopulations_us_birth_certificates.surveillance.nbdpn_directory",
         "parse_directory",
         "programmes",
@@ -235,25 +242,48 @@ PROFILE_COLUMNS = (
     "directory_pregnancy_outcomes",
     "directory_includes_fetal_deaths",
     "directory_includes_terminations",
+    "outcomes_note",
+    "outcomes_comments",
     *(c for c in schema.PROGRAMME_COLUMNS if c not in ("source_id", "geography_code")),
 )
 
 
-# Reviewed definitions from the 2026 submission comments, shared by both formats.
-# The directory supplies background when the submission gives no definition.
+# Pregnancy outcome definitions a source states for its own counts.
 _LIVE = "live births"
 _FETAL = "live births, stillbirths"
 _ALL = "live births, stillbirths, terminations"
-_SUBMISSION_2026 = {
-    "AZ": _FETAL,
-    "DOD": _LIVE,
-    "FL": _LIVE,
-    "GA-MACDP": _ALL,
-    "IL": _FETAL,
-    "MA": _ALL,
-    "ME": _LIVE,
-    "TX": _ALL,
-}
+# Programme comments in the data tables that concern pregnancy outcomes.
+_OUTCOME_COMMENT = re.compile(
+    r"still ?births?|stillborn|fetal deaths?|terminat|non[- ]?live ?births?"
+    r"|miscarriag|abortion|pregnancy outcomes?|prenatal diagnos|gestational ages?"
+    r"|born alive|live ?births? only|only (\w+ ){0,4}live ?births?"
+    r"|live ?births? and (\w+ ){1,3}only",
+    re.IGNORECASE,
+)
+
+
+def outcome_comments(estimates: pd.DataFrame) -> dict[tuple[str, str], str]:
+    """Collect the printed comments on pregnancy outcomes for each source and area.
+
+    Comments come from the estimate ``notes``. Each distinct comment is kept
+    once, in the order first seen, joined by " | ". A frame without
+    ``notes`` gives no comments.
+    """
+    if "notes" not in estimates.columns:
+        return {}
+    out: dict[tuple[str, str], list[str]] = {}
+    for row in data_utils.iter_rows(
+        estimates.loc[:, ["source_id", "geography_code", "notes"]].dropna()
+    ):
+        key = (str(row.source_id), str(row.geography_code))
+        seen = out.setdefault(key, [])
+        for item in str(row.notes).split(" | "):
+            item = item.strip()
+            if item and item not in seen and _OUTCOME_COMMENT.search(item):
+                seen.append(item)
+    return {key: " | ".join(items) for key, items in out.items() if items}
+
+
 _REPORT_FLAGS = {
     _LIVE: (False, False),
     _FETAL: (True, False),
@@ -263,8 +293,43 @@ _REPORT_FLAGS = {
 _DIRECTORY_OUTCOMES = ("pregnancy_outcomes", *schema.BOOLEAN_PROGRAMME_COLUMNS)
 
 
+REPORTED_OUTCOME_COLUMNS = ("source_id", "geography_code", "pregnancy_outcomes", "note")
+
+
+def load_reported_outcomes(
+    path: Path = DEFAULT_REPORTED_OUTCOMES,
+) -> dict[tuple[str, str], tuple[str | None, str | None]]:
+    """Read reviewed outcome definitions keyed by source and area.
+
+    Each row gives a definition the source states for its own counts, in its
+    table comments or submission notes, and a reviewer's note. A blank
+    definition keeps the directory outcomes and adds only the note.
+    """
+    frame = pd.read_csv(path, dtype=str, keep_default_na=False)
+    if tuple(frame.columns) != REPORTED_OUTCOME_COLUMNS:
+        raise ValueError(f"{path}: columns must be {REPORTED_OUTCOME_COLUMNS}")
+    keys = list(zip(frame["source_id"], frame["geography_code"], strict=True))
+    duplicates = sorted({key for key in keys if keys.count(key) > 1})
+    if duplicates:
+        raise ValueError(f"{path}: repeated source and area: {duplicates}")
+    out: dict[tuple[str, str], tuple[str | None, str | None]] = {}
+    for row in data_utils.iter_rows(frame):
+        definition = str(row.pregnancy_outcomes).strip() or None
+        note = str(row.note).strip() or None
+        key = (str(row.source_id), str(row.geography_code))
+        if definition is not None and definition not in _REPORT_FLAGS:
+            raise ValueError(f"{path}: unknown definition for {key}: {definition}")
+        if definition is None and note is None:
+            raise ValueError(f"{path}: {key} has neither a definition nor a note")
+        out[key] = (definition, note)
+    return out
+
+
 def programme_profiles(
-    estimates: pd.DataFrame, programmes: pd.DataFrame, sources: pd.DataFrame
+    estimates: pd.DataFrame,
+    programmes: pd.DataFrame,
+    sources: pd.DataFrame,
+    reported: Mapping[tuple[str, str], tuple[str | None, str | None]] | None = None,
 ) -> pd.DataFrame:
     """Match directory background and reporting outcomes for each source and area.
 
@@ -274,10 +339,16 @@ def programme_profiles(
     (``profile_match`` "same_release"). Otherwise it takes the latest profile
     published no later than the source (``"latest_earlier"``). A source with
     no publication date takes the latest profile. ``profile_source_id`` names
-    the directory when one is available. For state series and 2026 submissions
-    with a reviewed definition, the report takes precedence for the outcome
-    flags. The directory text and flags remain in separate columns.
+    the directory when one is available.
+
+    The report takes precedence for the outcome flags when it states a
+    definition: state series give one in their estimate rows, and ``reported``
+    holds reviewed readings of NBDPN table comments (see
+    ``load_reported_outcomes``). The directory text and flags remain in
+    separate columns. ``outcomes_comments`` collects the printed comments on
+    pregnancy outcomes, so a reader can check either basis.
     """
+    reported = dict(reported or {})
     release = dict(zip(sources["source_id"], sources["release"], strict=True))
     published = dict(zip(sources["source_id"], sources["published"], strict=True))
     has_profile = programmes.loc[:, list(PROFILE_FIELDS)].notna().any(axis=1)
@@ -295,7 +366,19 @@ def programme_profiles(
                 raise ValueError(f"Review pregnancy outcomes for {pair}: {definitions}")
             stated[pair] = definitions[0]
 
+    overlap = sorted(set(stated) & set(reported))
+    if overlap:
+        raise ValueError(f"Outcomes stated by the source and reviewed: {overlap}")
+    comments = outcome_comments(estimates)
     pairs = estimates.loc[:, ["source_id", "geography_code"]].drop_duplicates()
+    unknown = sorted(
+        set(reported)
+        - set(zip(pairs["source_id"], pairs["geography_code"], strict=True))
+    )
+    if unknown:
+        raise ValueError(
+            f"Reviewed outcomes for sources and areas with no rows: {unknown}"
+        )
     rows = []
     for pair in data_utils.iter_rows(pairs):
         source_id, code = str(pair.source_id), str(pair.geography_code)
@@ -311,9 +394,8 @@ def programme_profiles(
             )
             match = "latest_earlier"
 
-        definition = stated.get((source_id, code))
-        if release.get(source_id) == "nbdpn_2026":
-            definition = _SUBMISSION_2026.get(code)
+        definition, note = reported.get((source_id, code), (None, None))
+        definition = stated.get((source_id, code), definition)
         if candidates.empty and definition is None:
             continue
         if candidates.empty:
@@ -324,6 +406,8 @@ def programme_profiles(
             row = candidates.iloc[-1].loc[list(schema.PROGRAMME_COLUMNS)].to_dict()
         row["profile_source_id"] = row["source_id"]
         row.update(source_id=source_id, geography_code=code, profile_match=match)
+        row["outcomes_note"] = note
+        row["outcomes_comments"] = comments.get((source_id, code))
         for field in _DIRECTORY_OUTCOMES:
             row[f"directory_{field}"] = row[field]
         if definition is None:
@@ -347,6 +431,8 @@ def programme_profiles(
         "directory_pregnancy_outcomes": "string",
         "directory_includes_fetal_deaths": "boolean",
         "directory_includes_terminations": "boolean",
+        "outcomes_note": "string",
+        "outcomes_comments": "string",
     }
     for column, dtype in extra_types.items():
         out[column] = frame[column].astype(dtype)
@@ -618,7 +704,9 @@ def write_database(path: Path, tables: dict[str, pd.DataFrame]) -> None:
                        p.directory_pregnancy_outcomes AS programme_outcomes,
                        p.directory_includes_fetal_deaths, p.directory_includes_terminations,
                        p.pregnancy_outcomes AS reporting_outcomes, p.outcomes_basis,
-                       p.includes_fetal_deaths, p.includes_terminations
+                       p.includes_fetal_deaths, p.includes_terminations,
+                       p.live_birth_limits, p.fetal_death_limits,
+                       p.termination_limits, p.outcomes_note, p.outcomes_comments
                 FROM estimates e
                 LEFT JOIN programme_profiles p
                   ON p.source_id = e.source_id AND p.geography_code = e.geography_code
@@ -631,6 +719,8 @@ def write_database(path: Path, tables: dict[str, pd.DataFrame]) -> None:
 __all__ = [
     "DATABASE_NAME",
     "DEFAULT_KNOWN_ISSUES",
+    "DEFAULT_REPORTED_OUTCOMES",
+    "REPORTED_OUTCOME_COLUMNS",
     "DEFAULT_OUTPUT_DIR",
     "ESTIMATE_PARSERS",
     "FAMILY_LOADERS",
@@ -643,6 +733,7 @@ __all__ = [
     "fetch_all",
     "internal_checks",
     "load_known_issues",
+    "load_reported_outcomes",
     "parse_estimates",
     "parse_programmes",
     "programme_profiles",

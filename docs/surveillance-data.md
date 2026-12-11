@@ -4,6 +4,9 @@
 > [!NOTE]
 > AI-assisted draft by Claude Code (Opus 5.5).
 
+> [!NOTE]
+> AI-assisted revision by Claude Code (Opus 5.5).
+
 # Surveillance data on Down syndrome
 
 This guide describes the database of published birth defects surveillance data on Down syndrome (trisomy 21). It covers the sources, the tables, the build command, the checks and the limits of comparison with birth certificates.
@@ -23,7 +26,7 @@ The script downloads each reviewed source into `data/raw/surveillance/` and chec
 | File | Contents |
 | --- | --- |
 | `down-syndrome-estimates.csv` | One row per published value set: source, area, delivery years, stratum, cases, live births and prevalence |
-| `programmes.csv` | Programme methods as each directory reports them |
+| `programmes.csv` | Programme methods and pregnancy outcomes as each directory reports them |
 | `programme-profiles.csv` | Pregnancy outcomes for each source and area, with the matched directory entry where available |
 | `sources.csv` | Every reviewed file, with its URL and hash |
 | `state-certificate-comparison.csv` | Surveillance totals beside CDC WONDER certificate counts for the same state and years |
@@ -51,7 +54,7 @@ The National Birth Defects Prevention Network (NBDPN) web pages are served throu
 
 Programme periods within one NBDPN release can differ from the release title. Each programme's period comes from its own table heading. Windows from consecutive reports overlap by up to four years, so never sum counts across reports.
 
-The archived reports are copies of nbdpn.org held by the Internet Archive. Some copies there are cut off at 1 MiB; the manifest lists complete copies only. The 2022 release uses font codes that the parser decodes. The directories in the archived reports are not parsed yet. Reports from 2000 to 2011 are not included: most are scanned images without a text layer.
+The archived reports are copies of nbdpn.org held by the Internet Archive. Some copies there are cut off at 1 MiB; the manifest lists complete copies only. The 2022 release uses font codes that the parser decodes. The programme directories in these reports are parsed with the data tables. The 2012 and 2013 reports print several profiles on a page, and the 2013 report prints Virginia's profile twice; the row keeps the first and notes the second. The 2022 release marks profiles last updated in 2019 with an asterisk, which the row notes. Reports from 2000 to 2011 are not included: most are scanned images without a text layer.
 
 The state programme sources differ from NBDPN tables in ways that matter:
 
@@ -76,11 +79,18 @@ Transcribed national values are in `config/surveillance/transcribed/`. Its READM
 - `geography_code` uses postal codes. `GA-MACDP` is the Metropolitan Atlanta Congenital Defects Program, including the tables headed "Georgia" in the 2012 and 2013 reports. It covered five counties before 2012 and three of them from 2012, as the programme's table comments in the 2015 to 2017 reports say. `GA` marks the statewide programme. `DOD` is the Department of Defense programme for military families. `US` marks national estimates.
 - `notes` keeps the programme's footnotes and comments on the whole submission or on trisomy 21.
 
-Programme rows use `(source_id, geography_code)` as the key, because methods change between reports.
+Programme rows use `(source_id, geography_code)` as the key, because methods change between reports. Each row keeps the printed pregnancy outcome text. `includes_fetal_deaths` and `includes_terminations` are read from it, and `live_birth_limits`, `fetal_death_limits` and `termination_limits` keep the bracketed gestational-age or weight limit printed after each outcome type. A termination limit that starts "Combined with other losses:" means terminations are reported with miscarriages and cannot be separated. The flags are missing when the text names no outcome type, as in Montana's profiles from 2012 to 2015.
 
-In `programme-profiles.csv`, `pregnancy_outcomes`, `includes_fetal_deaths` and `includes_terminations` describe the counts for the named source and area. Check `outcomes_basis` before using these fields. A value of `report` means the definition comes from the state series or NBDPN submission. Michigan's annual registry series, New York's open data and Wisconsin's tracking data count live births. Puerto Rico's workbook leaves the definition unstated, so both flags are missing. A value of `directory` means that applying the programme's directory definition to those counts is an assumption.
+In `programme-profiles.csv`, `pregnancy_outcomes`, `includes_fetal_deaths` and `includes_terminations` describe the counts for the named source and area. Check `outcomes_basis` before using these fields. A value of `report` means the source states the definition for its own counts:
 
-The fields prefixed with `directory_` preserve the background outcome definition and flags. The programme name, case-finding method and age limit in the profile also describe the directory entry. `profile_source_id` names that directory. The build uses the same release when it contains a full profile (`same_release`), otherwise the latest earlier profile (`latest_earlier`). These fields are blank when there is no matching directory. The 2026 directory gives no case-finding method, pregnancy outcomes or age limit, so the 2024 directory supplies the background for that release. Indiana's directory lists fetal deaths in the mother's pregnancy history. Its flag for fetal deaths in the current pregnancy is false.
+- Michigan's annual registry series, New York's open data and Wisconsin's tracking data count live births. Puerto Rico's workbook leaves the definition unstated, so both flags are missing.
+- NBDPN programmes often state their outcomes in the comments printed with their tables. `config/surveillance/reported-outcomes.csv` records a reviewed reading of those comments for each source and area where they say which outcome types the counts include. Its `note` column records qualifications, such as terminations reported with miscarriages or a definition that covers only some years. A row with a note but no definition keeps the directory outcomes. Review the comments in `outcomes_comments` before adding or changing a row.
+
+A value of `directory` means that applying the programme's directory definition to those counts is an assumption. The table comments sometimes contradict the directory. For example, Nevada's tables from 2012 to 2018 say live births only, while its directory lists fetal deaths and terminations. A later directory can also differ from the comments in earlier tables: Louisiana, Michigan, Minnesota, New Jersey, New York and Ohio each have tables that say live births only, but their 2024 directory entries list fetal deaths.
+
+`outcomes_note` gives the reviewed reading and `outcomes_comments` the printed comments on pregnancy outcomes, from the estimate notes. The limit columns come from the matched directory entry.
+
+The fields prefixed with `directory_` preserve the background outcome definition and flags. The programme name, case-finding method and age limit in the profile also describe the directory entry. `profile_source_id` names that directory. The build uses the same release when it contains a full profile (`same_release`), otherwise the latest earlier profile (`latest_earlier`). These fields are blank when there is no matching directory. The 2026 directory gives no case-finding method, pregnancy outcomes or age limit, so the 2024 directory supplies the background for that release. Indiana's directory lists fetal deaths in the mother's pregnancy history. Its flag for fetal deaths in the current pregnancy is false, and the row notes why.
 
 ## Checks
 
@@ -106,7 +116,7 @@ Three ratios are reported:
 
 The last ratio is not recording sensitivity. Read it with these differences in mind:
 
-- **Pregnancy outcomes.** Many programmes count fetal deaths and elective terminations. A live-birth certificate cannot record those cases. Others count live births only. In the DuckDB `state_totals` view, read `reporting_outcomes` and both inclusion flags alongside `outcomes_basis`. The `programme_outcomes` column gives the directory text.
+- **Pregnancy outcomes.** Many programmes count fetal deaths and elective terminations. A live-birth certificate cannot record those cases. Others count live births only. In the DuckDB `state_totals` view, read `reporting_outcomes` and both inclusion flags alongside `outcomes_basis`, `outcomes_note` and `outcomes_comments`. The `programme_outcomes` column gives the directory text, and the limit columns give its gestational limits.
 - **Case finding.** Active programmes review medical records. Passive programmes rely on reports, with or without confirmation. Passive systems can miss cases or include unconfirmed ones.
 - **Timing.** Programmes can add diagnoses made after birth, up to an age limit. The certificate is completed around delivery.
 - **Residence and denominators.** Programmes count births to residents of their catchment area. Small differences in live births can reflect residence rules or data vintage.

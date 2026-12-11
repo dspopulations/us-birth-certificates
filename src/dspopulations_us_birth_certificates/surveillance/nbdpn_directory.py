@@ -11,12 +11,16 @@ Birth Defects Prevention Network (NBDPN) prints a directory with one profile
 page per programme. ``parse_directory`` turns those pages into rows with
 ``PROGRAMME_COLUMNS``, one row per programme per source.
 
-Two layouts are read:
+Three layouts are read:
 
-- The profile pages in the 2017, 2018 and 2019 data supplements and in the
-  January 2024 data tables. Each page has two text columns. Field labels such
-  as "Case ascertainment:" are set in bold italic, so the parser finds labels
-  by font rather than by searching the text for colons.
+- One profile per page, in the 2014, 2015, 2016 and 2022 reports, the 2017,
+  2018 and 2019 data supplements and the January 2024 data tables. Each page
+  has two text columns. Field labels such as "Case ascertainment:" are set in
+  bold italic, so the parser finds labels by font rather than by searching
+  the text for colons.
+- Profiles that share pages, in the 2012 and 2013 reports. Each profile
+  starts with a centred bold area heading and has its own two columns. The
+  colon after a label is not set in the label font.
 - The 2026 programme directory. It lists only the programme name, start year
   and a contact, so its rows carry no method or outcome fields. Contact
   details are not read.
@@ -28,8 +32,11 @@ Printed text is kept as printed, apart from joined lines and collapsed
 spaces. ``ascertainment``, ``includes_fetal_deaths`` and
 ``includes_terminations`` are derived from that text. They report what the
 directory says, which may differ from what a programme sent for a given data
-table. ``notes`` keeps the gestational-age limits and any caution about Down
-syndrome coverage; items are separated by " | ".
+table. ``live_birth_limits``, ``fetal_death_limits`` and
+``termination_limits`` keep the bracketed gestational-age or weight limits
+printed after each outcome type. ``notes`` keeps any other caution, such as
+an outcome listed without a limit or Down syndrome missing from the
+conditions covered; items are separated by " | ".
 """
 
 from __future__ import annotations
@@ -60,9 +67,33 @@ DIRECTORY_PAGES: Mapping[str, tuple[int, int] | None] = {
     STATE_DIRECTORY_SOURCE: (2, 8),
     "nbdpn_2026_all_states_pdf": None,
     "nbdpn_2024_data_directory_pdf": (126, 179),
+    "nbdpn_2022_state_data_pdf": (116, 169),
     "nbdpn_2019_supplement_pdf": (127, 180),
     "nbdpn_2018_supplement_pdf": (124, 177),
     "nbdpn_2017_supplement_pdf": (129, 182),
+    "nbdpn_2016_state_data_pdf": (124, 177),
+    "nbdpn_2015_state_data_pdf": (123, 176),
+    "nbdpn_2014_state_data_pdf": (117, 170),
+    "nbdpn_2013_state_data_pdf": (123, 172),
+    "nbdpn_2012_state_data_pdf": (122, 169),
+}
+
+# Sources whose profiles share pages, each under a centred area heading.
+SHARED_PAGE_SOURCES = frozenset(
+    {"nbdpn_2012_state_data_pdf", "nbdpn_2013_state_data_pdf"}
+)
+
+# Profiles printed twice: the page to skip and a note for the row kept.
+REPEATED_PROFILES: Mapping[tuple[str, int], str] = {
+    ("nbdpn_2013_state_data_pdf", 168): (
+        "Profile printed again on page 168 with the same content in another layout"
+    ),
+}
+
+# Sources that mark some profiles with "*" after the area and programme, and
+# what the mark means as printed in the page footnote.
+STARRED_PROFILES: Mapping[str, str] = {
+    "nbdpn_2022_state_data_pdf": "Profile marked * (last updated 2019)",
 }
 
 # Profile pages printed without an area heading: area, programme and a note
@@ -92,9 +123,12 @@ NOTE_SEPARATOR = " | "
 RUNNING_HEADER_TOP = 40.0
 RUNNING_FOOTER_TOP = 720.0
 _RUNNING_HEADER = re.compile(
-    r"^(STATE BIRTH DEFECTS SURVEILLANCE PROGRAM DIRECTORY\s+S\d+|S?\d+)$"
+    r"^((S\d+\s+)?STATE BIRTH DEFECTS SURVEILLANCE PROGRAM (DIRECTORY|DATA)"
+    r"(\s+S\d+)?|S?\d+)$"
 )
-_RUNNING_FOOTER = re.compile(r"^Birth Defects Research \d+: S1-S\d+ \(\d{4}\)$")
+_RUNNING_FOOTER = re.compile(
+    r"^Birth Defects Research (\(Part A\) )?\d+: ?S1-S\d+ \(\d{4}\)$"
+)
 # Lines whose word tops differ by no more than this belong together.
 LINE_TOLERANCE = 2.0
 # The right column starts at the same x position on every line. It is looked
@@ -118,12 +152,16 @@ MISSING_VALUES = frozenset({"N/A", "NA"})
 
 @dataclass(frozen=True)
 class Word:
-    """One word of a PDF page with its position and font name."""
+    """One word of a PDF page with its position and font name.
+
+    ``x1`` is the right edge; it is zero when unknown.
+    """
 
     text: str
     x0: float
     top: float
     font: str
+    x1: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -216,13 +254,18 @@ def _join_words(lines: Sequence[Sequence[str]]) -> str:
     return clean_text(out)
 
 
-def column_fields(lines: Sequence[Sequence[Word]]) -> list[tuple[str, str]]:
+def column_fields(
+    lines: Sequence[Sequence[Word]], heading_styles: Iterable[str] = ("bold_italic",)
+) -> list[tuple[str, str]]:
     """Read labelled fields from the lines of one or more text columns.
 
-    A label is a run of bold italic words ending in a colon. A line set wholly
-    in bold italic without a final colon is a section heading; it ends the
-    current field. Text before the first label is ignored.
+    A label is a run of bold italic words ending in a colon. The colon may
+    also be set in the value font, as in the 2012 and 2013 reports. A line
+    set wholly in one of ``heading_styles`` without a final colon is a
+    section heading; it ends the current field. Text before the first label
+    is ignored.
     """
+    headings = frozenset(heading_styles)
     fields: list[tuple[str, str]] = []
     label: str | None = None
     value: list[list[str]] = []
@@ -234,7 +277,8 @@ def column_fields(lines: Sequence[Sequence[Word]]) -> list[tuple[str, str]]:
     for line in lines:
         if not line:
             continue
-        if all(_is_label_font(w) for w in line) and not line[-1].text.endswith(":"):
+        styles = {_style(w.font) for w in line}
+        if styles <= headings and not line[-1].text.endswith(":"):
             close()
             label, value = None, []
             continue
@@ -258,6 +302,19 @@ def column_fields(lines: Sequence[Sequence[Word]]) -> list[tuple[str, str]]:
                 close()
                 label = label_key(" ".join(w.text for w in line[i : j + 1]))
                 value, current = [], []
+                i = j + 1
+                continue
+            if (
+                j > i
+                and j < len(line)
+                and not _is_label_font(line[j])
+                and line[j].text.startswith(":")
+            ):
+                value.append(current)
+                close()
+                label = label_key(" ".join(w.text for w in line[i:j]))
+                rest = line[j].text[1:]
+                value, current = [], [rest] if rest else []
                 i = j + 1
                 continue
             current.append(line[i].text)
@@ -322,6 +379,7 @@ def _word_from_chars(chars: Sequence[Mapping[str, Any]]) -> Word:
         x0=min(float(c["x0"]) for c in chars),
         top=min(float(c["top"]) for c in chars),
         font=str(chars[0].get("fontname", "")),
+        x1=max(float(c.get("x1", c["x0"])) for c in chars),
     )
 
 
@@ -350,6 +408,73 @@ def page_words(page: Any) -> list[Word]:
     return words
 
 
+# A shared-page area heading is centred: its middle lies within this many
+# points of the middle of the page.
+HEADING_CENTRE_TOLERANCE = 60.0
+
+
+def _heading_area(line: Sequence[Word], page_width: float) -> str | None:
+    """Return the area code of a centred bold heading line, if it is one."""
+    if not line or any(_style(w.font) != "bold" for w in line):
+        return None
+    middle = (line[0].x0 + max(line[-1].x1, line[-1].x0)) / 2
+    if abs(middle - page_width / 2) > HEADING_CENTRE_TOLERANCE:
+        return None
+    try:
+        return area_code(" ".join(w.text for w in line))
+    except KeyError:
+        return None
+
+
+def shared_page_profiles(
+    pages: Iterable[tuple[int, Sequence[Word], float]],
+) -> list[ProfilePage]:
+    """Split pages that hold several profiles into one profile each.
+
+    ``pages`` gives each page number, its words and its width. A profile
+    starts at a centred bold line naming an area and runs to the next one,
+    across pages if need be. Its italic lines before the first label give the
+    programme; they are kept out of the columns, because a centred name can
+    reach into the right column. On each page the profile's words are split
+    into a left and a right column, which are read in that order. A wholly
+    bold line, such as "Contacts", ends the current field.
+    """
+    blocks: list[dict[str, Any]] = []
+    for page, words, width in pages:
+        for line in _lines(_drop_running_lines(words)):
+            if _heading_area(line, width) is not None:
+                heading = " ".join(w.text for w in line)
+                blocks.append(
+                    {"page": page, "heading": heading, "programme": [], "segments": {}}
+                )
+                continue
+            if not blocks:
+                continue
+            block = blocks[-1]
+            if not block["segments"] and not any(_is_label_font(w) for w in line):
+                block["programme"].extend(
+                    w.text for w in line if _style(w.font) == "italic"
+                )
+                continue
+            block["segments"].setdefault(page, (width, []))[1].extend(line)
+    profiles = []
+    for block in blocks:
+        ordered: list[list[Word]] = []
+        for _page, (width, words) in sorted(block["segments"].items()):
+            split = _right_column_start(words, width)
+            ordered.extend(_lines(w for w in words if w.x0 < split))
+            ordered.extend(_lines(w for w in words if w.x0 >= split))
+        profiles.append(
+            ProfilePage(
+                page=block["page"],
+                heading=clean_text(block["heading"]),
+                programme=clean_text(" ".join(block["programme"])),
+                fields=tuple(column_fields(ordered, ("bold_italic", "bold"))),
+            )
+        )
+    return profiles
+
+
 def read_profile_page(path: Path, page: int) -> ProfilePage | None:
     """Read one profile page (1-based) from a directory PDF."""
     with pdfplumber.open(path) as pdf:
@@ -367,7 +492,8 @@ def area_code(heading: str) -> str:
     Control and Prevention (Metropolitan Atlanta Congenital Defects
     Program)", or a stray space inside a word. Unknown areas raise.
     """
-    text = clean_text(heading)
+    text = clean_text(heading).rstrip("*").strip()
+    text = re.sub(r"^(US|United States)\s+(?=Department of Defense)", "", text)
     # The Atlanta programme is printed as "Centers for Disease Control and
     # Prevention (...)" or "Georgia (Metropolitan Atlanta ...)"; it is not
     # the statewide Georgia registry.
@@ -437,7 +563,7 @@ _OUTCOME_MARKERS: tuple[tuple[str, str, re.Pattern[str]], ...] = (
         "fetal_deaths",
         "Fetal deaths",
         re.compile(
-            r"fetal\s+deaths?(?:\s*-\s*stillbirths,\s*spontaneous\s+abortions,"
+            r"fetal\s+deaths?(?:\s*-\s*\(?\s*stillbirths,\s*spontaneous\s+abortions,"
             r"\s*etc\.?)?",
             re.IGNORECASE,
         ),
@@ -448,13 +574,58 @@ _OUTCOME_MARKERS: tuple[tuple[str, str, re.Pattern[str]], ...] = (
         re.compile(r"elective\s+terminations?", re.IGNORECASE),
     ),
     # Some profiles list "Unspecified non-live births (elective terminations
-    # at any gestational age, ...)" as a separate outcome type.
+    # at any gestational age, ...)" as a separate outcome type. The 2014
+    # report prints Massachusetts' as "Other pregnancy losses (elective or
+    # spontaneous, ...)".
     (
         "unspecified_non_live_births",
         "Unspecified non-live births",
-        re.compile(r"unspecified\s+non\s*-?\s*live\s*-?\s*births?", re.IGNORECASE),
+        re.compile(
+            r"unspecified\s+non\s*-?\s*live\s*-?\s*births?"
+            r"|other\s+pregnancy\s+loss(?:es)?",
+            re.IGNORECASE,
+        ),
     ),
 )
+
+# Words in an unspecified non-live birth limit that show terminations count.
+_TERMINATION_WORDS = re.compile(r"termination|elective", re.IGNORECASE)
+
+# An outcome type named after a comma, which ends any limit left open before it.
+_NEXT_OUTCOME = re.compile(
+    r",+\s*(?=(?:fetal\s+deaths?|elective\s+terminations?|unspecified\s+non"
+    r"|other\s+pregnancy\s+loss)\b)",
+    re.IGNORECASE,
+)
+
+
+def _close_open_limits(text: str) -> str:
+    """Close a bracketed limit left open before the next outcome type.
+
+    Some profiles drop the ")" after a limit, as in "Live Births (All
+    gestational ages and birth weights, Fetal deaths ...". Then every later
+    outcome type would sit inside the bracket. When the text has more "("
+    than ")", a bracket still open where a comma introduces another outcome
+    type is closed there. Balanced text is returned unchanged.
+    """
+    missing = text.count("(") - text.count(")")
+    if missing <= 0:
+        return text
+    out: list[str] = []
+    depth = 0
+    for i, char in enumerate(text):
+        if depth > 0 and missing > 0 and _NEXT_OUTCOME.match(text, i):
+            if i == 0 or text[i - 1] != ",":
+                out.append(")")
+                depth -= 1
+                missing -= 1
+        out.append(char)
+        if char == "(":
+            depth += 1
+        elif char == ")":
+            depth = max(0, depth - 1)
+    return "".join(out)
+
 
 _ALL_LIVE_BIRTHS = re.compile(
     r"^all gestational ages and birth weights?$", re.IGNORECASE
@@ -502,6 +673,7 @@ def pregnancy_outcome_parts(text: str | None) -> dict[str, str | None]:
     """
     if not text:
         return {}
+    text = _close_open_limits(text)
     depths = _depths(text)
     parts: dict[str, str | None] = {}
     for key, _label, pattern in _OUTCOME_MARKERS:
@@ -513,44 +685,64 @@ def pregnancy_outcome_parts(text: str | None) -> dict[str, str | None]:
 
 
 def outcome_flags(text: str | None) -> tuple[bool | None, bool | None, list[str]]:
-    """Return fetal-death and termination flags and notes on their limits.
+    """Return fetal-death and termination flags and notes on the outcomes.
 
-    The flags are ``None`` when no pregnancy outcome is printed. Otherwise a
-    flag is true when the outcome type is listed for the current pregnancy.
-    Terminations also count when "Unspecified non-live births" names them.
-    The notes record each printed limit, and live-birth limits other than
-    "All gestational ages and birth weights".
+    The flags are ``None`` when no pregnancy outcome is printed, or when the
+    printed text names no outcome type. Otherwise a flag is true when the
+    outcome type is listed for the current pregnancy. Terminations also count
+    when "Unspecified non-live births" names them. The notes record an
+    outcome type listed without a limit and text that names no outcome type.
+    ``outcome_limits`` returns the printed limits.
     """
     if not text:
         return None, None, []
     parts = pregnancy_outcome_parts(text)
-    notes: list[str] = []
-    for key, label, _pattern in _OUTCOME_MARKERS:
-        if key not in parts:
-            continue
-        limit = parts[key]
-        if key == "live_births":
-            if limit and not _ALL_LIVE_BIRTHS.match(limit):
-                notes.append(f"{label}: {limit}")
-        elif limit:
-            notes.append(f"{label}: {limit}")
-        else:
-            notes.append(f"{label}: no gestational age printed")
-    fetal = "fetal_deaths" in parts
-    if not fetal:
-        outside = "".join(c for c, d in zip(text, _depths(text), strict=True) if d == 0)
-        fetal = bool(re.search(r"stillbirth", outside, re.IGNORECASE))
+    text = _close_open_limits(text)
+    outside = "".join(c for c, d in zip(text, _depths(text), strict=True) if d == 0)
+    if not parts and not re.search(r"stillbirth", outside, re.IGNORECASE):
+        return None, None, [f"Pregnancy outcome names no outcome type: {text}"]
+    notes = [
+        f"{label}: no gestational age printed"
+        for key, label, _pattern in _OUTCOME_MARKERS
+        if key in parts and key != "live_births" and not parts[key]
+    ]
+    fetal = "fetal_deaths" in parts or bool(
+        re.search(r"stillbirth", outside, re.IGNORECASE)
+    )
     # Indiana lists earlier pregnancy losses in the mother's history.
     if "not for the current child" in (parts.get("fetal_deaths") or "").lower():
         fetal = False
-    terminations = "terminations" in parts or bool(
-        re.search(
-            r"termination",
-            parts.get("unspecified_non_live_births") or "",
-            re.IGNORECASE,
+        notes.append(
+            "Fetal deaths are recorded for earlier pregnancies, not the current child"
         )
+    terminations = "terminations" in parts or bool(
+        _TERMINATION_WORDS.search(parts.get("unspecified_non_live_births") or "")
     )
     return fetal, terminations, notes
+
+
+# Programme columns that hold the printed limit for each outcome type.
+LIMIT_COLUMNS: Mapping[str, str] = {
+    "live_births": "live_birth_limits",
+    "fetal_deaths": "fetal_death_limits",
+    "terminations": "termination_limits",
+}
+
+
+def outcome_limits(text: str | None) -> dict[str, str | None]:
+    """Return the printed limit for each outcome type, keyed by column.
+
+    A limit is the bracketed text after an outcome type, such as "20 weeks
+    gestation and greater". When terminations are listed only inside
+    "Unspecified non-live births", that bracket is the termination limit.
+    Values are ``None`` when the type or its limit is not printed.
+    """
+    parts = pregnancy_outcome_parts(text)
+    limits = {column: parts.get(key) for key, column in LIMIT_COLUMNS.items()}
+    unspecified = parts.get("unspecified_non_live_births") or ""
+    if limits["termination_limits"] is None and _TERMINATION_WORDS.search(unspecified):
+        limits["termination_limits"] = f"Combined with other losses: {unspecified}"
+    return limits
 
 
 _DOWN_SYNDROME = re.compile(
@@ -633,9 +825,17 @@ def profile_row(
     if override is not None:
         heading, programme, note = override
         notes.insert(0, note)
+    starred = heading.rstrip().endswith("*") or programme.rstrip().endswith("*")
+    heading = heading.rstrip("* ")
+    programme = programme.rstrip("* ")
     if not programme:
         return None
     code = area_code(heading)
+    # The 2014 and 2015 reports head the Atlanta profile "Georgia".
+    if "metropolitan atlanta" in programme.lower():
+        code = geography_code("Metropolitan Atlanta")
+    if starred and source_id in STARRED_PROFILES:
+        notes.append(STARRED_PROFILES[source_id])
 
     status = profile.get(LABEL_STATUS)
     if status and status.lower() != ACTIVE_STATUS:
@@ -668,6 +868,7 @@ def profile_row(
         "pregnancy_outcomes": outcomes,
         "includes_fetal_deaths": fetal,
         "includes_terminations": terminations,
+        **outcome_limits(outcomes),
         "case_age_limit": profile.get(LABEL_AGE),
         "conditions_covered": conditions,
         "source_page": profile.page,
@@ -753,6 +954,35 @@ def rows_to_programmes(rows: Iterable[Mapping[str, Any]]) -> pd.DataFrame:
     return coerce_programmes(pd.DataFrame.from_records(records))
 
 
+def shared_page_rows(
+    source_id: str, profiles: Sequence[ProfilePage]
+) -> list[dict[str, Any]]:
+    """Build programme rows from shared-page profiles.
+
+    A profile listed in ``REPEATED_PROFILES`` gives no row. Its note goes on
+    the row kept for the same area instead.
+    """
+    rows: list[dict[str, Any]] = []
+    repeats = []
+    for profile in profiles:
+        repeat = REPEATED_PROFILES.get((source_id, profile.page))
+        if repeat is not None:
+            repeats.append((area_code(profile.heading), repeat))
+            continue
+        row = profile_row(source_id, profile)
+        if row is not None:
+            rows.append(row)
+    for code, note in repeats:
+        kept = [row for row in rows if row["geography_code"] == code]
+        if len(kept) != 1:
+            raise ValueError(
+                f"{source_id}: repeated {code} profile has no single row to keep"
+            )
+        notes = [kept[0]["notes"]] if kept[0]["notes"] else []
+        kept[0]["notes"] = NOTE_SEPARATOR.join([*notes, note])
+    return rows
+
+
 def parse_directory(path: Path, source_id: str) -> pd.DataFrame:
     """Parse the programme directory in one source file.
 
@@ -776,6 +1006,16 @@ def parse_directory(path: Path, source_id: str) -> pd.DataFrame:
         if source_id == STATE_DIRECTORY_SOURCE:
             texts = [(n, pdf.pages[n - 1].extract_text() or "") for n in pages]
             rows = parse_state_directory_text(texts, source_id)
+        elif source_id in SHARED_PAGE_SOURCES:
+            profiles = shared_page_profiles(
+                (n, page_words(pdf.pages[n - 1]), float(pdf.pages[n - 1].width))
+                for n in pages
+            )
+            if not profiles:
+                raise ValueError(
+                    f"{source_id} pages {first}-{last} have no area heading"
+                )
+            rows = shared_page_rows(source_id, profiles)
         else:
             for n in pages:
                 pdf_page = pdf.pages[n - 1]
@@ -800,6 +1040,10 @@ def parse_directory(path: Path, source_id: str) -> pd.DataFrame:
 __all__ = [
     "DIRECTORY_PAGES",
     "HEADING_OVERRIDES",
+    "LIMIT_COLUMNS",
+    "REPEATED_PROFILES",
+    "SHARED_PAGE_SOURCES",
+    "STARRED_PROFILES",
     "NOTE_SEPARATOR",
     "STATE_DIRECTORY_SOURCE",
     "UNLABELLED_VALUES",
@@ -812,6 +1056,7 @@ __all__ = [
     "conditions_notes",
     "label_key",
     "outcome_flags",
+    "outcome_limits",
     "page_words",
     "parse_directory",
     "parse_state_directory_text",
@@ -820,4 +1065,6 @@ __all__ = [
     "profile_row",
     "read_profile_page",
     "rows_to_programmes",
+    "shared_page_profiles",
+    "shared_page_rows",
 ]

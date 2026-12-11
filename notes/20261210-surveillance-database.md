@@ -4,6 +4,9 @@
 > [!NOTE]
 > AI-assisted draft by Claude Code (Opus 5.5).
 
+> [!NOTE]
+> AI-assisted revision by Claude Code (Opus 5.5).
+
 # Published surveillance counts of Down syndrome and birth certificates by state
 
 **First build:** 10 December 2026. **Revised:** 11 December 2026.
@@ -25,7 +28,7 @@ The build reads 64 files and writes 4,921 estimate rows. Of these, 4,872 cover 4
 | State programme files, including two companion files (Texas, Michigan, New York, Puerto Rico, Wisconsin) | 8 | 583 | 1992–2024 |
 | National estimates (two articles and the 2026 data brief) | 3 | 49 | 1999–2022 |
 
-The NBDPN tables now give pooled state counts for every five-year window from 2005–2009 to 2018–2022, except 2013–2017, 2015–2019 and 2017–2021. The archive inventory found no NBDPN state tables for those windows. The 2026 release is published as HTML pages and as a PDF. The two give the same values in all 369 rows. Programme methods come from five NBDPN directories (238 rows).
+The NBDPN tables now give pooled state counts for every five-year window from 2005–2009 to 2018–2022, except 2013–2017, 2015–2019 and 2017–2021. The archive inventory found no NBDPN state tables for those windows. The 2026 release is published as HTML pages and as a PDF. The two give the same values in all 369 rows. Programme methods come from the 11 NBDPN directories published with every report from 2012 to 2026 (537 rows).
 
 The 2012 and 2013 reports label the metropolitan Atlanta tables "Georgia". Their totals of 456 and 535 cases cover five counties. The programme's comments in the 2015 to 2017 reports say its catchment fell to three of those counties in 2012. The Department of Defense tables in the 2012 to 2022 releases take race and ethnicity from the military sponsor, who can be either parent. The workbook marks these rows. Maryland's 2012 table has a footnote saying Hispanic mothers are included in each race group. Its headings print non-Hispanic groups, and the group live births sum exactly to the total, so the rows keep the headings and a note records the conflict. The workbook also keeps California's two printed asterisks in the 2012 report because either count could have been hidden to protect another cell.
 
@@ -81,8 +84,25 @@ Each window counts once, including 2018–2022, which NBDPN published in two for
 The other three differ in ways that need care:
 
 - **Puerto Rico** agrees until 2010–2014. From 2011–2015 its own workbook has 18–26% more cases than NBDPN. The workbook dates from 2022, so later case additions or a changed case definition may explain it; the sources do not say.
-- **Michigan's** own counts are live births diagnosed within one year, which may explain why they are lower in every window. NBDPN's Michigan tables follow the programme's NBDPN submission, which the 2024 directory says includes fetal deaths.
+- **Michigan's** own counts are live births diagnosed within one year, which may explain why they are lower in every window. NBDPN's Michigan tables follow the programme's NBDPN submission, which the 2024 directory says includes fetal deaths. The comments printed with Michigan's tables in the 2016 report and 2017 supplement say live births only.
 - **Wisconsin's** tracking data draw on vital records and hospital records, while the NBDPN tables come from the registry. The two should not be treated as the same measure.
+
+## Pregnancy outcomes
+
+Birth certificates record live births only, so a surveillance count that includes stillbirths or terminations is not like for like. `programme-profiles.csv` gives an outcome definition for each of 491 source and area pairs. For 177, the source states the definition. These are the state series and 169 reviewed readings of the comments printed with NBDPN tables, kept in `config/surveillance/reported-outcomes.csv`. For the other 314, the build applies the programme's directory entry. That is an assumption.
+
+In the 2012 to 2022 releases, the table comments contradict the directory entry for 29 pairs in 11 programmes:
+
+- **Nevada** (2012 to 2018) says live births only. The directory lists fetal deaths and terminations.
+- **West Virginia** (2012 to 2014) says stillbirths and terminations are not collected. The directory lists both.
+- **Delaware** (2012 to 2017) reports terminations with stillbirths and miscarriages. The directory lists no terminations.
+- **Maine** (2014 to 2016) says termination data are not available. The directory lists terminations.
+- **Louisiana** (2018, 2019 and 2022 releases), **Michigan** (2016 and 2017), **Ohio** (2014) and **Vermont** (2015) say live births only. The directory lists fetal deaths.
+- **Maryland** (2013 and 2016) defines terminations, which the directory leaves out. **Arizona** (2018) excludes terminations, which the directory lists. **North Dakota** (2013) says defects are not recorded for terminations.
+
+The 2026 submissions from Arizona and Maine also narrow their directory entries: Arizona excludes terminations, and Maine counts live births only.
+
+Some qualifications are kept in `outcomes_note`, because the flags cannot carry them. Massachusetts reports terminations with early miscarriages as unspecified non-live births from 2011. Rhode Island's 2026 comment covers 2018 to 2021 only. Illinois counts miscarriages for which families held funerals as fetal deaths and follows live births to age 2. North Dakota's comments from 2015 to 2017 say fetal deaths and terminations are not told apart. The gestational and weight limits printed in each directory are in `live_birth_limits`, `fetal_death_limits` and `termination_limits`.
 
 ## Comparison with birth certificates
 
@@ -135,6 +155,8 @@ Of the 29 statewide programmes, Arizona, Florida, Illinois, Massachusetts and Te
 
 Kansas's trisomy 21 comment says "no other pregnancy outcomes or unknowns were available in birth defects systems". This may mean Kansas counts live births only. If so, the three groups hold 6, 15 and 8 programmes, with median ratios of 0.44, 0.44 and 0.42 and pooled ratios of 0.35, 0.43 and 0.33.
 
+Six programmes in the live births and fetal deaths group had earlier tables whose comments say live births only: Louisiana (every release from 2012 to 2022), Michigan (2016 and 2017), Minnesota (2012 and 2013), New Jersey (2012 to 2018), New York (2012) and Ohio (2014). If they still count live births only, the three groups hold 11, 10 and 8 programmes, with median ratios of 0.44, 0.44 and 0.42 and pooled ratios of 0.40, 0.42 and 0.33. The 2026 submissions say nothing either way for these six.
+
 Florida counts live births only and has a ratio of 0.18. It holds 42% of the expected cases among the five live-births-only programmes, so it pulls that group's pooled ratio down to 0.35. Without Florida the group pools at 0.48. Florida's 2026 submission says that fewer birth certificates could be matched to hospital records over 2018–2022, which could lower the surveillance rate. A lower surveillance rate would raise Florida's ratio, so this does not explain why the ratio is low. Massachusetts also has a ratio of 0.18. It reports 34.3 cases per 10,000 live births and includes stillbirths and terminations. These data cannot separate the effects of pregnancy outcomes, case finding and certificate recording on the ratios.
 
 Eight states have certificate counts suppressed in at least one year, so they get bounds rather than a ratio: Alaska 0.42–0.79, Arkansas 0.22–0.25, Delaware 0.24–0.64, Hawaii 0.03–0.27, Maine 0.09–0.80, Mississippi 0.04–0.14, Rhode Island 0.18–0.51 and Vermont 0.07–0.60. The Atlanta programme, Puerto Rico and the Department of Defense programme cannot be compared with WONDER.
@@ -166,7 +188,7 @@ Mai et al. and Stallings et al. pool programmes with active case finding. Their 
 
 ## Sources not yet extracted
 
-Earlier NBDPN reports are open through Internet Archive copies of nbdpn.org. A sub-agent inventory, kept outside the repository, found state tables for every report from 2000 to 2016 and a release for 2014–2018. Only the 1997 report has no open copy. The 2012–2016 reports and the 2022 release are now parsed; their programme directories are not. The rest remain:
+Earlier NBDPN reports are open through Internet Archive copies of nbdpn.org. A sub-agent inventory, kept outside the repository, found state tables for every report from 2000 to 2016 and a release for 2014–2018. Only the 1997 report has no open copy. The 2012–2016 reports and the 2022 release are now parsed, with their programme directories. The rest remain:
 
 | Reports | Delivery years | Text layer | Effort |
 | --- | --- | --- | --- |
@@ -189,5 +211,6 @@ No public Down syndrome counts were found for several programmes, including Alab
 
 - The certificate comparison covers only 2016–2024, because state-level certificate counts of Down syndrome are public only for those years.
 - A directory describes a programme at one time. A programme can change method within a pooled window or submit a narrower set of cases for a particular report.
+- The comments printed with a programme's tables can contradict its directory entry in the same report. See [Pregnancy outcomes](#pregnancy-outcomes).
 - The ratio of certificate to surveillance prevalence is not recording sensitivity. Programmes that count fetal deaths and terminations will show lower ratios for that reason alone.
 - Surveillance counts are not verified counts of missed certificate diagnoses.

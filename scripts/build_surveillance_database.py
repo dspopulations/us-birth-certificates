@@ -16,6 +16,11 @@ Checks are reported in ``validation-issues.csv``. Issues listed in
 an explanation. Any other issue is new; the build then exits with status 1
 unless ``--allow-new-issues`` is set. Review a new issue before adding it to
 the known list.
+
+``config/surveillance/reported-outcomes.csv`` holds reviewed readings of the
+pregnancy outcomes that NBDPN table comments state for their own counts.
+They take precedence over the programme directory in
+``programme-profiles.csv``.
 """
 
 from __future__ import annotations
@@ -40,6 +45,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--raw-root", type=Path, default=DEFAULT_RAW_ROOT)
     parser.add_argument("--output-dir", type=Path, default=build.DEFAULT_OUTPUT_DIR)
     parser.add_argument("--known-issues", type=Path, default=build.DEFAULT_KNOWN_ISSUES)
+    parser.add_argument(
+        "--reported-outcomes", type=Path, default=build.DEFAULT_REPORTED_OUTCOMES
+    )
     parser.add_argument(
         "--wonder-state-year", type=Path, default=compare.DEFAULT_WONDER_STATE_YEAR
     )
@@ -70,7 +78,8 @@ def main(argv: list[str] | None = None) -> int:
     estimates = build.parse_estimates(sources, args.raw_root, args.manifest_dir)
     programmes = build.parse_programmes(sources, args.raw_root)
     source_table = build.sources_table(sources)
-    profiles = build.programme_profiles(estimates, programmes, source_table)
+    reported = build.load_reported_outcomes(args.reported_outcomes)
+    profiles = build.programme_profiles(estimates, programmes, source_table, reported)
     releases = dict(
         zip(source_table["source_id"], source_table["release"], strict=True)
     )

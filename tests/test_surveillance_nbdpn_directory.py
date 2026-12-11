@@ -38,7 +38,8 @@ def _line(x0: float, top: float, *parts: tuple[str, str]) -> list[nd.Word]:
     x = x0
     for text, font in parts:
         for token in text.split():
-            words.append(nd.Word(text=token, x0=x, top=top, font=font))
+            width = 6.0 * len(token)
+            words.append(nd.Word(text=token, x0=x, top=top, font=font, x1=x + width))
             x += 6.0 * len(token) + 3.0
     return words
 
@@ -90,6 +91,18 @@ def test_column_fields_finds_labels_by_font_and_ends_at_headings():
         ("age", "Up to one year after delivery"),
         ("phone", "555-0100"),
         ("fax", ""),
+    ]
+
+
+def test_column_fields_reads_colon_set_in_value_font():
+    # The 2012 and 2013 reports set the colon after a label in the value font.
+    lines = [
+        _line(51, 90, ("Program status", LABEL), (": Currently collecting", REGULAR)),
+        _line(51, 99, ("Start year", LABEL), (":1985", REGULAR)),
+    ]
+    assert nd.column_fields(lines) == [
+        ("programstatus", "Currently collecting"),
+        ("startyear", "1985"),
     ]
 
 
@@ -172,20 +185,84 @@ def test_ascertainment_category(text, expected):
     assert nd.ascertainment_category(text) == expected
 
 
-def test_outcome_flags_records_limits():
+def test_outcome_flags_and_limits():
     text = (
         "Livebirths (>=20 weeks), Fetal deaths - stillbirths, spontaneous "
         "abortions, etc. (20 weeks gestation and greater), Elective "
         "terminations (All gestational ages)"
     )
     fetal, terminations, notes = nd.outcome_flags(text)
-    assert fetal is True
-    assert terminations is True
-    assert notes == [
-        "Live births: >=20 weeks",
-        "Fetal deaths: 20 weeks gestation and greater",
-        "Elective terminations: All gestational ages",
-    ]
+    assert (fetal, terminations, notes) == (True, True, [])
+    assert nd.outcome_limits(text) == {
+        "live_birth_limits": ">=20 weeks",
+        "fetal_death_limits": "20 weeks gestation and greater",
+        "termination_limits": "All gestational ages",
+    }
+
+
+def test_outcome_limits_are_missing_without_text():
+    assert nd.outcome_limits(None) == dict.fromkeys(nd.LIMIT_COLUMNS.values())
+
+
+def test_outcome_flags_text_without_outcome_type_is_unknown():
+    # Montana's 2014 and 2015 profiles print only a limit.
+    fetal, terminations, notes = nd.outcome_flags("All gestational ages")
+    assert (fetal, terminations) == (None, None)
+    assert notes == ["Pregnancy outcome names no outcome type: All gestational ages"]
+
+
+def test_open_limit_is_closed_before_the_next_outcome_type():
+    # Rhode Island in the 2013 report: the live-birth limit has no ")".
+    text = (
+        "Live Births (All gestational ages and birth weights, Fetal deaths - "
+        "stillbirths, spontaneous abortions, etc. (20 weeks gestation and "
+        "greater), Elective Terminations (20 weeks gestation and greater)"
+    )
+    assert nd.outcome_flags(text)[:2] == (True, True)
+    assert nd.outcome_limits(text) == {
+        "live_birth_limits": "All gestational ages and birth weights",
+        "fetal_death_limits": "20 weeks gestation and greater",
+        "termination_limits": "20 weeks gestation and greater",
+    }
+
+
+def test_open_limit_repair_leaves_balanced_and_trailing_text_alone():
+    balanced = "Livebirths (All gestational ages, Fetal deaths excluded)"
+    assert nd.pregnancy_outcome_parts(balanced) == {
+        "live_births": "All gestational ages, Fetal deaths excluded"
+    }
+    # A limit cut off at the end has no later outcome type to close it.
+    trailing = "Livebirths (All gestational ages), Elective terminations (Prenatally"
+    assert nd.pregnancy_outcome_parts(trailing) == {
+        "live_births": "All gestational ages",
+        "terminations": "Prenatally",
+    }
+
+
+def test_fetal_death_marker_accepts_bracketed_subtypes():
+    # Delaware in the 2013 report.
+    text = (
+        "Live Births (any gestation), Fetal deaths - (stillbirths, spontaneous "
+        "abortions, etc. (20 weeks gestation and greater)"
+    )
+    assert nd.outcome_limits(text)["fetal_death_limits"] == (
+        "20 weeks gestation and greater"
+    )
+
+
+def test_other_pregnancy_losses_with_elective_losses_count_as_terminations():
+    # Massachusetts in the 2014 report.
+    text = (
+        "Livebirths (All gestational ages and birth weights), Fetal deaths - "
+        "stillbirths, spontaneous abortions, etc. (>=20 wks gestation or >=350 "
+        "grams), Other pregnancy losses (elective or spontaneous, all gestational "
+        "ages and weights)"
+    )
+    assert nd.outcome_flags(text)[:2] == (True, True)
+    assert nd.outcome_limits(text)["termination_limits"] == (
+        "Combined with other losses: elective or spontaneous, all gestational "
+        "ages and weights"
+    )
 
 
 def test_outcome_flags_live_births_only():
@@ -202,7 +279,9 @@ def test_previous_pregnancy_losses_do_not_count_for_current_delivery():
         "abortion, not for the current child.)"
     )
     assert (fetal, terminations) == (False, False)
-    assert any("not for the current child" in note for note in notes)
+    assert notes == [
+        "Fetal deaths are recorded for earlier pregnancies, not the current child"
+    ]
 
 
 def test_outcome_flags_missing_text_is_unknown():
@@ -228,6 +307,10 @@ def test_outcome_flags_unspecified_non_live_births_count_as_terminations():
     assert set(parts) == {"live_births", "fetal_deaths", "unspecified_non_live_births"}
     fetal, terminations, _ = nd.outcome_flags(text)
     assert (fetal, terminations) == (True, True)
+    assert nd.outcome_limits(text)["termination_limits"] == (
+        "Combined with other losses: elective terminations at any gestational "
+        "age, spontaneous losses < 20 weeks and < 350 grams"
+    )
 
 
 def test_outcome_flags_notes_missing_limit():
@@ -339,8 +422,10 @@ def test_profile_row_has_programme_columns_and_notes():
     assert row["includes_terminations"] is False
     assert row["case_age_limit"] == "Newborn"
     assert row["source_page"] == 150
+    assert row["live_birth_limits"] == "All gestational ages and birth weights"
+    assert row["fetal_death_limits"] == "20 weeks gestation and greater"
+    assert row["termination_limits"] is None
     notes = row["notes"].split(nd.NOTE_SEPARATOR)
-    assert "Fetal deaths: 20 weeks gestation and greater" in notes
     assert any("until 2009" in note for note in notes)
 
 
@@ -364,6 +449,72 @@ def test_profile_row_notes_status_scope_and_start_year_text():
     ]
 
 
+def test_profile_row_marks_starred_profiles():
+    profile = nd.ProfilePage(
+        page=120,
+        heading="California*",
+        programme="California Birth Defects Monitoring Program*",
+        fields=(("programstatus", "Currently collecting data"),),
+    )
+    row = nd.profile_row("nbdpn_2022_state_data_pdf", profile)
+    assert row is not None
+    assert row["geography_code"] == "CA"
+    assert row["programme"] == "California Birth Defects Monitoring Program"
+    assert row["notes"] == "Profile marked * (last updated 2019)"
+
+
+def test_profile_row_star_alone_is_no_programme():
+    profile = nd.ProfilePage(
+        page=125,
+        heading="District of Columbia*",
+        programme="*",
+        fields=(("programstatus", "No surveillance program"),),
+    )
+    assert nd.profile_row("nbdpn_2022_state_data_pdf", profile) is None
+
+
+def test_profile_row_maps_atlanta_programme_under_georgia_heading():
+    # The 2014 and 2015 reports head the Atlanta profile "Georgia".
+    profile = nd.ProfilePage(
+        page=128,
+        heading="Georgia",
+        programme="Metropolitan Atlanta Congenital Defects Program (MACDP)",
+        fields=(("programstatus", "Currently collecting data"),),
+    )
+    row = nd.profile_row("nbdpn_2014_state_data_pdf", profile)
+    assert row is not None
+    assert row["geography_code"] == "GA-MACDP"
+
+
+def test_area_code_reads_older_heading_forms():
+    assert nd.area_code("US Department of Defense") == "DOD"
+    assert nd.area_code("Texas*") == "TX"
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "STATE BIRTH DEFECTS SURVEILLANCE PROGRAM DIRECTORY S123",
+        "S124 STATE BIRTH DEFECTS SURVEILLANCE PROGRAM DATA",
+        "STATE BIRTH DEFECTS SURVEILLANCE PROGRAM DATA S120",
+    ],
+)
+def test_running_headers_of_each_report(line):
+    assert nd._RUNNING_HEADER.match(line)
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "Birth Defects Research 111: S1-S180 (2019)",
+        "Birth Defects Research (Part A) 94:S1-S169 (2012)",
+        "Birth Defects Research (Part A) 97: S1-S172 (2013)",
+    ],
+)
+def test_running_footers_of_each_report(line):
+    assert nd._RUNNING_FOOTER.match(line)
+
+
 def test_profile_row_skips_area_without_programme():
     profile = nd.ProfilePage(
         page=140,
@@ -385,6 +536,65 @@ def test_profile_row_uses_heading_override():
     assert row is not None
     assert row["geography_code"] == "IA"
     assert row["notes"].startswith("Page has no heading")
+
+
+def _shared_pages() -> list[tuple[int, list[nd.Word], float]]:
+    """Two pages in the 2012-2013 layout: Arizona, then Arkansas across both."""
+    first: list[nd.Word] = []
+    first += _line(
+        168, 27, ("STATE BIRTH DEFECTS SURVEILLANCE PROGRAM DIRECTORY", REGULAR)
+    )
+    first += _line(285, 52, ("Arizona", BOLD))
+    first += _line(200, 62, ("Arizona Birth Defects Monitoring Program", ITALIC))
+    first += _line(51, 90, ("Program status", LABEL), (": Active", REGULAR))
+    first += _line(51, 99, ("Pregnancy outcome", LABEL), (": Live Births", REGULAR))
+    first += _line(324, 90, ("Contacts", BOLD))
+    first += _line(324, 99, ("Coding", LABEL), (": BPA", REGULAR))
+    first += _line(282, 400, ("Arkansas", BOLD))
+    first += _line(200, 410, ("Arkansas Reproductive Health Monitoring System", ITALIC))
+    first += _line(51, 440, ("Program status", LABEL), (": Active", REGULAR))
+    first += _line(51, 449, ("Pregnancy outcome", LABEL), (": Live Births,", REGULAR))
+    first += _line(
+        354, 758, ("Birth Defects Research (Part A) 94:S1-S169 (2012)", REGULAR)
+    )
+    second: list[nd.Word] = []
+    second += _line(51, 60, ("Fetal deaths (20 weeks)", REGULAR))
+    second += _line(324, 60, ("Coding", LABEL), (": ICD-9", REGULAR))
+    return [(123, first, 612.0), (124, second, 612.0)]
+
+
+def test_shared_page_profiles_split_at_centred_headings():
+    profiles = nd.shared_page_profiles(_shared_pages())
+    assert [(p.page, p.heading) for p in profiles] == [
+        (123, "Arizona"),
+        (123, "Arkansas"),
+    ]
+    arizona, arkansas = profiles
+    assert arizona.programme == "Arizona Birth Defects Monitoring Program"
+    assert arizona.get("Pregnancy outcome:") == "Live Births"
+    assert arizona.get("Coding:") == "BPA"
+    # A bold line in the right column is not an area heading.
+    assert arkansas.programme == "Arkansas Reproductive Health Monitoring System"
+    # The profile continues on the next page, left column first.
+    assert arkansas.get("Pregnancy outcome:") == "Live Births, Fetal deaths (20 weeks)"
+    assert arkansas.get("Coding:") == "ICD-9"
+
+
+def test_shared_page_rows_keeps_one_row_for_a_repeated_profile():
+    def virginia(page: int) -> nd.ProfilePage:
+        return nd.ProfilePage(
+            page=page,
+            heading="Virginia",
+            programme="Virginia Congenital Anomalies Reporting And Education System",
+            fields=(("startyear", "1985"),),
+        )
+
+    rows = nd.shared_page_rows(
+        "nbdpn_2013_state_data_pdf", [virginia(167), virginia(168)]
+    )
+    assert len(rows) == 1
+    assert rows[0]["source_page"] == 167
+    assert rows[0]["notes"] == nd.REPEATED_PROFILES[("nbdpn_2013_state_data_pdf", 168)]
 
 
 STATE_DIRECTORY_TEXT = """2026 NBDPN Program Directory
@@ -504,6 +714,40 @@ def test_cached_2024_directory_covers_table_areas():
     assert pd.isna(illinois["conditions_covered"])
 
     assert "Down syndrome until 2009" in rows.loc["MD", "notes"]
+
+
+# Programme rows, then expected flags for areas whose printed text needed care.
+ARCHIVE_DIRECTORIES = {
+    "nbdpn_2012_state_data_pdf": (50, {}),
+    "nbdpn_2013_state_data_pdf": (50, {"RI": (True, True), "DE": (True, False)}),
+    "nbdpn_2014_state_data_pdf": (50, {"MD": (True, True), "MA": (True, True)}),
+    "nbdpn_2015_state_data_pdf": (50, {}),
+    "nbdpn_2016_state_data_pdf": (49, {}),
+    "nbdpn_2022_state_data_pdf": (50, {"WV": (True, False)}),
+}
+
+
+@pytest.mark.parametrize("source_id", sorted(ARCHIVE_DIRECTORIES))
+def test_cached_archive_directories(source_id):
+    path = _cached("nbdpn_archive_pdf", source_id)
+    frame = nd.parse_directory(path, source_id)
+    count, flags = ARCHIVE_DIRECTORIES[source_id]
+    assert len(frame) == count
+    assert frame["geography_code"].is_unique
+    assert {"GA", "GA-MACDP", "DOD", "PR"} <= set(frame["geography_code"])
+    assert not frame["programme"].str.contains("*", regex=False).any()
+    rows = frame.set_index("geography_code")
+    for code, expected in flags.items():
+        row = rows.loc[code]
+        assert (
+            bool(row["includes_fetal_deaths"]),
+            bool(row["includes_terminations"]),
+        ) == expected
+    if source_id == "nbdpn_2013_state_data_pdf":
+        assert rows.loc["VA", "source_page"] == 167
+        assert "printed again on page 168" in rows.loc["VA", "notes"]
+    if source_id == "nbdpn_2022_state_data_pdf":
+        assert frame["notes"].str.contains("last updated 2019", na=False).any()
 
 
 def test_cached_2017_page_without_heading():

@@ -522,12 +522,28 @@ def test_source_outcomes_override_directory_even_when_unknown():
             "source_id": sources,
             "geography_code": ["MI", "PR", "AZ", "NY-NYC"],
             "pregnancy_outcomes": ["live births", "not stated", None, "live births"],
+            "notes": [
+                None,
+                None,
+                "Programme comment: Terminations are excluded.",
+                None,
+            ],
         }
     )
-    profiles = build.programme_profiles(estimates, programmes, metadata).set_index(
-        "geography_code"
-    )
+    reported = {
+        ("nbdpn_2026_state_html_az", "AZ"): (
+            "live births, stillbirths",
+            "Excludes terminations.",
+        )
+    }
+    profiles = build.programme_profiles(
+        estimates, programmes, metadata, reported
+    ).set_index("geography_code")
     assert profiles["outcomes_basis"].eq("report").all()
+    assert profiles.loc["AZ", "outcomes_note"] == "Excludes terminations."
+    assert profiles.loc["AZ", "outcomes_comments"] == (
+        "Programme comment: Terminations are excluded."
+    )
     assert bool(profiles.loc["MI", "directory_includes_fetal_deaths"])
     assert not bool(profiles.loc["MI", "includes_fetal_deaths"])
     assert pd.isna(profiles.loc["PR", "includes_terminations"])
@@ -535,6 +551,112 @@ def test_source_outcomes_override_directory_even_when_unknown():
     assert not bool(profiles.loc["AZ", "includes_terminations"])
     assert pd.isna(profiles.loc["NY-NYC", "profile_source_id"])
     assert not bool(profiles.loc["NY-NYC", "includes_fetal_deaths"])
+
+
+def _profile_inputs():
+    """One directory profile for TX and one table source that uses it."""
+    programmes = schema.coerce_programmes(
+        pd.DataFrame(
+            [
+                dict(
+                    source_id="dir",
+                    geography_code="TX",
+                    pregnancy_outcomes="Livebirths, Fetal deaths",
+                    includes_fetal_deaths=True,
+                    includes_terminations=False,
+                    fetal_death_limits="20 weeks gestation and greater",
+                )
+            ]
+        )
+    )
+    sources = pd.DataFrame(
+        {
+            "source_id": ["dir", "tables"],
+            "release": ["r", "r"],
+            "published": ["2015", "2015"],
+        }
+    )
+    estimates = pd.DataFrame(
+        {
+            "source_id": ["tables", "tables"],
+            "geography_code": ["TX", "TX"],
+            "notes": [
+                "Data for conditions include live births only. | Coding is BPA.",
+                "Data for conditions include live births only.",
+            ],
+        }
+    )
+    return estimates, programmes, sources
+
+
+def test_reported_outcomes_override_directory_and_keep_its_text():
+    from dspopulations_us_birth_certificates.surveillance import build
+
+    estimates, programmes, sources = _profile_inputs()
+    reported = {("tables", "TX"): ("live births", "The table says live births only.")}
+    row = build.programme_profiles(estimates, programmes, sources, reported).iloc[0]
+    assert row["outcomes_basis"] == "report"
+    assert row["pregnancy_outcomes"] == "live births"
+    assert not bool(row["includes_fetal_deaths"])
+    assert bool(row["directory_includes_fetal_deaths"])
+    assert row["directory_pregnancy_outcomes"] == "Livebirths, Fetal deaths"
+    assert row["fetal_death_limits"] == "20 weeks gestation and greater"
+    assert row["outcomes_note"] == "The table says live births only."
+    # Each distinct outcome comment is kept once; other comments are dropped.
+    assert row["outcomes_comments"] == "Data for conditions include live births only."
+
+
+def test_reported_note_without_definition_keeps_directory_outcomes():
+    from dspopulations_us_birth_certificates.surveillance import build
+
+    estimates, programmes, sources = _profile_inputs()
+    reported = {("tables", "TX"): (None, "The comment leaves terminations open.")}
+    row = build.programme_profiles(estimates, programmes, sources, reported).iloc[0]
+    assert row["outcomes_basis"] == "directory"
+    assert bool(row["includes_fetal_deaths"])
+    assert row["outcomes_note"] == "The comment leaves terminations open."
+
+
+def test_reported_outcomes_must_name_rows_in_the_estimates():
+    from dspopulations_us_birth_certificates.surveillance import build
+
+    estimates, programmes, sources = _profile_inputs()
+    reported = {("tables", "OK"): ("live births", None)}
+    with pytest.raises(ValueError, match="no rows"):
+        build.programme_profiles(estimates, programmes, sources, reported)
+
+
+@pytest.mark.parametrize(
+    ("rows", "message"),
+    [
+        (["s,TX,live births,", "s,TX,live births,"], "repeated"),
+        (["s,TX,all outcomes,"], "unknown definition"),
+        (["s,TX,,"], "neither"),
+    ],
+)
+def test_load_reported_outcomes_rejects_bad_rows(tmp_path, rows, message):
+    from dspopulations_us_birth_certificates.surveillance import build
+
+    path = tmp_path / "reported.csv"
+    path.write_text("\n".join([",".join(build.REPORTED_OUTCOME_COLUMNS), *rows]) + "\n")
+    with pytest.raises(ValueError, match=message):
+        build.load_reported_outcomes(path)
+
+
+def test_repository_reported_outcomes_are_valid():
+    from dspopulations_us_birth_certificates.surveillance import build
+
+    path = Path(__file__).resolve().parents[1] / build.DEFAULT_REPORTED_OUTCOMES
+    reported = build.load_reported_outcomes(path)
+    assert reported[("nbdpn_2026_all_states_pdf", "MA")][0] == (
+        "live births, stillbirths, terminations"
+    )
+    assert reported[("nbdpn_2026_state_html_ks", "KS")][0] is None
+    # Both 2026 formats carry the same reading.
+    for (source_id, code), value in reported.items():
+        if source_id == "nbdpn_2026_all_states_pdf":
+            html = [v for (s, c), v in reported.items() if c == code and "_html_" in s]
+            assert html == [value]
 
 
 def test_overlapping_database_writes_publish_complete_files(tmp_path, monkeypatch):
