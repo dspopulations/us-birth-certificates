@@ -1,4 +1,7 @@
 > [!NOTE]
+> AI-assisted revision by Claude Code (Opus 5.5).
+
+> [!NOTE]
 > AI-assisted revision by Codex (GPT-6).
 
 > [!NOTE]
@@ -89,6 +92,8 @@ The probability and weight columns are statistical inputs, not NCHS diagnostic l
 The reduction series appears numerically consistent with `1 - surveillance_prevalence / age_expected_prevalence` in the grounded years. This is a reconstruction, not a documented original derivation. Changing the age-risk curve without revisiting that denominator can make the inputs inconsistent. The [source workbook note](../notes/20260803-degraaf-surveillance-workbook-extraction.md) explains the separate surveillance anchor used by DSP007–DSP010.
 
 The tracked `us-births-degraaf-prevalence-recording-2000-2024.csv` is a reference extraction, not an import reference table. It distinguishes raw surveillance prevalence from regression-filled estimates that reuse certificate counts. See the [corrected extraction note](../notes/20260628-degraaf-corrected-prevalence-extraction.md).
+
+Published state and national surveillance tables are built separately into `data/surveillance/` by `scripts/build_surveillance_database.py`. They are not import inputs. See the [surveillance data guide](surveillance-data.md).
 
 ## Cross-year coding and missing values
 

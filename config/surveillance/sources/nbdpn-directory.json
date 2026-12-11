@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "family": "nbdpn_directory",
+  "publisher": "National Birth Defects Prevention Network",
+  "checked_on": "2026-12-10",
+  "sources": [
+    {
+      "source_id": "nbdpn_2026_state_directory_pdf",
+      "title": "2026 NBDPN Program Directory",
+      "published": "2026-05",
+      "url": "https://nbdpn.org/wp-content/uploads/2026/05/2026-State-Directory.pdf",
+      "filename": "2026-State-Directory.pdf",
+      "sha256": "6b0992a1f5b9eae423a03b7b9e8f3f8c501045223436a66d8dfbb00ee722410d",
+      "bytes": 346284,
+      "release": "nbdpn_2026",
+      "description": "Eight-page list of member programmes with programme name, start year and a contact. It gives no case-finding method, pregnancy outcomes or conditions covered."
+    }
+  ]
+}

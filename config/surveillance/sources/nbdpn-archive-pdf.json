@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "family": "nbdpn_archive_pdf",
+  "publisher": "National Birth Defects Prevention Network",
+  "checked_on": "2026-12-10",
+  "sources": [
+    {
+      "source_id": "nbdpn_2012_state_data_pdf",
+      "release": "nbdpn_2012",
+      "title": "Major Birth Defects Data from Population-based Birth Defects Surveillance Programs in the United States, 2005-2009 (updated September 2012)",
+      "published": "2012-09",
+      "url": "https://web.archive.org/web/20151029101542id_/https://nbdpn.org/docs/BDRA_Dec2012_SuppInfo_DataDirectory.pdf",
+      "filename": "BDRA_Dec2012_SuppInfo_DataDirectory.pdf",
+      "sha256": "817151d833613e59450ccb22656aa7743acffdbdd4142e9d277f2bedaf53a1df",
+      "bytes": 4222246,
+      "description": "State counts and prevalence for deliveries in 2005-2009, by maternal race and ethnicity and by maternal age, with the programme directory. Supplement to Birth Defects Research (Part A) 94, pages S1-S169 (2012). Internet Archive copy of the nbdpn.org file. Some programmes report fewer years than the title period."
+    },
+    {
+      "source_id": "nbdpn_2013_state_data_pdf",
+      "release": "nbdpn_2013",
+      "title": "Major Birth Defects Data from Population-based Birth Defects Surveillance Programs in the United States, 2006-2010 (updated August 2013)",
+      "published": "2013-08",
+      "url": "https://web.archive.org/web/20150602055008id_/https://nbdpn.org/docs/DataDirectory2013_NBDPN_AR.pdf",
+      "filename": "DataDirectory2013_NBDPN_AR.pdf",
+      "sha256": "46737f94439b3d0b20fff28e51600755856f4bd1cf6945665623370a8601d098",
+      "bytes": 3936743,
+      "description": "State counts and prevalence for deliveries in 2006-2010, by maternal race and ethnicity and by maternal age, with the programme directory. Supplement to Birth Defects Research (Part A) 97, pages S1-S172 (2013). Internet Archive copy of the nbdpn.org file. Some programmes report fewer years than the title period."
+    },
+    {
+      "source_id": "nbdpn_2014_state_data_pdf",
+      "release": "nbdpn_2014",
+      "title": "Major Birth Defects Data from Population-based Birth Defects Surveillance Programs in the United States, 2007-2011",
+      "published": "2014",
+      "url": "https://web.archive.org/web/20150602054233id_/https://nbdpn.org/docs/NBDPN_2014AR_statedata_directory.pdf",
+      "filename": "NBDPN_2014AR_statedata_directory.pdf",
+      "sha256": "e63fbbc2bb875d4938dd3752cfc329b647d06b48dfcd67e3b7b35dcab21db501",
+      "bytes": 2682000,
+      "description": "State counts and prevalence for deliveries in 2007-2011, by maternal race and ethnicity and by maternal age, with the programme directory. Supplement to Birth Defects Research (Part A) 100, pages S1-S170 (2014), which accompanies the article \"Birth Defects Data from Population-based Birth Defects Surveillance Programs in the United States, 2007-2011: Highlighting Orofacial Clefts\". Internet Archive copy of the nbdpn.org file. Some programmes report fewer years than the title period."
+    },
+    {
+      "source_id": "nbdpn_2015_state_data_pdf",
+      "release": "nbdpn_2015",
+      "title": "Major Birth Defects Data from Population-based Birth Defects Surveillance Programs in the United States, 2008-2012",
+      "published": "2015",
+      "url": "https://web.archive.org/web/20160811092626id_/https://nbdpn.org/docs/2015_Annual_Report_data_and_directory.pdf",
+      "filename": "2015_Annual_Report_data_and_directory.pdf",
+      "sha256": "aaefce24593bd4bf3f8baadde0b07335f545481608938d91e16fa5e1be3b7d0f",
+      "bytes": 3416303,
+      "description": "State counts and prevalence for deliveries in 2008-2012, by maternal race and ethnicity and by maternal age, with the programme directory. Supplement to Birth Defects Research (Part A) 103, pages S1-S176 (2015), which accompanies the article \"Population-based Birth Defects Data in the United States, 2008-2012: Presentation of State-Specific Data and Descriptive Brief on Variability of Prevalence\". Internet Archive copy of the nbdpn.org file. Some programmes report fewer years than the title period."
+    },
+    {
+      "source_id": "nbdpn_2016_state_data_pdf",
+      "release": "nbdpn_2016",
+      "title": "Major Birth Defects from Population-based Birth Defects Surveillance Programs in the United States, 2009-2013",
+      "published": "2016",
+      "url": "https://web.archive.org/web/20220320020850id_/https://nbdpn.org/docs/bdra23587-sup-0001-suppinfo01_2016DEC16.pdf",
+      "filename": "bdra23587-sup-0001-suppinfo01_2016DEC16.pdf",
+      "sha256": "af01fe697a961d4496671096625ba7f89ca3fe423354f2769261612223d3899c",
+      "bytes": 2099272,
+      "description": "State counts and prevalence for deliveries in 2009-2013 from 40 programmes, by maternal race and ethnicity and by maternal age, with the programme directory. Supplement to Birth Defects Research (Part A) 106, pages S1-S177 (2016). Internet Archive copy of the nbdpn.org file; only the 2022-03-20 snapshot is complete. Some programmes report fewer years than the title period."
+    },
+    {
+      "source_id": "nbdpn_2022_state_data_pdf",
+      "release": "nbdpn_2022",
+      "title": "Major Birth Defects Data from Population-based Birth Defects Surveillance Programs in the United States, 2014-2018",
+      "published": "2022",
+      "url": "https://web.archive.org/web/20220325075243id_/https://nbdpn.org/docs/Birth_Defects_Data_and_Directory_2022.pdf",
+      "filename": "Birth_Defects_Data_and_Directory_2022.pdf",
+      "sha256": "5ed916d3c4bfed250b18117f83deb54fb4b421245afbdabd49d0fb149a4794c8",
+      "bytes": 2193963,
+      "description": "State counts and prevalence for deliveries in 2014-2018, by maternal race and ethnicity and by maternal age, with the programme directory. Released on nbdpn.org in 2022 without a journal supplement. Internet Archive copy of the nbdpn.org file. Its fonts have no character map, so text tools return font codes; the parser decodes them. Some programmes report fewer years than the title period."
+    }
+  ]
+}

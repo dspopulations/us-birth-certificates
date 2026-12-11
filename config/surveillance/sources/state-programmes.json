@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "family": "state_programmes",
+  "checked_on": "2026-12-10",
+  "sources": [
+    {
+      "source_id": "tx_tbdr_table_2a_1999_2022",
+      "release": "tx_tbdr_2025",
+      "title": "Texas Birth Defects Registry annual report, Table 2A: birth defects by year of delivery, 1999-2022",
+      "publisher": "Texas Department of State Health Services",
+      "published": "2025-09",
+      "url": "https://www.dshs.texas.gov/sites/default/files/birthdefects/annualreport/1999-2022-tbdr-2-prevbyyear.xlsx",
+      "filename": "1999-2022-tbdr-2-prevbyyear.xlsx",
+      "sha256": "000fb0d0b2fb00aaca9d6c3c0ced5bd03d05d32b8038fe399ee5be50a888b09a",
+      "bytes": 82169,
+      "description": "Cases and prevalence per 10,000 live births by single delivery year. Active surveillance; all pregnancy outcomes."
+    },
+    {
+      "source_id": "mi_mbdr_counts_by_year",
+      "release": "mi_mbdr_2025_11",
+      "title": "Michigan Birth Defects Registry: Birth defects by diagnostic code group and birth year: cases diagnosed within one year (Table 14)",
+      "publisher": "Michigan Department of Health and Human Services",
+      "published": "2025-11-10",
+      "url": "https://vitalstats.michigan.gov/OSR/BirthDefects/bdeftcausebrk.asp",
+      "filename": "bdeftcausebrk.asp.html",
+      "sha256": "1fe8f95cc9ba86d20c27bfe0d0b520ef206fd17e6bdff3e7f7cf1bf59251f5c8",
+      "bytes": 73901,
+      "description": "Cases by diagnostic group and single birth year, 2008-2022."
+    },
+    {
+      "source_id": "mi_mbdr_rates_by_year",
+      "release": "mi_mbdr_2025_11",
+      "title": "Michigan Birth Defects Registry: Birth defects by diagnostic code group and birth year: prevalence per 10,000 resident live births (Table 16)",
+      "publisher": "Michigan Department of Health and Human Services",
+      "published": "2025-11-10",
+      "url": "https://vitalstats.michigan.gov/OSR/BirthDefects/incidencebrk.asp",
+      "filename": "incidencebrk.asp.html",
+      "sha256": "878430dabd317ef5271ba234fced8a9771bd1f986eef149813572d77eb03f123",
+      "bytes": 73494,
+      "description": "Prevalence by diagnostic group and single birth year, 2008-2022. Read with the counts page."
+    },
+    {
+      "source_id": "mi_mbdr_live_births_by_year",
+      "release": "mi_mbdr_2025_11",
+      "title": "Michigan Birth Defects Registry: Birth defects cases and case rates by birth year, with resident live births",
+      "publisher": "Michigan Department of Health and Human Services",
+      "published": "2025-11-10",
+      "url": "https://vitalstats.michigan.gov/OSR/BirthDefects/StateIncidence.asp",
+      "filename": "StateIncidence.asp.html",
+      "sha256": "cb9b6c95a68e65d2c07beb44671e7a6509eae26cf32eb9bf25fa43f06ccf758d",
+      "bytes": 17857,
+      "description": "Resident live births born in Michigan by birth year. Read with the counts page."
+    },
+    {
+      "source_id": "tx_tbdr_table_2a_1999_2023",
+      "release": "tx_tbdr_1999_2023",
+      "title": "Texas Birth Defects Registry annual report, Table 2A: birth defects by year of delivery, 1999-2023",
+      "publisher": "Texas Department of State Health Services",
+      "published": "",
+      "url": "https://www.dshs.texas.gov/sites/default/files/birthdefects/annualreport/1999-2023-tbdr-2-prevbyyear.xlsx",
+      "filename": "1999-2023-tbdr-2-prevbyyear.xlsx",
+      "sha256": "bde7044ca8c1246085a5063ceb4ad572c0490d64b90f2c7132d02f3c510452cb",
+      "bytes": 87945,
+      "description": "Cases, prevalence per 10,000 live births and 95% intervals by single delivery year. Revises earlier years of the 1999-2022 edition."
+    },
+    {
+      "source_id": "ny_bdr_prevalence_trisomy21",
+      "release": "ny_bdr_1992_2022",
+      "title": "New York State Birth Defects Registry: Birth Defect Prevalence 1992-2022 (open data dataset mz8x-255x), trisomy 21 rows",
+      "publisher": "New York State Department of Health",
+      "published": "2026-05",
+      "url": "https://health.data.ny.gov/resource/mz8x-255x.csv?$limit=50000&$where=upper(birth_defect_name)%20like%20%27%25DOWN%25%27",
+      "filename": "ny-bdr-mz8x-255x-trisomy21.csv",
+      "sha256": "d402fab3310203072ac5a7d52a400883b70749f0404121437749e7af78af74aa",
+      "bytes": 11615,
+      "description": "Cases, live births and prevalence by single birth year, 1992-2022, for the state, New York City, the rest of the state and by infant sex. Terms: see health.data.ny.gov terms of use."
+    },
+    {
+      "source_id": "pr_svpdc_down_syndrome_2001_2021",
+      "release": "pr_svpdc_2022_02",
+      "title": "Prevalencia de Síndrome de Down en Puerto Rico 2001-2021",
+      "publisher": "Puerto Rico Institute of Statistics, with data from the Puerto Rico Department of Health (SVPDC)",
+      "published": "2022-02-17",
+      "url": "https://cdn.prod.website-files.com/68f911f0119e84487100c03a/693b25581ba73d322dc4dd32_Prevalencia%20de%20S%C3%ADndrome%20de%20Down%20en%20Puerto%20Rico%202001-2021.xlsx",
+      "filename": "pr-prevalencia-sindrome-down-2001-2021.xlsx",
+      "sha256": "8c9614ec6d41d48a29a73674c17f06b5dcfb7f7744bcc2f751729d444ee410cb",
+      "bytes": 18585,
+      "description": "Cases, live births and prevalence by single birth year, 2001-2021; 2020 and 2021 preliminary. Listed on https://www.estadisticas.pr.gov/en-us/productos/prevalencia-de-sindrome-de-down-en-puerto-rico. Terms of use are not stated."
+    },
+    {
+      "source_id": "wi_epht_birth_defects",
+      "release": "wi_epht_2004_2024",
+      "title": "Wisconsin Environmental Public Health Tracking: birth defects data (CSV)",
+      "publisher": "Wisconsin Department of Health Services",
+      "published": "",
+      "url": "https://www.dhs.wisconsin.gov/epht/birth-defects.csv",
+      "filename": "wi-epht-birth-defects.csv",
+      "sha256": "1300b8bfa1e4b23ee2888fdda605644279612ad59a6b52ceeff88c9705e72019",
+      "bytes": 264212,
+      "description": "Counts and crude rates for 10 defects in five-year windows from 2004-2008 to 2020-2024, by infant sex, maternal race, maternal Hispanic origin and maternal age. Method notes are on https://www.dhs.wisconsin.gov/epht/birthdefects.htm. The file has no publication date. Terms of use are not stated."
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "family": "national_estimates",
+  "publisher": "National Birth Defects Prevention Network",
+  "checked_on": "2026-12-10",
+  "sources": [
+    {
+      "source_id": "nbdpn_2026_national_brief_pdf",
+      "title": "Prevalence of Selected Birth Defects from Population-based Birth Defects Surveillance Programs in the United States, 2018-2022 (CDC/NBDPN data brief, April 2026)",
+      "publisher": "Centers for Disease Control and Prevention and National Birth Defects Prevention Network",
+      "published": "2026-04",
+      "url": "https://nbdpn.org/wp-content/uploads/2026/06/Data-Brief-Birth-Defects-National-Estimates-2018-2022.pdf",
+      "filename": "Data-Brief-Birth-Defects-National-Estimates-2018-2022.pdf",
+      "sha256": "09f1c6040c81ced4bdb23f1e63667842c036d024a65bd1a37f86dc08d2c92bc6",
+      "bytes": 381538,
+      "description": "Pooled crude prevalence for deliveries in 2018-2022 from 11 programmes, with estimated US annual cases, annual values and values by maternal race and ethnicity and by maternal age (pages 13-16). The same file is listed in data/reference-review-2025.json. The cdc.gov copy refused automated download on 2026-12-10."
+    },
+    {
+      "source_id": "mai_2019_pmc",
+      "title": "National population-based estimates for major birth defects, 2010-2014 (Mai et al., Birth Defects Research 111(18):1420-1435; PMC author manuscript NIHMS1552587)",
+      "publisher": "PubMed Central (author manuscript of a Wiley article)",
+      "published": "2019-11",
+      "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC7203968.1/PMC7203968.1.xml",
+      "filename": "PMC7203968.1.xml",
+      "sha256": "e0b8e0afb908d358f5c2bc0738bc9a683fcd31d52569b918e826c4bb6b758c85",
+      "bytes": 181884,
+      "description": "JATS XML of the accepted manuscript, version 1, from the PMC article datasets (licence code TDM). Tables 1-3 give pooled counts by maternal race and ethnicity, adjusted national estimates and the 1999-2001 and 2004-2006 estimates. Table 4 is an image. The supplements and the version of record are not openly downloadable."
+    },
+    {
+      "source_id": "stallings_2024_pmc",
+      "title": "National population-based estimates for major birth defects, 2016-2020 (Stallings et al., Birth Defects Research 116(1):e2301; PMC author manuscript NIHMS1965064)",
+      "publisher": "PubMed Central (author manuscript of a Wiley article)",
+      "published": "2024-01",
+      "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10898112.1/PMC10898112.1.xml",
+      "filename": "PMC10898112.1.xml",
+      "sha256": "d92793241123e77af3775330ddb3e1859d632e978a6ca3313d327f22233fe615",
+      "bytes": 193091,
+      "description": "JATS XML of the accepted manuscript, version 1, from the PMC article datasets (licence code TDM). Tables 2-3 give pooled counts by maternal race and ethnicity and by maternal age. Tables 4-5 give national estimates adjusted for maternal race and ethnicity or for maternal age in four periods from 1999-2001 to 2016-2020. The supplements and the version of record are not openly downloadable."
+    }
+  ]
+}

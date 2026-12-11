@@ -1,0 +1,175 @@
+source_id,geography_code,pregnancy_outcomes,note
+nbdpn_2012_state_data_pdf,AK,live births,
+nbdpn_2012_state_data_pdf,DE,"live births, stillbirths, terminations",Terminations are reported with stillbirths and miscarriages and cannot be separated. The directory lists no terminations.
+nbdpn_2012_state_data_pdf,DOD,live births,
+nbdpn_2012_state_data_pdf,FL,live births,
+nbdpn_2012_state_data_pdf,GA-MACDP,"live births, stillbirths, terminations",
+nbdpn_2012_state_data_pdf,HI,"live births, stillbirths, terminations",
+nbdpn_2012_state_data_pdf,LA,live births,
+nbdpn_2012_state_data_pdf,MA,"live births, stillbirths",
+nbdpn_2012_state_data_pdf,MN,live births,
+nbdpn_2012_state_data_pdf,NH,"live births, stillbirths, terminations",Live births are followed to age 2.
+nbdpn_2012_state_data_pdf,NJ,live births,
+nbdpn_2012_state_data_pdf,NV,live births,The table comments say live births only; the directory lists fetal deaths and terminations.
+nbdpn_2012_state_data_pdf,NY,live births,
+nbdpn_2012_state_data_pdf,PR,"live births, stillbirths, terminations",
+nbdpn_2012_state_data_pdf,TX,"live births, stillbirths, terminations",
+nbdpn_2012_state_data_pdf,WV,live births,The table comment says stillbirths and terminations are not collected; the directory lists both.
+nbdpn_2013_state_data_pdf,AK,live births,
+nbdpn_2013_state_data_pdf,AZ,"live births, stillbirths",
+nbdpn_2013_state_data_pdf,DE,"live births, stillbirths, terminations",Terminations are reported with stillbirths and miscarriages and cannot be separated. The directory lists no terminations.
+nbdpn_2013_state_data_pdf,DOD,live births,
+nbdpn_2013_state_data_pdf,FL,live births,
+nbdpn_2013_state_data_pdf,GA-MACDP,"live births, stillbirths, terminations",
+nbdpn_2013_state_data_pdf,IN,live births,
+nbdpn_2013_state_data_pdf,LA,live births,
+nbdpn_2013_state_data_pdf,MA,"live births, stillbirths",
+nbdpn_2013_state_data_pdf,MD,"live births, stillbirths, terminations","The comments define terminations, so they are counted; the directory lists no terminations."
+nbdpn_2013_state_data_pdf,MN,live births,
+nbdpn_2013_state_data_pdf,ND,"live births, stillbirths",The comment says defects are not recorded for terminations; the directory lists terminations.
+nbdpn_2013_state_data_pdf,NH,"live births, stillbirths, terminations",Live births are followed to age 2.
+nbdpn_2013_state_data_pdf,NJ,live births,
+nbdpn_2013_state_data_pdf,NV,live births,The table comments say live births only; the directory lists fetal deaths and terminations.
+nbdpn_2013_state_data_pdf,PR,"live births, stillbirths, terminations",
+nbdpn_2013_state_data_pdf,TX,"live births, stillbirths, terminations",
+nbdpn_2013_state_data_pdf,VT,live births,
+nbdpn_2013_state_data_pdf,WV,live births,The table comment says stillbirths and terminations are not collected; the directory lists both.
+nbdpn_2014_state_data_pdf,AZ,"live births, stillbirths",
+nbdpn_2014_state_data_pdf,DE,"live births, stillbirths, terminations",Terminations are reported with stillbirths and miscarriages and cannot be separated. The directory lists no terminations.
+nbdpn_2014_state_data_pdf,DOD,live births,
+nbdpn_2014_state_data_pdf,GA-MACDP,"live births, stillbirths, terminations",
+nbdpn_2014_state_data_pdf,IA,"live births, stillbirths, terminations",
+nbdpn_2014_state_data_pdf,IL,"live births, stillbirths",Live births are followed to age 2. Fetal deaths are stillbirths from 20 weeks and miscarriages for which families held funerals.
+nbdpn_2014_state_data_pdf,KS,"live births, stillbirths",
+nbdpn_2014_state_data_pdf,LA,live births,
+nbdpn_2014_state_data_pdf,MA,"live births, stillbirths, terminations","Unspecified non-live births are stillbirths only to 2010 and add other pregnancy losses, including terminations, from 2011."
+nbdpn_2014_state_data_pdf,MD,"live births, stillbirths, terminations",
+nbdpn_2014_state_data_pdf,ME,"live births, stillbirths",The comments say termination data are not available; the directory lists terminations.
+nbdpn_2014_state_data_pdf,NC,"live births, stillbirths, terminations",
+nbdpn_2014_state_data_pdf,ND,"live births, stillbirths",
+nbdpn_2014_state_data_pdf,NE,"live births, stillbirths",
+nbdpn_2014_state_data_pdf,NH,"live births, stillbirths, terminations",Live births are followed to age 2.
+nbdpn_2014_state_data_pdf,NJ,live births,
+nbdpn_2014_state_data_pdf,OH,live births,The table comment says the state reports live births only; the directory lists fetal deaths.
+nbdpn_2014_state_data_pdf,OK,"live births, stillbirths, terminations",
+nbdpn_2014_state_data_pdf,PR,"live births, stillbirths, terminations",
+nbdpn_2014_state_data_pdf,RI,"live births, stillbirths, terminations",
+nbdpn_2014_state_data_pdf,SC,"live births, stillbirths, terminations",
+nbdpn_2014_state_data_pdf,TN,"live births, stillbirths",
+nbdpn_2014_state_data_pdf,TX,"live births, stillbirths, terminations",
+nbdpn_2014_state_data_pdf,UT,"live births, stillbirths, terminations",
+nbdpn_2014_state_data_pdf,VT,live births,
+nbdpn_2014_state_data_pdf,WI,"live births, stillbirths",
+nbdpn_2014_state_data_pdf,WV,live births,The table comment says stillbirths and terminations are not collected; the directory lists both.
+nbdpn_2015_state_data_pdf,CA,"live births, stillbirths, terminations",
+nbdpn_2015_state_data_pdf,DE,"live births, stillbirths, terminations",Terminations are reported with stillbirths and miscarriages and cannot be separated. The directory lists no terminations.
+nbdpn_2015_state_data_pdf,DOD,live births,
+nbdpn_2015_state_data_pdf,GA-MACDP,"live births, stillbirths, terminations",
+nbdpn_2015_state_data_pdf,IA,"live births, stillbirths, terminations",
+nbdpn_2015_state_data_pdf,IL,"live births, stillbirths",Live births are followed to age 2. Fetal deaths are stillbirths from 20 weeks and miscarriages for which families held funerals.
+nbdpn_2015_state_data_pdf,IN,live births,
+nbdpn_2015_state_data_pdf,KS,"live births, stillbirths",
+nbdpn_2015_state_data_pdf,MA,"live births, stillbirths, terminations","Terminations are reported with early miscarriages as unspecified non-live births from 2011, so the two cannot be separated."
+nbdpn_2015_state_data_pdf,MD,"live births, stillbirths, terminations",
+nbdpn_2015_state_data_pdf,ME,"live births, stillbirths",The table note says live births and fetal deaths from 20 weeks; the directory lists terminations.
+nbdpn_2015_state_data_pdf,NC,"live births, stillbirths, terminations",
+nbdpn_2015_state_data_pdf,ND,,"The comments say fetal deaths and terminations are not told apart, so the fetal death counts may include terminations."
+nbdpn_2015_state_data_pdf,NH,"live births, stillbirths, terminations",
+nbdpn_2015_state_data_pdf,NJ,live births,
+nbdpn_2015_state_data_pdf,NV,live births,The table comments say live births only; the directory lists fetal deaths and terminations.
+nbdpn_2015_state_data_pdf,OK,"live births, stillbirths, terminations",
+nbdpn_2015_state_data_pdf,PR,"live births, stillbirths, terminations",
+nbdpn_2015_state_data_pdf,RI,"live births, stillbirths, terminations",
+nbdpn_2015_state_data_pdf,SC,"live births, stillbirths, terminations",
+nbdpn_2015_state_data_pdf,TX,"live births, stillbirths, terminations",
+nbdpn_2015_state_data_pdf,UT,"live births, stillbirths, terminations",
+nbdpn_2015_state_data_pdf,VT,live births,The table comment says live births only; the directory lists fetal deaths.
+nbdpn_2016_state_data_pdf,AZ,"live births, stillbirths",
+nbdpn_2016_state_data_pdf,CA,"live births, stillbirths, terminations",
+nbdpn_2016_state_data_pdf,DE,"live births, stillbirths, terminations",Terminations are reported with stillbirths and miscarriages and cannot be separated. The directory lists no terminations.
+nbdpn_2016_state_data_pdf,DOD,live births,
+nbdpn_2016_state_data_pdf,GA-MACDP,"live births, stillbirths, terminations",
+nbdpn_2016_state_data_pdf,HI,"live births, stillbirths, terminations",
+nbdpn_2016_state_data_pdf,IA,"live births, stillbirths, terminations",
+nbdpn_2016_state_data_pdf,IL,"live births, stillbirths",Live births are followed to age 2. Fetal deaths are stillbirths from 20 weeks and miscarriages for which families held funerals.
+nbdpn_2016_state_data_pdf,KS,"live births, stillbirths",
+nbdpn_2016_state_data_pdf,LA,live births,
+nbdpn_2016_state_data_pdf,MA,"live births, stillbirths, terminations","Terminations are reported with early miscarriages as unspecified non-live births from 2011, so the two cannot be separated."
+nbdpn_2016_state_data_pdf,MD,"live births, stillbirths, terminations","The comments define terminations, so they are counted; the directory lists no terminations."
+nbdpn_2016_state_data_pdf,ME,"live births, stillbirths",The comments say termination data are not available; the directory lists terminations.
+nbdpn_2016_state_data_pdf,MI,live births,The comment says live births only; the directory lists fetal deaths.
+nbdpn_2016_state_data_pdf,NC,"live births, stillbirths, terminations",
+nbdpn_2016_state_data_pdf,ND,,"The comments say fetal deaths and terminations are not told apart, so the fetal death counts may include terminations."
+nbdpn_2016_state_data_pdf,NV,live births,The table comments say live births only; the directory lists fetal deaths and terminations.
+nbdpn_2016_state_data_pdf,OK,"live births, stillbirths, terminations",
+nbdpn_2016_state_data_pdf,PR,"live births, stillbirths, terminations",
+nbdpn_2016_state_data_pdf,RI,"live births, stillbirths, terminations",
+nbdpn_2016_state_data_pdf,SC,"live births, stillbirths, terminations",
+nbdpn_2016_state_data_pdf,UT,"live births, stillbirths, terminations",
+nbdpn_2017_supplement_pdf,AR,"live births, stillbirths, terminations",
+nbdpn_2017_supplement_pdf,CA,"live births, stillbirths, terminations",
+nbdpn_2017_supplement_pdf,DE,"live births, stillbirths, terminations",Terminations are reported with stillbirths and miscarriages and cannot be separated. The directory lists no terminations.
+nbdpn_2017_supplement_pdf,DOD,live births,
+nbdpn_2017_supplement_pdf,FL,live births,
+nbdpn_2017_supplement_pdf,GA-MACDP,"live births, stillbirths, terminations",
+nbdpn_2017_supplement_pdf,HI,"live births, stillbirths, terminations",
+nbdpn_2017_supplement_pdf,IA,"live births, stillbirths, terminations",
+nbdpn_2017_supplement_pdf,IL,"live births, stillbirths",Live births are followed to age 2. Fetal deaths are stillbirths from 20 weeks and miscarriages for which families held funerals.
+nbdpn_2017_supplement_pdf,KS,"live births, stillbirths",
+nbdpn_2017_supplement_pdf,LA,live births,
+nbdpn_2017_supplement_pdf,MA,"live births, stillbirths, terminations","Terminations are reported with early miscarriages as unspecified non-live births from 2011, so the two cannot be separated."
+nbdpn_2017_supplement_pdf,MD,"live births, stillbirths, terminations",
+nbdpn_2017_supplement_pdf,MI,live births,The comment says live births only; the directory lists fetal deaths.
+nbdpn_2017_supplement_pdf,NC,"live births, stillbirths, terminations",
+nbdpn_2017_supplement_pdf,ND,,"The comments say fetal deaths and terminations are not told apart, so the fetal death counts may include terminations."
+nbdpn_2017_supplement_pdf,NJ,live births,
+nbdpn_2017_supplement_pdf,NV,live births,The table comments say live births only; the directory lists fetal deaths and terminations.
+nbdpn_2017_supplement_pdf,OK,"live births, stillbirths, terminations",
+nbdpn_2017_supplement_pdf,PR,"live births, stillbirths, terminations",
+nbdpn_2017_supplement_pdf,RI,"live births, stillbirths, terminations",
+nbdpn_2017_supplement_pdf,SC,"live births, stillbirths, terminations",
+nbdpn_2017_supplement_pdf,UT,"live births, stillbirths, terminations",
+nbdpn_2018_supplement_pdf,AZ,"live births, stillbirths",The table comment says terminations are excluded; the directory lists terminations.
+nbdpn_2018_supplement_pdf,DE,"live births, stillbirths, terminations",
+nbdpn_2018_supplement_pdf,DOD,live births,
+nbdpn_2018_supplement_pdf,FL,live births,
+nbdpn_2018_supplement_pdf,GA-MACDP,"live births, stillbirths, terminations",
+nbdpn_2018_supplement_pdf,IA,"live births, stillbirths, terminations",
+nbdpn_2018_supplement_pdf,IL,"live births, stillbirths",Live births are followed to age 2. Fetal deaths are stillbirths from 20 weeks and miscarriages for which families held funerals.
+nbdpn_2018_supplement_pdf,KS,"live births, stillbirths",
+nbdpn_2018_supplement_pdf,LA,live births,The comments say only live births are included; the directory lists fetal deaths.
+nbdpn_2018_supplement_pdf,MA,"live births, stillbirths, terminations","Terminations are reported with early miscarriages as unspecified non-live births from 2011, so the two cannot be separated."
+nbdpn_2018_supplement_pdf,NJ,live births,
+nbdpn_2018_supplement_pdf,NV,live births,The table comments say live births only; the directory lists fetal deaths and terminations.
+nbdpn_2018_supplement_pdf,OK,"live births, stillbirths, terminations",
+nbdpn_2018_supplement_pdf,PR,"live births, stillbirths, terminations",
+nbdpn_2018_supplement_pdf,SC,"live births, stillbirths, terminations",
+nbdpn_2018_supplement_pdf,TN,"live births, stillbirths",
+nbdpn_2018_supplement_pdf,UT,"live births, stillbirths, terminations",
+nbdpn_2018_supplement_pdf,VT,"live births, stillbirths",
+nbdpn_2019_supplement_pdf,LA,live births,The comments say only live births are included; the directory lists fetal deaths.
+nbdpn_2022_state_data_pdf,FL,live births,
+nbdpn_2022_state_data_pdf,IL,"live births, stillbirths",Live births are followed to age 2. Fetal deaths are stillbirths from 20 weeks and miscarriages for which families held funerals.
+nbdpn_2022_state_data_pdf,LA,live births,The comments say only live births are included; the directory lists fetal deaths.
+nbdpn_2022_state_data_pdf,RI,"live births, stillbirths, terminations",
+nbdpn_2024_data_directory_pdf,FL,live births,
+nbdpn_2026_all_states_pdf,AZ,"live births, stillbirths","Excludes terminations. Stillbirths count when they have an Arizona fetal death certificate, at any gestation or weight."
+nbdpn_2026_all_states_pdf,DOD,live births,Live births only.
+nbdpn_2026_all_states_pdf,FL,live births,Live births only.
+nbdpn_2026_all_states_pdf,GA-MACDP,"live births, stillbirths, terminations",Live births and stillbirths from 20 weeks; terminations at any gestation.
+nbdpn_2026_all_states_pdf,IL,"live births, stillbirths",Live births are followed to age 2. Fetal deaths are stillbirths from 20 weeks and miscarriages for which families held funerals. Terminations are not counted.
+nbdpn_2026_all_states_pdf,KS,,The comment says no other pregnancy outcomes were available in birth defects systems. This may mean live births only; the directory outcomes are kept.
+nbdpn_2026_all_states_pdf,MA,"live births, stillbirths, terminations","Terminations at any gestation are reported with miscarriages (under 20 weeks or 350 grams) as unspecified non-live births, so the two cannot be separated. Stillbirths are fetal deaths from 20 weeks or 350 grams."
+nbdpn_2026_all_states_pdf,ME,live births,"Live births only; no stillbirths, terminations or other outcomes."
+nbdpn_2026_all_states_pdf,RI,"live births, stillbirths, terminations",The comment says 2018-2021 include stillbirths and terminations at any gestation. It does not say what 2022 includes.
+nbdpn_2026_all_states_pdf,TX,"live births, stillbirths, terminations","Live births, stillbirths and terminations at any gestation and birth weight."
+nbdpn_2026_state_html_az,AZ,"live births, stillbirths","Excludes terminations. Stillbirths count when they have an Arizona fetal death certificate, at any gestation or weight."
+nbdpn_2026_state_html_cdc,GA-MACDP,"live births, stillbirths, terminations",Live births and stillbirths from 20 weeks; terminations at any gestation.
+nbdpn_2026_state_html_dod,DOD,live births,Live births only.
+nbdpn_2026_state_html_fl,FL,live births,Live births only.
+nbdpn_2026_state_html_il,IL,"live births, stillbirths",Live births are followed to age 2. Fetal deaths are stillbirths from 20 weeks and miscarriages for which families held funerals. Terminations are not counted.
+nbdpn_2026_state_html_ks,KS,,The comment says no other pregnancy outcomes were available in birth defects systems. This may mean live births only; the directory outcomes are kept.
+nbdpn_2026_state_html_ma,MA,"live births, stillbirths, terminations","Terminations at any gestation are reported with miscarriages (under 20 weeks or 350 grams) as unspecified non-live births, so the two cannot be separated. Stillbirths are fetal deaths from 20 weeks or 350 grams."
+nbdpn_2026_state_html_me,ME,live births,"Live births only; no stillbirths, terminations or other outcomes."
+nbdpn_2026_state_html_ri,RI,"live births, stillbirths, terminations",The comment says 2018-2021 include stillbirths and terminations at any gestation. It does not say what 2022 includes.
+nbdpn_2026_state_html_tx,TX,"live births, stillbirths, terminations","Live births, stillbirths and terminations at any gestation and birth weight."

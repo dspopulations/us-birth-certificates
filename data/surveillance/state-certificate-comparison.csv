@@ -1,0 +1,668 @@
+source_id,table_id,geography_code,geography_name,period_start,period_end,surveillance_cases,surveillance_cases_suppressed,surveillance_live_births,surveillance_prevalence_per_10000,certificate_years_available,certificate_years_suppressed,certificate_live_births,certificate_cases,certificate_cases_lower,certificate_cases_upper,certificate_prevalence_per_10000,certificate_prevalence_lower,certificate_prevalence_upper,coverage_ratio,statewide,implied_to_certificate_births,certificate_to_surveillance,certificate_to_surveillance_lower,certificate_to_surveillance_upper
+nbdpn_2012_state_data_pdf,race_ethnicity,AK,Alaska,2005,2009,87,False,54796,15.9,0,,,,,,,,,,,,,,
+nbdpn_2012_state_data_pdf,race_ethnicity,AR,Arkansas,2005,2009,242,False,201763,12.0,0,,,,,,,,,,,,,,
+nbdpn_2012_state_data_pdf,race_ethnicity,AZ,Arizona,2005,2009,608,False,491930,12.4,0,,,,,,,,,,,,,,
+nbdpn_2012_state_data_pdf,race_ethnicity,CA,California,2005,2009,488,False,345349,14.1,0,,,,,,,,,,,,,,
+nbdpn_2012_state_data_pdf,race_ethnicity,CO,Colorado,2005,2009,743,False,349062,21.3,0,,,,,,,,,,,,,,
+nbdpn_2012_state_data_pdf,race_ethnicity,CT,Connecticut,2005,2008,222,False,165496,13.4,0,,,,,,,,,,,,,,
+nbdpn_2012_state_data_pdf,race_ethnicity,DE,Delaware,2007,2008,32,False,24260,13.2,0,,,,,,,,,,,,,,
+nbdpn_2012_state_data_pdf,race_ethnicity,FL,Florida,2005,2009,1496,False,1150397,13.0,0,,,,,,,,,,,,,,
+nbdpn_2012_state_data_pdf,race_ethnicity,GA-MACDP,Metropolitan Atlanta,2005,2009,456,False,272284,16.7,0,,,,,,,,,,,,,,
+nbdpn_2012_state_data_pdf,race_ethnicity,HI,Hawaii,2005,2005,16,False,17922,8.9,0,,,,,,,,,,,,,,
+nbdpn_2012_state_data_pdf,race_ethnicity,IA,Iowa,2005,2009,303,False,200585,15.1,0,,,,,,,,,,,,,,
+nbdpn_2012_state_data_pdf,race_ethnicity,IL,Illinois,2005,2009,1150,False,887616,13.0,0,,,,,,,,,,,,,,
+nbdpn_2012_state_data_pdf,race_ethnicity,IN,Indiana,2005,2009,524,False,436733,12.0,0,,,,,,,,,,,,,,
+nbdpn_2012_state_data_pdf,race_ethnicity,KY,Kentucky,2005,2009,356,False,283168,12.6,0,,,,,,,,,,,,,,
+nbdpn_2012_state_data_pdf,race_ethnicity,LA,Louisiana,2005,2008,218,False,136201,12.9,0,,,,,,,,,,,,,,
+nbdpn_2012_state_data_pdf,race_ethnicity,MA,Massachusetts,2005,2009,487,False,384688,12.7,0,,,,,,,,,,,,,,
+nbdpn_2012_state_data_pdf,race_ethnicity,MD,Maryland,2005,2009,429,False,382305,11.2,0,,,,,,,,,,,,,,
+nbdpn_2012_state_data_pdf,race_ethnicity,ME,Maine,2005,2009,86,False,67735,12.7,0,,,,,,,,,,,,,,
+nbdpn_2012_state_data_pdf,race_ethnicity,MI,Michigan,2005,2009,815,False,619332,13.2,0,,,,,,,,,,,,,,
+nbdpn_2012_state_data_pdf,race_ethnicity,MN,Minnesota,2006,2009,141,False,96859,14.6,0,,,,,,,,,,,,,,
+nbdpn_2012_state_data_pdf,race_ethnicity,MO,Missouri,2005,2007,392,False,241783,16.2,0,,,,,,,,,,,,,,
+nbdpn_2012_state_data_pdf,race_ethnicity,MS,Mississippi,2005,2009,172,False,222541,7.7,0,,,,,,,,,,,,,,
+nbdpn_2012_state_data_pdf,race_ethnicity,NC,North Carolina,2005,2009,774,False,639115,12.1,0,,,,,,,,,,,,,,
+nbdpn_2012_state_data_pdf,race_ethnicity,ND,North Dakota,2005,2009,35,False,43716,8.0,0,,,,,,,,,,,,,,
+nbdpn_2012_state_data_pdf,race_ethnicity,NE,Nebraska,2005,2009,215,False,139995,15.4,0,,,,,,,,,,,,,,
+nbdpn_2012_state_data_pdf,race_ethnicity,NH,New Hampshire,2005,2009,75,False,70082,10.7,0,,,,,,,,,,,,,,
+nbdpn_2012_state_data_pdf,race_ethnicity,NJ,New Jersey,2005,2009,671,False,562582,11.9,0,,,,,,,,,,,,,,
+nbdpn_2012_state_data_pdf,race_ethnicity,NV,Nevada,2005,2009,271,False,195437,13.9,0,,,,,,,,,,,,,,
+nbdpn_2012_state_data_pdf,race_ethnicity,NY,New York,2005,2009,1498,False,1221543,12.3,0,,,,,,,,,,,,,,
+nbdpn_2012_state_data_pdf,race_ethnicity,OK,Oklahoma,2005,2009,319,False,268661,11.9,0,,,,,,,,,,,,,,
+nbdpn_2012_state_data_pdf,race_ethnicity,PR,Puerto Rico,2005,2009,355,False,236699,15.0,0,,,,,,,,,,,,,,
+nbdpn_2012_state_data_pdf,race_ethnicity,RI,Rhode Island,2005,2009,83,False,60715,13.7,0,,,,,,,,,,,,,,
+nbdpn_2012_state_data_pdf,race_ethnicity,SC,South Carolina,2006,2009,124,False,250776,9.9,0,,,,,,,,,,,,,,
+nbdpn_2012_state_data_pdf,race_ethnicity,TN,Tennessee,2005,2009,605,False,420278,14.4,0,,,,,,,,,,,,,,
+nbdpn_2012_state_data_pdf,race_ethnicity,TX,Texas,2005,2009,2691,False,1999140,13.5,0,,,,,,,,,,,,,,
+nbdpn_2012_state_data_pdf,race_ethnicity,UT,Utah,2005,2009,394,False,269509,14.6,0,,,,,,,,,,,,,,
+nbdpn_2012_state_data_pdf,race_ethnicity,VA,Virginia,2005,2009,683,False,530936,12.9,0,,,,,,,,,,,,,,
+nbdpn_2012_state_data_pdf,race_ethnicity,WI,Wisconsin,2005,2009,431,False,339341,12.7,0,,,,,,,,,,,,,,
+nbdpn_2012_state_data_pdf,race_ethnicity,WV,West Virginia,2005,2009,72,False,99295,7.3,0,,,,,,,,,,,,,,
+nbdpn_2013_state_data_pdf,race_ethnicity,AK,Alaska,2006,2010,87,False,55785,15.6,0,,,,,,,,,,,,,,
+nbdpn_2013_state_data_pdf,race_ethnicity,AR,Arkansas,2006,2010,238,False,200066,11.9,0,,,,,,,,,,,,,,
+nbdpn_2013_state_data_pdf,race_ethnicity,AZ,Arizona,2006,2010,572,False,482974,11.8,0,,,,,,,,,,,,,,
+nbdpn_2013_state_data_pdf,race_ethnicity,CA,California,2006,2010,487,False,344413,14.1,0,,,,,,,,,,,,,,
+nbdpn_2013_state_data_pdf,race_ethnicity,CO,Colorado,2006,2010,715,False,346517,20.6,0,,,,,,,,,,,,,,
+nbdpn_2013_state_data_pdf,race_ethnicity,DE,Delaware,2006,2010,43,False,35819,12.0,0,,,,,,,,,,,,,,
+nbdpn_2013_state_data_pdf,race_ethnicity,FL,Florida,2006,2010,1483,False,1137228,13.0,0,,,,,,,,,,,,,,
+nbdpn_2013_state_data_pdf,race_ethnicity,GA-MACDP,Metropolitan Atlanta,2006,2010,535,False,267700,20.0,0,,,,,,,,,,,,,,
+nbdpn_2013_state_data_pdf,race_ethnicity,IA,Iowa,2006,2010,299,False,199824,15.0,0,,,,,,,,,,,,,,
+nbdpn_2013_state_data_pdf,race_ethnicity,IL,Illinois,2006,2010,1121,False,870570,12.9,0,,,,,,,,,,,,,,
+nbdpn_2013_state_data_pdf,race_ethnicity,IN,Indiana,2006,2010,515,False,431306,11.9,0,,,,,,,,,,,,,,
+nbdpn_2013_state_data_pdf,race_ethnicity,KS,Kansas,2006,2010,203,False,199493,10.2,0,,,,,,,,,,,,,,
+nbdpn_2013_state_data_pdf,race_ethnicity,KY,Kentucky,2006,2010,303,False,284258,10.7,0,,,,,,,,,,,,,,
+nbdpn_2013_state_data_pdf,race_ethnicity,LA,Louisiana,2006,2008,178,False,136201,13.1,0,,,,,,,,,,,,,,
+nbdpn_2013_state_data_pdf,race_ethnicity,MA,Massachusetts,2006,2010,486,False,380407,12.8,0,,,,,,,,,,,,,,
+nbdpn_2013_state_data_pdf,race_ethnicity,MD,Maryland,2006,2010,401,False,381537,10.5,0,,,,,,,,,,,,,,
+nbdpn_2013_state_data_pdf,race_ethnicity,ME,Maine,2006,2010,81,False,66605,12.2,0,,,,,,,,,,,,,,
+nbdpn_2013_state_data_pdf,race_ethnicity,MI,Michigan,2006,2010,821,False,606386,13.5,0,,,,,,,,,,,,,,
+nbdpn_2013_state_data_pdf,race_ethnicity,MN,Minnesota,2006,2010,183,False,119785,15.3,0,,,,,,,,,,,,,,
+nbdpn_2013_state_data_pdf,race_ethnicity,MS,Mississippi,2006,2010,194,False,220198,8.8,0,,,,,,,,,,,,,,
+nbdpn_2013_state_data_pdf,race_ethnicity,NC,North Carolina,2006,2010,771,False,638377,12.1,0,,,,,,,,,,,,,,
+nbdpn_2013_state_data_pdf,race_ethnicity,ND,North Dakota,2006,2010,41,False,44427,9.2,0,,,,,,,,,,,,,,
+nbdpn_2013_state_data_pdf,race_ethnicity,NE,Nebraska,2006,2010,227,False,133497,17.0,0,,,,,,,,,,,,,,
+nbdpn_2013_state_data_pdf,race_ethnicity,NH,New Hampshire,2006,2010,70,False,68586,10.2,0,,,,,,,,,,,,,,
+nbdpn_2013_state_data_pdf,race_ethnicity,NJ,New Jersey,2006,2010,672,False,552040,12.2,0,,,,,,,,,,,,,,
+nbdpn_2013_state_data_pdf,race_ethnicity,NV,Nevada,2006,2010,258,False,193902,13.3,0,,,,,,,,,,,,,,
+nbdpn_2013_state_data_pdf,race_ethnicity,NY,New York,2006,2010,1484,False,1218258,12.2,0,,,,,,,,,,,,,,
+nbdpn_2013_state_data_pdf,race_ethnicity,OH,Ohio,2008,2008,165,False,148592,11.1,0,,,,,,,,,,,,,,
+nbdpn_2013_state_data_pdf,race_ethnicity,OK,Oklahoma,2006,2010,332,False,269052,12.3,0,,,,,,,,,,,,,,
+nbdpn_2013_state_data_pdf,race_ethnicity,PR,Puerto Rico,2006,2010,324,False,228267,14.2,0,,,,,,,,,,,,,,
+nbdpn_2013_state_data_pdf,race_ethnicity,RI,Rhode Island,2006,2010,84,False,57518,14.6,0,,,,,,,,,,,,,,
+nbdpn_2013_state_data_pdf,race_ethnicity,SC,South Carolina,2006,2010,189,False,310007,10.3,0,,,,,,,,,,,,,,
+nbdpn_2013_state_data_pdf,race_ethnicity,TN,Tennessee,2006,2010,586,False,417903,14.0,0,,,,,,,,,,,,,,
+nbdpn_2013_state_data_pdf,race_ethnicity,TX,Texas,2006,2009,2209,False,1613603,13.7,0,,,,,,,,,,,,,,
+nbdpn_2013_state_data_pdf,race_ethnicity,UT,Utah,2006,2010,401,False,270156,14.8,0,,,,,,,,,,,,,,
+nbdpn_2013_state_data_pdf,race_ethnicity,VA,Virginia,2006,2010,732,False,529380,13.8,0,,,,,,,,,,,,,,
+nbdpn_2013_state_data_pdf,race_ethnicity,VT,Vermont,2006,2010,39,False,31698,12.3,0,,,,,,,,,,,,,,
+nbdpn_2013_state_data_pdf,race_ethnicity,WA,Washington,2006,2009,461,False,355278,13.0,0,,,,,,,,,,,,,,
+nbdpn_2013_state_data_pdf,race_ethnicity,WI,Wisconsin,2006,2010,430,False,337011,12.8,0,,,,,,,,,,,,,,
+nbdpn_2013_state_data_pdf,race_ethnicity,WV,West Virginia,2006,2010,70,False,101298,6.9,0,,,,,,,,,,,,,,
+nbdpn_2014_state_data_pdf,race_ethnicity,AR,Arkansas,2007,2011,232,False,197395,11.8,0,,,,,,,,,,,,,,
+nbdpn_2014_state_data_pdf,race_ethnicity,AZ,Arizona,2007,2011,570,False,466158,12.2,0,,,,,,,,,,,,,,
+nbdpn_2014_state_data_pdf,race_ethnicity,CA,California,2007,2011,489,False,339759,14.4,0,,,,,,,,,,,,,,
+nbdpn_2014_state_data_pdf,race_ethnicity,CO,Colorado,2007,2011,719,False,340832,21.1,0,,,,,,,,,,,,,,
+nbdpn_2014_state_data_pdf,race_ethnicity,DE,Delaware,2007,2010,60,False,47183,12.7,0,,,,,,,,,,,,,,
+nbdpn_2014_state_data_pdf,race_ethnicity,FL,Florida,2007,2011,1478,False,1111955,13.3,0,,,,,,,,,,,,,,
+nbdpn_2014_state_data_pdf,race_ethnicity,GA-MACDP,Metropolitan Atlanta,2007,2011,559,False,260850,21.4,0,,,,,,,,,,,,,,
+nbdpn_2014_state_data_pdf,race_ethnicity,IA,Iowa,2007,2011,263,False,197436,13.3,0,,,,,,,,,,,,,,
+nbdpn_2014_state_data_pdf,race_ethnicity,IL,Illinois,2007,2011,1073,False,847854,12.7,0,,,,,,,,,,,,,,
+nbdpn_2014_state_data_pdf,race_ethnicity,KS,Kansas,2007,2011,219,False,198340,11.0,0,,,,,,,,,,,,,,
+nbdpn_2014_state_data_pdf,race_ethnicity,KY,Kentucky,2007,2011,248,False,279188,8.9,0,,,,,,,,,,,,,,
+nbdpn_2014_state_data_pdf,race_ethnicity,LA,Louisiana,2007,2010,168,False,143645,11.7,0,,,,,,,,,,,,,,
+nbdpn_2014_state_data_pdf,race_ethnicity,MA,Massachusetts,2007,2011,558,False,375905,14.8,0,,,,,,,,,,,,,,
+nbdpn_2014_state_data_pdf,race_ethnicity,MD,Maryland,2007,2011,361,False,377355,9.6,0,,,,,,,,,,,,,,
+nbdpn_2014_state_data_pdf,race_ethnicity,ME,Maine,2007,2011,89,False,65191,13.7,0,,,,,,,,,,,,,,
+nbdpn_2014_state_data_pdf,race_ethnicity,MI,Michigan,2007,2011,774,False,592894,13.1,0,,,,,,,,,,,,,,
+nbdpn_2014_state_data_pdf,race_ethnicity,MN,Minnesota,2007,2011,196,False,118860,16.5,0,,,,,,,,,,,,,,
+nbdpn_2014_state_data_pdf,race_ethnicity,MS,Mississippi,2007,2011,203,False,213977,9.5,0,,,,,,,,,,,,,,
+nbdpn_2014_state_data_pdf,race_ethnicity,NC,North Carolina,2007,2011,792,False,631134,12.5,0,,,,,,,,,,,,,,
+nbdpn_2014_state_data_pdf,race_ethnicity,ND,North Dakota,2007,2011,45,False,45045,10.0,0,,,,,,,,,,,,,,
+nbdpn_2014_state_data_pdf,race_ethnicity,NE,Nebraska,2007,2011,254,False,132496,19.2,0,,,,,,,,,,,,,,
+nbdpn_2014_state_data_pdf,race_ethnicity,NH,New Hampshire,2007,2011,67,False,67291,10.0,0,,,,,,,,,,,,,,
+nbdpn_2014_state_data_pdf,race_ethnicity,NJ,New Jersey,2007,2011,672,False,538066,12.5,0,,,,,,,,,,,,,,
+nbdpn_2014_state_data_pdf,race_ethnicity,NM,New Mexico,2007,2011,165,False,137944,12.0,0,,,,,,,,,,,,,,
+nbdpn_2014_state_data_pdf,race_ethnicity,NV,Nevada,2007,2011,243,False,189088,12.9,0,,,,,,,,,,,,,,
+nbdpn_2014_state_data_pdf,race_ethnicity,NY,New York,2007,2011,1489,False,1215430,12.3,0,,,,,,,,,,,,,,
+nbdpn_2014_state_data_pdf,race_ethnicity,OH,Ohio,2008,2008,167,False,148592,11.2,0,,,,,,,,,,,,,,
+nbdpn_2014_state_data_pdf,race_ethnicity,OK,Oklahoma,2007,2011,354,False,269685,13.1,0,,,,,,,,,,,,,,
+nbdpn_2014_state_data_pdf,race_ethnicity,PR,Puerto Rico,2007,2011,324,False,220639,14.7,0,,,,,,,,,,,,,,
+nbdpn_2014_state_data_pdf,race_ethnicity,RI,Rhode Island,2007,2011,89,False,56195,15.8,0,,,,,,,,,,,,,,
+nbdpn_2014_state_data_pdf,race_ethnicity,SC,South Carolina,2007,2011,253,False,305245,8.3,0,,,,,,,,,,,,,,
+nbdpn_2014_state_data_pdf,race_ethnicity,TN,Tennessee,2007,2011,588,False,413057,14.2,0,,,,,,,,,,,,,,
+nbdpn_2014_state_data_pdf,race_ethnicity,TX,Texas,2007,2009,1650,False,1214294,13.6,0,,,,,,,,,,,,,,
+nbdpn_2014_state_data_pdf,race_ethnicity,UT,Utah,2007,2011,412,False,267825,15.4,0,,,,,,,,,,,,,,
+nbdpn_2014_state_data_pdf,race_ethnicity,VA,Virginia,2007,2011,679,False,525433,12.9,0,,,,,,,,,,,,,,
+nbdpn_2014_state_data_pdf,race_ethnicity,VT,Vermont,2007,2011,42,False,31267,13.4,0,,,,,,,,,,,,,,
+nbdpn_2014_state_data_pdf,race_ethnicity,WI,Wisconsin,2007,2011,410,False,331659,12.4,0,,,,,,,,,,,,,,
+nbdpn_2014_state_data_pdf,race_ethnicity,WV,West Virginia,2007,2011,75,False,103974,7.2,0,,,,,,,,,,,,,,
+nbdpn_2015_state_data_pdf,race_ethnicity,AR,Arkansas,2008,2011,182,False,156049,11.7,0,,,,,,,,,,,,,,
+nbdpn_2015_state_data_pdf,race_ethnicity,AZ,Arizona,2008,2012,584,False,449011,13.0,0,,,,,,,,,,,,,,
+nbdpn_2015_state_data_pdf,race_ethnicity,CA,California,2008,2012,475,False,333071,14.3,0,,,,,,,,,,,,,,
+nbdpn_2015_state_data_pdf,race_ethnicity,CO,Colorado,2008,2012,497,False,335217,14.8,0,,,,,,,,,,,,,,
+nbdpn_2015_state_data_pdf,race_ethnicity,DE,Delaware,2008,2011,56,False,45903,12.2,0,,,,,,,,,,,,,,
+nbdpn_2015_state_data_pdf,race_ethnicity,FL,Florida,2008,2012,1488,False,1084524,13.7,0,,,,,,,,,,,,,,
+nbdpn_2015_state_data_pdf,race_ethnicity,GA-MACDP,Metropolitan Atlanta,2008,2012,521,False,239329,21.8,0,,,,,,,,,,,,,,
+nbdpn_2015_state_data_pdf,race_ethnicity,IA,Iowa,2008,2012,235,False,195283,12.0,0,,,,,,,,,,,,,,
+nbdpn_2015_state_data_pdf,race_ethnicity,IL,Illinois,2008,2012,1032,False,828361,12.5,0,,,,,,,,,,,,,,
+nbdpn_2015_state_data_pdf,race_ethnicity,IN,Indiana,2008,2010,285,False,253501,11.2,0,,,,,,,,,,,,,,
+nbdpn_2015_state_data_pdf,race_ethnicity,KS,Kansas,2008,2012,226,False,196772,11.5,0,,,,,,,,,,,,,,
+nbdpn_2015_state_data_pdf,race_ethnicity,KY,Kentucky,2008,2012,226,False,273952,8.2,0,,,,,,,,,,,,,,
+nbdpn_2015_state_data_pdf,race_ethnicity,LA,Louisiana,2008,2011,188,False,189634,9.9,0,,,,,,,,,,,,,,
+nbdpn_2015_state_data_pdf,race_ethnicity,MA,Massachusetts,2008,2012,650,False,370425,17.5,0,,,,,,,,,,,,,,
+nbdpn_2015_state_data_pdf,race_ethnicity,MD,Maryland,2008,2012,359,False,372125,9.6,0,,,,,,,,,,,,,,
+nbdpn_2015_state_data_pdf,race_ethnicity,ME,Maine,2008,2012,86,False,63897,13.5,0,,,,,,,,,,,,,,
+nbdpn_2015_state_data_pdf,race_ethnicity,MI,Michigan,2008,2011,619,False,467637,13.2,0,,,,,,,,,,,,,,
+nbdpn_2015_state_data_pdf,race_ethnicity,MN,Minnesota,2008,2012,201,False,118333,17.0,0,,,,,,,,,,,,,,
+nbdpn_2015_state_data_pdf,race_ethnicity,MO,Missouri,2008,2012,510,False,387980,13.1,0,,,,,,,,,,,,,,
+nbdpn_2015_state_data_pdf,race_ethnicity,MS,Mississippi,2008,2012,201,False,206140,9.8,0,,,,,,,,,,,,,,
+nbdpn_2015_state_data_pdf,race_ethnicity,NC,North Carolina,2008,2012,779,False,620015,12.6,0,,,,,,,,,,,,,,
+nbdpn_2015_state_data_pdf,race_ethnicity,ND,North Dakota,2008,2012,53,False,46676,11.4,0,,,,,,,,,,,,,,
+nbdpn_2015_state_data_pdf,race_ethnicity,NE,Nebraska,2008,2012,240,False,131500,18.3,0,,,,,,,,,,,,,,
+nbdpn_2015_state_data_pdf,race_ethnicity,NH,New Hampshire,2008,2012,61,False,65699,9.3,0,,,,,,,,,,,,,,
+nbdpn_2015_state_data_pdf,race_ethnicity,NJ,New Jersey,2008,2012,608,False,536066,11.3,0,,,,,,,,,,,,,,
+nbdpn_2015_state_data_pdf,race_ethnicity,NM,New Mexico,2008,2011,115,False,108702,10.6,0,,,,,,,,,,,,,,
+nbdpn_2015_state_data_pdf,race_ethnicity,NV,Nevada,2008,2012,236,False,182439,12.9,0,,,,,,,,,,,,,,
+nbdpn_2015_state_data_pdf,race_ethnicity,NY,New York,2008,2012,1484,False,1209301,12.3,0,,,,,,,,,,,,,,
+nbdpn_2015_state_data_pdf,race_ethnicity,OK,Oklahoma,2008,2012,342,False,267491,12.8,0,,,,,,,,,,,,,,
+nbdpn_2015_state_data_pdf,race_ethnicity,OR,Oregon,2008,2012,382,False,232085,16.5,0,,,,,,,,,,,,,,
+nbdpn_2015_state_data_pdf,race_ethnicity,PR,Puerto Rico,2008,2012,305,False,212875,14.3,0,,,,,,,,,,,,,,
+nbdpn_2015_state_data_pdf,race_ethnicity,RI,Rhode Island,2008,2012,93,False,54811,17.0,0,,,,,,,,,,,,,,
+nbdpn_2015_state_data_pdf,race_ethnicity,SC,South Carolina,2008,2012,323,False,299413,10.8,0,,,,,,,,,,,,,,
+nbdpn_2015_state_data_pdf,race_ethnicity,TN,Tennessee,2008,2012,594,False,406598,14.6,0,,,,,,,,,,,,,,
+nbdpn_2015_state_data_pdf,race_ethnicity,TX,Texas,2008,2011,2240,False,1569861,14.3,0,,,,,,,,,,,,,,
+nbdpn_2015_state_data_pdf,race_ethnicity,UT,Utah,2008,2012,410,False,264200,15.5,0,,,,,,,,,,,,,,
+nbdpn_2015_state_data_pdf,race_ethnicity,VA,Virginia,2008,2011,534,False,417016,12.8,0,,,,,,,,,,,,,,
+nbdpn_2015_state_data_pdf,race_ethnicity,VT,Vermont,2008,2012,43,False,30760,14.0,0,,,,,,,,,,,,,,
+nbdpn_2015_state_data_pdf,race_ethnicity,WI,Wisconsin,2008,2012,372,False,325567,11.4,0,,,,,,,,,,,,,,
+nbdpn_2015_state_data_pdf,race_ethnicity,WV,West Virginia,2008,2012,87,False,104731,8.3,0,,,,,,,,,,,,,,
+nbdpn_2016_state_data_pdf,race_ethnicity,AR,Arkansas,2009,2012,190,False,153792,12.4,0,,,,,,,,,,,,,,
+nbdpn_2016_state_data_pdf,race_ethnicity,AZ,Arizona,2009,2012,449,False,350113,12.8,0,,,,,,,,,,,,,,
+nbdpn_2016_state_data_pdf,race_ethnicity,CA,California,2009,2013,470,False,326993,14.4,0,,,,,,,,,,,,,,
+nbdpn_2016_state_data_pdf,race_ethnicity,CO,Colorado,2009,2013,796,False,333572,23.9,0,,,,,,,,,,,,,,
+nbdpn_2016_state_data_pdf,race_ethnicity,DE,Delaware,2009,2012,56,False,44869,12.5,0,,,,,,,,,,,,,,
+nbdpn_2016_state_data_pdf,race_ethnicity,FL,Florida,2009,2013,1457,False,1068594,13.6,0,,,,,,,,,,,,,,
+nbdpn_2016_state_data_pdf,race_ethnicity,GA-MACDP,Metropolitan Atlanta,2009,2013,459,False,220109,20.9,0,,,,,,,,,,,,,,
+nbdpn_2016_state_data_pdf,race_ethnicity,HI,Hawaii,2012,2012,29,False,18965,15.3,0,,,,,,,,,,,,,,
+nbdpn_2016_state_data_pdf,race_ethnicity,IA,Iowa,2009,2013,265,False,194062,13.7,0,,,,,,,,,,,,,,
+nbdpn_2016_state_data_pdf,race_ethnicity,IL,Illinois,2009,2013,1066,False,803766,13.3,0,,,,,,,,,,,,,,
+nbdpn_2016_state_data_pdf,race_ethnicity,KS,Kansas,2009,2013,217,False,193977,11.2,0,,,,,,,,,,,,,,
+nbdpn_2016_state_data_pdf,race_ethnicity,KY,Kentucky,2009,2013,302,False,279959,10.8,0,,,,,,,,,,,,,,
+nbdpn_2016_state_data_pdf,race_ethnicity,LA,Louisiana,2009,2013,177,False,186646,9.5,0,,,,,,,,,,,,,,
+nbdpn_2016_state_data_pdf,race_ethnicity,MA,Massachusetts,2009,2013,721,False,365243,19.7,0,,,,,,,,,,,,,,
+nbdpn_2016_state_data_pdf,race_ethnicity,MD,Maryland,2009,2013,373,False,366789,10.2,0,,,,,,,,,,,,,,
+nbdpn_2016_state_data_pdf,race_ethnicity,ME,Maine,2009,2013,79,False,64718,12.2,0,,,,,,,,,,,,,,
+nbdpn_2016_state_data_pdf,race_ethnicity,MI,Michigan,2009,2013,712,False,572776,12.4,0,,,,,,,,,,,,,,
+nbdpn_2016_state_data_pdf,race_ethnicity,MN,Minnesota,2009,2013,207,False,118308,17.5,0,,,,,,,,,,,,,,
+nbdpn_2016_state_data_pdf,race_ethnicity,MO,Missouri,2009,2013,519,False,382280,13.6,0,,,,,,,,,,,,,,
+nbdpn_2016_state_data_pdf,race_ethnicity,MS,Mississippi,2009,2013,191,False,199847,9.6,0,,,,,,,,,,,,,,
+nbdpn_2016_state_data_pdf,race_ethnicity,NC,North Carolina,2009,2013,775,False,608240,12.7,0,,,,,,,,,,,,,,
+nbdpn_2016_state_data_pdf,race_ethnicity,ND,North Dakota,2009,2013,53,False,47959,11.1,0,,,,,,,,,,,,,,
+nbdpn_2016_state_data_pdf,race_ethnicity,NE,Nebraska,2009,2013,244,False,130602,18.7,0,,,,,,,,,,,,,,
+nbdpn_2016_state_data_pdf,race_ethnicity,NJ,New Jersey,2009,2013,618,False,523109,11.8,0,,,,,,,,,,,,,,
+nbdpn_2016_state_data_pdf,race_ethnicity,NM,New Mexico,2009,2013,172,False,130274,13.2,0,,,,,,,,,,,,,,
+nbdpn_2016_state_data_pdf,race_ethnicity,NV,Nevada,2009,2013,244,False,177507,13.7,0,,,,,,,,,,,,,,
+nbdpn_2016_state_data_pdf,race_ethnicity,NY,New York,2009,2013,1518,False,1228354,12.4,0,,,,,,,,,,,,,,
+nbdpn_2016_state_data_pdf,race_ethnicity,OK,Oklahoma,2009,2013,341,False,266089,12.8,0,,,,,,,,,,,,,,
+nbdpn_2016_state_data_pdf,race_ethnicity,OR,Oregon,2009,2013,431,False,228115,18.9,0,,,,,,,,,,,,,,
+nbdpn_2016_state_data_pdf,race_ethnicity,PR,Puerto Rico,2009,2013,268,False,203719,13.2,0,,,,,,,,,,,,,,
+nbdpn_2016_state_data_pdf,race_ethnicity,RI,Rhode Island,2009,2013,93,False,53843,17.3,0,,,,,,,,,,,,,,
+nbdpn_2016_state_data_pdf,race_ethnicity,SC,South Carolina,2009,2013,328,False,292526,11.2,0,,,,,,,,,,,,,,
+nbdpn_2016_state_data_pdf,race_ethnicity,TN,Tennessee,2009,2012,456,False,321118,14.2,0,,,,,,,,,,,,,,
+nbdpn_2016_state_data_pdf,race_ethnicity,TX,Texas,2009,2013,2802,False,1934167,14.5,0,,,,,,,,,,,,,,
+nbdpn_2016_state_data_pdf,race_ethnicity,UT,Utah,2009,2013,417,False,259509,16.1,0,,,,,,,,,,,,,,
+nbdpn_2016_state_data_pdf,race_ethnicity,VA,Virginia,2009,2011,390,False,310438,12.6,0,,,,,,,,,,,,,,
+nbdpn_2016_state_data_pdf,race_ethnicity,VT,Vermont,2009,2013,33,False,30391,10.9,0,,,,,,,,,,,,,,
+nbdpn_2016_state_data_pdf,race_ethnicity,WI,Wisconsin,2009,2013,358,False,319903,11.2,0,,,,,,,,,,,,,,
+nbdpn_2016_state_data_pdf,race_ethnicity,WV,West Virginia,2009,2013,74,False,92246,8.0,0,,,,,,,,,,,,,,
+nbdpn_2017_supplement_pdf,race_ethnicity,AK,Alaska,2010,2012,63,False,34174,18.4,0,,,,,,,,,,,,,,
+nbdpn_2017_supplement_pdf,race_ethnicity,AR,Arkansas,2010,2013,209,False,152017,13.7,0,,,,,,,,,,,,,,
+nbdpn_2017_supplement_pdf,race_ethnicity,AZ,Arizona,2010,2013,444,False,342614,13.0,0,,,,,,,,,,,,,,
+nbdpn_2017_supplement_pdf,race_ethnicity,CA,California,2010,2014,507,False,323512,15.7,0,,,,,,,,,,,,,,
+nbdpn_2017_supplement_pdf,race_ethnicity,CO,Colorado,2010,2014,733,False,327457,22.4,0,,,,,,,,,,,,,,
+nbdpn_2017_supplement_pdf,race_ethnicity,DE,Delaware,2010,2014,79,False,52546,15.0,0,,,,,,,,,,,,,,
+nbdpn_2017_supplement_pdf,race_ethnicity,FL,Florida,2010,2014,1443,False,1067186,13.5,0,,,,,,,,,,,,,,
+nbdpn_2017_supplement_pdf,race_ethnicity,GA-MACDP,Metropolitan Atlanta,2010,2014,399,False,204011,19.6,0,,,,,,,,,,,,,,
+nbdpn_2017_supplement_pdf,race_ethnicity,HI,Hawaii,2012,2012,29,False,18965,15.3,0,,,,,,,,,,,,,,
+nbdpn_2017_supplement_pdf,race_ethnicity,IA,Iowa,2010,2014,265,False,194087,13.7,0,,,,,,,,,,,,,,
+nbdpn_2017_supplement_pdf,race_ethnicity,IL,Illinois,2010,2014,1087,False,800824,13.6,0,,,,,,,,,,,,,,
+nbdpn_2017_supplement_pdf,race_ethnicity,IN,Indiana,2010,2014,362,False,416149,8.7,0,,,,,,,,,,,,,,
+nbdpn_2017_supplement_pdf,race_ethnicity,KS,Kansas,2010,2014,204,False,191616,10.6,0,,,,,,,,,,,,,,
+nbdpn_2017_supplement_pdf,race_ethnicity,KY,Kentucky,2010,2014,364,False,279005,13.0,0,,,,,,,,,,,,,,
+nbdpn_2017_supplement_pdf,race_ethnicity,LA,Louisiana,2010,2014,226,False,197228,11.5,0,,,,,,,,,,,,,,
+nbdpn_2017_supplement_pdf,race_ethnicity,MA,Massachusetts,2010,2014,823,False,362130,22.7,0,,,,,,,,,,,,,,
+nbdpn_2017_supplement_pdf,race_ethnicity,MD,Maryland,2010,2014,365,False,364980,10.0,0,,,,,,,,,,,,,,
+nbdpn_2017_supplement_pdf,race_ethnicity,ME,Maine,2010,2014,82,False,63946,12.8,0,,,,,,,,,,,,,,
+nbdpn_2017_supplement_pdf,race_ethnicity,MI,Michigan,2010,2013,577,False,455364,12.7,0,,,,,,,,,,,,,,
+nbdpn_2017_supplement_pdf,race_ethnicity,MN,Minnesota,2010,2014,225,False,119075,18.9,0,,,,,,,,,,,,,,
+nbdpn_2017_supplement_pdf,race_ethnicity,MO,Missouri,2010,2014,491,False,378535,13.0,0,,,,,,,,,,,,,,
+nbdpn_2017_supplement_pdf,race_ethnicity,MS,Mississippi,2010,2014,149,False,195773,7.6,0,,,,,,,,,,,,,,
+nbdpn_2017_supplement_pdf,race_ethnicity,NC,North Carolina,2010,2014,800,False,602403,13.3,0,,,,,,,,,,,,,,
+nbdpn_2017_supplement_pdf,race_ethnicity,ND,North Dakota,2010,2014,56,False,50334,11.1,0,,,,,,,,,,,,,,
+nbdpn_2017_supplement_pdf,race_ethnicity,NE,Nebraska,2010,2014,238,False,130462,18.2,0,,,,,,,,,,,,,,
+nbdpn_2017_supplement_pdf,race_ethnicity,NJ,New Jersey,2010,2014,622,False,520962,11.9,0,,,,,,,,,,,,,,
+nbdpn_2017_supplement_pdf,race_ethnicity,NM,New Mexico,2010,2014,191,False,127191,15.0,0,,,,,,,,,,,,,,
+nbdpn_2017_supplement_pdf,race_ethnicity,NV,Nevada,2010,2014,214,False,175642,12.2,0,,,,,,,,,,,,,,
+nbdpn_2017_supplement_pdf,race_ethnicity,NY,New York,2010,2014,1693,False,1195148,14.2,0,,,,,,,,,,,,,,
+nbdpn_2017_supplement_pdf,race_ethnicity,OK,Oklahoma,2010,2014,347,False,264834,13.1,0,,,,,,,,,,,,,,
+nbdpn_2017_supplement_pdf,race_ethnicity,OR,Oregon,2010,2014,426,False,225611,18.9,0,,,,,,,,,,,,,,
+nbdpn_2017_supplement_pdf,race_ethnicity,PR,Puerto Rico,2010,2014,251,False,193374,13.0,0,,,,,,,,,,,,,,
+nbdpn_2017_supplement_pdf,race_ethnicity,RI,Rhode Island,2010,2014,81,False,53640,15.1,0,,,,,,,,,,,,,,
+nbdpn_2017_supplement_pdf,race_ethnicity,SC,South Carolina,2010,2014,337,False,287137,11.7,0,,,,,,,,,,,,,,
+nbdpn_2017_supplement_pdf,race_ethnicity,TN,Tennessee,2010,2014,579,False,400572,14.5,0,,,,,,,,,,,,,,
+nbdpn_2017_supplement_pdf,race_ethnicity,TX,Texas,2010,2014,2795,False,1932050,14.5,0,,,,,,,,,,,,,,
+nbdpn_2017_supplement_pdf,race_ethnicity,UT,Utah,2010,2014,417,False,256824,16.2,0,,,,,,,,,,,,,,
+nbdpn_2017_supplement_pdf,race_ethnicity,VA,Virginia,2010,2014,605,False,513043,11.8,0,,,,,,,,,,,,,,
+nbdpn_2017_supplement_pdf,race_ethnicity,VT,Vermont,2010,2014,32,False,30412,10.5,0,,,,,,,,,,,,,,
+nbdpn_2017_supplement_pdf,race_ethnicity,WA,Washington,2010,2014,571,False,437250,13.1,0,,,,,,,,,,,,,,
+nbdpn_2017_supplement_pdf,race_ethnicity,WI,Wisconsin,2010,2014,354,False,316115,11.2,0,,,,,,,,,,,,,,
+nbdpn_2017_supplement_pdf,race_ethnicity,WV,West Virginia,2010,2014,70,False,91332,7.7,0,,,,,,,,,,,,,,
+nbdpn_2018_supplement_pdf,race_ethnicity,AK,Alaska,2011,2014,74,False,45578,16.2,0,,,,,,,,,,,,,,
+nbdpn_2018_supplement_pdf,race_ethnicity,AZ,Arizona,2011,2015,580,False,427533,13.6,0,,,,,,,,,,,,,,
+nbdpn_2018_supplement_pdf,race_ethnicity,CO,Colorado,2011,2015,739,False,327683,22.6,0,,,,,,,,,,,,,,
+nbdpn_2018_supplement_pdf,race_ethnicity,DE,Delaware,2011,2015,78,False,52397,14.9,0,,,,,,,,,,,,,,
+nbdpn_2018_supplement_pdf,race_ethnicity,FL,Florida,2011,2015,1413,False,1077568,13.1,0,,,,,,,,,,,,,,
+nbdpn_2018_supplement_pdf,race_ethnicity,GA-MACDP,Metropolitan Atlanta,2011,2015,311,False,191043,16.3,0,,,,,,,,,,,,,,
+nbdpn_2018_supplement_pdf,race_ethnicity,HI,Hawaii,2012,2012,27,False,18985,14.2,0,,,,,,,,,,,,,,
+nbdpn_2018_supplement_pdf,race_ethnicity,IA,Iowa,2011,2015,264,False,195072,13.5,0,,,,,,,,,,,,,,
+nbdpn_2018_supplement_pdf,race_ethnicity,IL,Illinois,2011,2015,1102,False,793927,13.9,0,,,,,,,,,,,,,,
+nbdpn_2018_supplement_pdf,race_ethnicity,IN,Indiana,2011,2015,484,False,416845,11.6,0,,,,,,,,,,,,,,
+nbdpn_2018_supplement_pdf,race_ethnicity,KS,Kansas,2011,2015,205,False,190042,10.8,0,,,,,,,,,,,,,,
+nbdpn_2018_supplement_pdf,race_ethnicity,KY,Kentucky,2011,2015,426,False,277569,15.3,0,,,,,,,,,,,,,,
+nbdpn_2018_supplement_pdf,race_ethnicity,LA,Louisiana,2011,2015,299,False,240953,12.4,0,,,,,,,,,,,,,,
+nbdpn_2018_supplement_pdf,race_ethnicity,MA,Massachusetts,2011,2015,924,False,360779,25.6,0,,,,,,,,,,,,,,
+nbdpn_2018_supplement_pdf,race_ethnicity,MD,Maryland,2011,2015,359,False,364741,9.8,0,,,,,,,,,,,,,,
+nbdpn_2018_supplement_pdf,race_ethnicity,ME,Maine,2011,2015,81,False,63583,12.7,0,,,,,,,,,,,,,,
+nbdpn_2018_supplement_pdf,race_ethnicity,MI,Michigan,2011,2015,815,False,568365,14.3,0,,,,,,,,,,,,,,
+nbdpn_2018_supplement_pdf,race_ethnicity,MN,Minnesota,2011,2015,218,False,120534,18.1,0,,,,,,,,,,,,,,
+nbdpn_2018_supplement_pdf,race_ethnicity,MO,Missouri,2011,2015,516,False,376859,13.7,0,,,,,,,,,,,,,,
+nbdpn_2018_supplement_pdf,race_ethnicity,MS,Mississippi,2011,2015,277,False,194187,14.3,0,,,,,,,,,,,,,,
+nbdpn_2018_supplement_pdf,race_ethnicity,NC,North Carolina,2011,2015,790,False,600928,13.1,0,,,,,,,,,,,,,,
+nbdpn_2018_supplement_pdf,race_ethnicity,NE,Nebraska,2011,2015,699,False,131223,53.3,0,,,,,,,,,,,,,,
+nbdpn_2018_supplement_pdf,race_ethnicity,NJ,New Jersey,2011,2015,611,False,516499,11.8,0,,,,,,,,,,,,,,
+nbdpn_2018_supplement_pdf,race_ethnicity,NM,New Mexico,2011,2015,169,False,124564,13.6,0,,,,,,,,,,,,,,
+nbdpn_2018_supplement_pdf,race_ethnicity,NV,Nevada,2011,2015,204,False,175629,11.6,0,,,,,,,,,,,,,,
+nbdpn_2018_supplement_pdf,race_ethnicity,NY,New York,2011,2015,1583,False,1188246,13.3,0,,,,,,,,,,,,,,
+nbdpn_2018_supplement_pdf,race_ethnicity,OH,Ohio,2011,2015,703,False,698003,10.1,0,,,,,,,,,,,,,,
+nbdpn_2018_supplement_pdf,race_ethnicity,OK,Oklahoma,2011,2015,319,False,264761,12.0,0,,,,,,,,,,,,,,
+nbdpn_2018_supplement_pdf,race_ethnicity,OR,Oregon,2011,2015,419,False,224727,18.6,0,,,,,,,,,,,,,,
+nbdpn_2018_supplement_pdf,race_ethnicity,PR,Puerto Rico,2011,2015,204,False,182395,11.2,0,,,,,,,,,,,,,,
+nbdpn_2018_supplement_pdf,race_ethnicity,RI,Rhode Island,2011,2015,69,False,53998,12.8,0,,,,,,,,,,,,,,
+nbdpn_2018_supplement_pdf,race_ethnicity,SC,South Carolina,2011,2015,337,False,286946,11.7,0,,,,,,,,,,,,,,
+nbdpn_2018_supplement_pdf,race_ethnicity,TN,Tennessee,2011,2015,598,False,402601,14.9,0,,,,,,,,,,,,,,
+nbdpn_2018_supplement_pdf,race_ethnicity,TX,Texas,2011,2015,2717,False,1949743,13.9,0,,,,,,,,,,,,,,
+nbdpn_2018_supplement_pdf,race_ethnicity,UT,Utah,2011,2015,442,False,255436,17.3,0,,,,,,,,,,,,,,
+nbdpn_2018_supplement_pdf,race_ethnicity,VA,Virginia,2011,2015,613,False,508831,12.0,0,,,,,,,,,,,,,,
+nbdpn_2018_supplement_pdf,race_ethnicity,VT,Vermont,2011,2015,32,False,30093,10.6,0,,,,,,,,,,,,,,
+nbdpn_2018_supplement_pdf,race_ethnicity,WA,Washington,2011,2015,652,False,439788,14.8,0,,,,,,,,,,,,,,
+nbdpn_2018_supplement_pdf,race_ethnicity,WI,Wisconsin,2011,2015,342,False,314632,10.9,0,,,,,,,,,,,,,,
+nbdpn_2018_supplement_pdf,race_ethnicity,WV,West Virginia,2011,2015,62,False,90622,6.8,0,,,,,,,,,,,,,,
+nbdpn_2019_supplement_pdf,race_ethnicity,AK,Alaska,2012,2015,56,False,45434,12.3,0,,,,,,,,,,,,,,
+nbdpn_2019_supplement_pdf,race_ethnicity,AR,Arkansas,2012,2015,192,False,153032,12.5,0,,,,,,,,,,,,,,
+nbdpn_2019_supplement_pdf,race_ethnicity,AZ,Arizona,2012,2016,624,False,428584,14.6,1,,,,,,,,,,,,,,
+nbdpn_2019_supplement_pdf,race_ethnicity,CA,California,2012,2016,505,False,317824,15.9,1,,,,,,,,,,,,,,
+nbdpn_2019_supplement_pdf,race_ethnicity,CO,Colorado,2012,2016,733,False,329245,22.3,1,,,,,,,,,,,,,,
+nbdpn_2019_supplement_pdf,race_ethnicity,DE,Delaware,2012,2016,80,False,52695,15.2,1,,,,,,,,,,,,,,
+nbdpn_2019_supplement_pdf,race_ethnicity,FL,Florida,2012,2016,1384,False,1089749,12.7,1,,,,,,,,,,,,,,
+nbdpn_2019_supplement_pdf,race_ethnicity,GA-MACDP,Metropolitan Atlanta,2012,2016,238,False,177217,13.4,0,,,,,,,,,,,,,,
+nbdpn_2019_supplement_pdf,race_ethnicity,HI,Hawaii,2012,2012,29,False,18985,15.3,0,,,,,,,,,,,,,,
+nbdpn_2019_supplement_pdf,race_ethnicity,IA,Iowa,2012,2016,270,False,196096,13.8,1,,,,,,,,,,,,,,
+nbdpn_2019_supplement_pdf,race_ethnicity,IL,Illinois,2012,2016,1118,False,787160,14.2,1,,,,,,,,,,,,,,
+nbdpn_2019_supplement_pdf,race_ethnicity,IN,Indiana,2012,2016,555,False,415215,13.4,1,,,,,,,,,,,,,,
+nbdpn_2019_supplement_pdf,race_ethnicity,KS,Kansas,2012,2016,198,False,188392,10.5,1,,,,,,,,,,,,,,
+nbdpn_2019_supplement_pdf,race_ethnicity,KY,Kentucky,2012,2016,406,False,277642,14.6,1,,,,,,,,,,,,,,
+nbdpn_2019_supplement_pdf,race_ethnicity,LA,Louisiana,2012,2016,301,False,248758,12.1,1,,,,,,,,,,,,,,
+nbdpn_2019_supplement_pdf,race_ethnicity,MA,Massachusetts,2012,2016,918,False,358924,25.6,1,,,,,,,,,,,,,,
+nbdpn_2019_supplement_pdf,race_ethnicity,MD,Maryland,2012,2016,359,False,364762,9.8,1,,,,,,,,,,,,,,
+nbdpn_2019_supplement_pdf,race_ethnicity,ME,Maine,2012,2016,73,False,63584,11.5,1,,,,,,,,,,,,,,
+nbdpn_2019_supplement_pdf,race_ethnicity,MI,Michigan,2012,2016,784,False,567485,13.8,1,,,,,,,,,,,,,,
+nbdpn_2019_supplement_pdf,race_ethnicity,MN,Minnesota,2012,2016,210,False,121372,17.3,1,,,,,,,,,,,,,,
+nbdpn_2019_supplement_pdf,race_ethnicity,MO,Missouri,2012,2016,556,False,375454,14.8,1,,,,,,,,,,,,,,
+nbdpn_2019_supplement_pdf,race_ethnicity,MS,Mississippi,2012,2016,261,False,192361,13.6,1,,,,,,,,,,,,,,
+nbdpn_2019_supplement_pdf,race_ethnicity,NC,North Carolina,2012,2016,784,False,601289,13.0,1,,,,,,,,,,,,,,
+nbdpn_2019_supplement_pdf,race_ethnicity,NE,Nebraska,2012,2016,240,False,132099,18.2,1,,,,,,,,,,,,,,
+nbdpn_2019_supplement_pdf,race_ethnicity,NJ,New Jersey,2012,2016,574,False,513596,11.2,1,,,,,,,,,,,,,,
+nbdpn_2019_supplement_pdf,race_ethnicity,NM,New Mexico,2012,2016,156,False,121568,12.8,1,,,,,,,,,,,,,,
+nbdpn_2019_supplement_pdf,race_ethnicity,NV,Nevada,2012,2016,206,False,175805,11.7,1,,,,,,,,,,,,,,
+nbdpn_2019_supplement_pdf,race_ethnicity,NY,New York,2012,2016,1573,False,1207190,13.0,1,,,,,,,,,,,,,,
+nbdpn_2019_supplement_pdf,race_ethnicity,OH,Ohio,2012,2016,1009,False,698050,14.5,1,,,,,,,,,,,,,,
+nbdpn_2019_supplement_pdf,race_ethnicity,OK,Oklahoma,2012,2016,295,False,265116,11.1,1,,,,,,,,,,,,,,
+nbdpn_2019_supplement_pdf,race_ethnicity,OR,Oregon,2012,2016,409,False,224189,18.2,1,,,,,,,,,,,,,,
+nbdpn_2019_supplement_pdf,race_ethnicity,PR,Puerto Rico,2012,2016,187,False,169611,11.0,0,,,,,,,,,,,,,,
+nbdpn_2019_supplement_pdf,race_ethnicity,RI,Rhode Island,2012,2016,80,False,54082,14.8,1,,,,,,,,,,,,,,
+nbdpn_2019_supplement_pdf,race_ethnicity,SC,South Carolina,2012,2016,354,False,286946,12.3,1,,,,,,,,,,,,,,
+nbdpn_2019_supplement_pdf,race_ethnicity,TN,Tennessee,2012,2016,597,False,403894,14.8,1,,,,,,,,,,,,,,
+nbdpn_2019_supplement_pdf,race_ethnicity,TX,Texas,2012,2016,2738,False,1970918,13.9,1,,,,,,,,,,,,,,
+nbdpn_2019_supplement_pdf,race_ethnicity,UT,Utah,2012,2016,438,False,254778,17.2,1,,,,,,,,,,,,,,
+nbdpn_2019_supplement_pdf,race_ethnicity,VT,Vermont,2012,2016,27,False,29770,9.1,1,,,,,,,,,,,,,,
+nbdpn_2019_supplement_pdf,race_ethnicity,WA,Washington,2012,2016,649,False,443348,14.6,1,,,,,,,,,,,,,,
+nbdpn_2019_supplement_pdf,race_ethnicity,WI,Wisconsin,2012,2016,340,False,316613,10.7,1,,,,,,,,,,,,,,
+nbdpn_2019_supplement_pdf,race_ethnicity,WV,West Virginia,2012,2016,55,False,89124,6.2,1,,,,,,,,,,,,,,
+nbdpn_2022_state_data_pdf,race_ethnicity,AR,Arkansas,2014,2017,215,False,152794,14.1,2,,,,,,,,,,,,,,
+nbdpn_2022_state_data_pdf,race_ethnicity,AZ,Arizona,2014,2018,603,False,418278,14.4,3,,,,,,,,,,,,,,
+nbdpn_2022_state_data_pdf,race_ethnicity,CA,California,2014,2018,513,False,310281,16.5,3,,,,,,,,,,,,,,
+nbdpn_2022_state_data_pdf,race_ethnicity,CO,Colorado,2014,2018,700,False,326321,21.5,3,,,,,,,,,,,,,,
+nbdpn_2022_state_data_pdf,race_ethnicity,DE,Delaware,2014,2018,97,False,54474,17.8,3,,,,,,,,,,,,,,
+nbdpn_2022_state_data_pdf,race_ethnicity,FL,Florida,2014,2018,1404,False,1107528,12.7,3,,,,,,,,,,,,,,
+nbdpn_2022_state_data_pdf,race_ethnicity,GA-MACDP,Metropolitan Atlanta,2014,2018,218,False,176508,12.4,0,,,,,,,,,,,,,,
+nbdpn_2022_state_data_pdf,race_ethnicity,IA,Iowa,2014,2017,237,False,156891,15.1,2,,,,,,,,,,,,,,
+nbdpn_2022_state_data_pdf,race_ethnicity,IL,Illinois,2014,2018,1102,False,765308,14.4,3,,,,,,,,,,,,,,
+nbdpn_2022_state_data_pdf,race_ethnicity,IN,Indiana,2014,2018,551,False,408728,13.5,3,,,,,,,,,,,,,,
+nbdpn_2022_state_data_pdf,race_ethnicity,KS,Kansas,2014,2018,211,False,181997,11.6,3,,,,,,,,,,,,,,
+nbdpn_2022_state_data_pdf,race_ethnicity,KY,Kentucky,2014,2018,367,False,275341,13.3,3,,,,,,,,,,,,,,
+nbdpn_2022_state_data_pdf,race_ethnicity,LA,Louisiana,2014,2017,275,False,238758,11.5,2,,,,,,,,,,,,,,
+nbdpn_2022_state_data_pdf,race_ethnicity,MA,Massachusetts,2014,2018,1031,False,354475,29.1,3,,,,,,,,,,,,,,
+nbdpn_2022_state_data_pdf,race_ethnicity,MD,Maryland,2014,2018,325,False,362831,9.0,3,,,,,,,,,,,,,,
+nbdpn_2022_state_data_pdf,race_ethnicity,ME,Maine,2014,2017,62,False,48796,12.7,2,,,,,,,,,,,,,,
+nbdpn_2022_state_data_pdf,race_ethnicity,MN,Minnesota,2014,2018,518,False,331901,15.6,3,,,,,,,,,,,,,,
+nbdpn_2022_state_data_pdf,race_ethnicity,MS,Mississippi,2014,2018,157,False,189440,8.3,3,,,,,,,,,,,,,,
+nbdpn_2022_state_data_pdf,race_ethnicity,NC,North Carolina,2014,2018,837,False,601595,13.9,3,,,,,,,,,,,,,,
+nbdpn_2022_state_data_pdf,race_ethnicity,NJ,New Jersey,2014,2018,571,False,509721,11.2,3,,,,,,,,,,,,,,
+nbdpn_2022_state_data_pdf,race_ethnicity,NM,New Mexico,2014,2018,157,False,114267,13.7,3,,,,,,,,,,,,,,
+nbdpn_2022_state_data_pdf,race_ethnicity,NY,New York,2014,2018,1516,False,1187108,12.8,3,,,,,,,,,,,,,,
+nbdpn_2022_state_data_pdf,race_ethnicity,OH,Ohio,2014,2018,1313,False,692695,19.0,3,,,,,,,,,,,,,,
+nbdpn_2022_state_data_pdf,race_ethnicity,OK,Oklahoma,2014,2018,301,False,259040,11.6,3,,,,,,,,,,,,,,
+nbdpn_2022_state_data_pdf,race_ethnicity,PR,Puerto Rico,2014,2018,159,False,140029,11.4,0,,,,,,,,,,,,,,
+nbdpn_2022_state_data_pdf,race_ethnicity,RI,Rhode Island,2014,2018,98,False,53577,18.3,3,,,,,,,,,,,,,,
+nbdpn_2022_state_data_pdf,race_ethnicity,SC,South Carolina,2014,2018,354,False,286801,12.3,3,,,,,,,,,,,,,,
+nbdpn_2022_state_data_pdf,race_ethnicity,TN,Tennessee,2014,2018,572,False,405499,14.1,3,,,,,,,,,,,,,,
+nbdpn_2022_state_data_pdf,race_ethnicity,TX,Texas,2014,2017,2210,False,1581796,14.0,2,,,,,,,,,,,,,,
+nbdpn_2022_state_data_pdf,race_ethnicity,UT,Utah,2014,2018,467,False,248215,18.8,3,,,,,,,,,,,,,,
+nbdpn_2022_state_data_pdf,race_ethnicity,VA,Virginia,2014,2018,626,False,503868,12.4,3,,,,,,,,,,,,,,
+nbdpn_2022_state_data_pdf,race_ethnicity,VT,Vermont,2014,2018,27,False,28878,9.3,3,,,,,,,,,,,,,,
+nbdpn_2022_state_data_pdf,race_ethnicity,WI,Wisconsin,2015,2018,372,False,280671,13.3,3,,,,,,,,,,,,,,
+nbdpn_2022_state_data_pdf,race_ethnicity,WV,West Virginia,2014,2018,65,False,84318,7.7,3,,,,,,,,,,,,,,
+nbdpn_2024_data_directory_pdf,race_ethnicity,AR,Arkansas,2016,2018,171,False,112533,15.2,3,0,112812,46,46,46,4.077580399248307,4.077580399248307,4.077580399248307,0.9975268588448037,True,,0.26834055851965477,0.26834055851965477,0.26834055851965477
+nbdpn_2024_data_directory_pdf,race_ethnicity,AZ,Arizona,2016,2020,581,False,402571,14.4,5,0,403437,235,235,235,5.8249491246464755,5.8249491246464755,5.8249491246464755,0.9978534442800239,True,,0.4036068148120579,0.4036068148120579,0.4036068148120579
+nbdpn_2024_data_directory_pdf,race_ethnicity,CA,California,2016,2020,514,False,300442,17.1,5,0,2282143,819,819,819,3.588732169719426,3.588732169719426,3.588732169719426,0.13164906844137286,False,,0.2097676790923821,0.2097676790923821,0.2097676790923821
+nbdpn_2024_data_directory_pdf,race_ethnicity,CO,Colorado,2016,2020,606,False,318357,19.0,5,0,318243,276,276,276,8.672618093720835,8.672618093720835,8.672618093720835,1.000358216834306,True,,0.4556086928156244,0.4556086928156244,0.4556086928156244
+nbdpn_2024_data_directory_pdf,race_ethnicity,DE,Delaware,2016,2020,91,False,53075,17.1,5,3,53422,,36,60,,6.7387967504024555,11.231327917337426,0.9935045486878066,True,,,0.3930347665138575,0.6550579441897625
+nbdpn_2024_data_directory_pdf,race_ethnicity,FL,Florida,2016,2020,1424,False,1092491,13.0,5,0,1099867,241,241,241,2.1911740237683284,2.1911740237683284,2.1911740237683284,0.9932937346060933,True,,0.16810659412926157,0.16810659412926157,0.16810659412926157
+nbdpn_2024_data_directory_pdf,race_ethnicity,GA-MACDP,Metropolitan Atlanta,2016,2020,227,False,171397,13.2,0,,,,,,,,,,,,,,
+nbdpn_2024_data_directory_pdf,race_ethnicity,HI,Hawaii,2016,2017,49,False,30955,15.8,2,2,35576,,2,18,,0.5621767483696875,5.059590735327187,0.8701090622891837,False,,,0.03551465560364015,0.31963190043276135
+nbdpn_2024_data_directory_pdf,race_ethnicity,IA,Iowa,2016,2020,290,False,188907,15.4,5,0,189381,195,195,195,10.296703470781123,10.296703470781123,10.296703470781123,0.997497109002487,True,,0.6707308146740861,0.6707308146740861,0.6707308146740861
+nbdpn_2024_data_directory_pdf,race_ethnicity,IL,Illinois,2016,2020,1084,False,722134,15.0,5,0,722076,538,538,538,7.450739257363491,7.450739257363491,7.450739257363491,1.000080323954819,True,,0.4963498286786833,0.4963498286786833,0.4963498286786833
+nbdpn_2024_data_directory_pdf,race_ethnicity,IN,Indiana,2016,2020,549,False,394432,13.9,5,0,406382,294,294,294,7.234572397399491,7.234572397399491,7.234572397399491,0.9705941700173728,True,,0.5197717413207789,0.5197717413207789,0.5197717413207789
+nbdpn_2024_data_directory_pdf,race_ethnicity,KS,Kansas,2016,2020,220,False,173529,12.7,5,0,180604,126,126,126,6.976589665788133,6.976589665788133,6.976589665788133,0.9608258953290071,True,,0.5502911945975222,0.5502911945975222,0.5502911945975222
+nbdpn_2024_data_directory_pdf,race_ethnicity,KY,Kentucky,2016,2020,317,False,267768,11.8,5,0,268860,159,159,159,5.913858513724615,5.913858513724615,5.913858513724615,0.9959384066056683,True,,0.49954008407035105,0.49954008407035105,0.49954008407035105
+nbdpn_2024_data_directory_pdf,race_ethnicity,LA,Louisiana,2016,2020,359,False,286549,12.5,5,0,300080,148,148,148,4.932018128499067,4.932018128499067,4.932018128499067,0.9549086910157292,True,,0.3936670926750081,0.3936670926750081,0.3936670926750081
+nbdpn_2024_data_directory_pdf,race_ethnicity,MA,Massachusetts,2016,2020,1110,False,346689,32.0,5,0,346673,221,221,221,6.374883535781557,6.374883535781557,6.374883535781557,1.000046153002974,True,,0.19910828812041192,0.19910828812041192,0.19910828812041192
+nbdpn_2024_data_directory_pdf,race_ethnicity,MD,Maryland,2016,2020,310,False,354375,8.7,5,0,354589,176,176,176,4.963492945353635,4.963492945353635,4.963492945353635,0.9993964843805081,True,,0.567399294357966,0.567399294357966,0.567399294357966
+nbdpn_2024_data_directory_pdf,race_ethnicity,ME,Maine,2016,2020,62,False,58589,10.6,5,5,60632,,5,45,,0.8246470510621454,7.421823459559309,0.9663049214936007,True,,,0.07792781624948393,0.7013503462453554
+nbdpn_2024_data_directory_pdf,race_ethnicity,MI,Michigan,2016,2020,1016,False,542315,18.7,5,0,546733,217,217,217,3.96903058714217,3.96903058714217,3.96903058714217,0.991919273210141,True,,0.21185677390413446,0.21185677390413446,0.21185677390413446
+nbdpn_2024_data_directory_pdf,race_ethnicity,MN,Minnesota,2016,2020,525,False,322504,16.3,5,0,335158,243,243,243,7.2503117932437835,7.2503117932437835,7.2503117932437835,0.962244672661849,True,,0.44538181991777015,0.44538181991777015,0.44538181991777015
+nbdpn_2024_data_directory_pdf,race_ethnicity,MO,Missouri,2016,2020,520,False,363273,14.3,5,0,362420,157,157,157,4.3319905082500965,4.3319905082500965,4.3319905082500965,1.002353622868495,True,,0.30263368998144946,0.30263368998144946,0.30263368998144946
+nbdpn_2024_data_directory_pdf,race_ethnicity,NC,North Carolina,2016,2020,817,False,595301,13.7,5,0,595313,285,285,285,4.787397553891818,4.787397553891818,4.787397553891818,0.9999798425366152,True,,0.3488301776290518,0.3488301776290518,0.3488301776290518
+nbdpn_2024_data_directory_pdf,race_ethnicity,NH,New Hampshire,2018,2020,8,False,35585,2.2,3,2,35625,,20,36,,5.614035087719298,10.105263157894736,0.9988771929824561,True,,,2.49719298245614,4.494947368421053
+nbdpn_2024_data_directory_pdf,race_ethnicity,NJ,New Jersey,2016,2020,557,False,516442,10.8,5,0,502659,427,427,427,8.494824523185699,8.494824523185699,8.494824523185699,1.027420179485496,True,,0.7876273189233517,0.7876273189233517,0.7876273189233517
+nbdpn_2024_data_directory_pdf,race_ethnicity,NM,New Mexico,2016,2020,153,False,107105,14.3,5,4,116361,,14,46,,1.203152258918366,3.953214565017489,0.9204544477960829,False,,,0.08422458999441282,0.2767379385530707
+nbdpn_2024_data_directory_pdf,race_ethnicity,NV,Nevada,2016,2020,268,False,178832,15.0,5,0,176423,91,91,91,5.158057622872302,5.158057622872302,5.158057622872302,1.0136546822126367,True,,0.344188716721455,0.344188716721455,0.344188716721455
+nbdpn_2024_data_directory_pdf,race_ethnicity,NY,New York,2016,2020,1467,False,1141958,12.8,5,0,1121135,575,575,575,5.1287311519130165,5.1287311519130165,5.1287311519130165,1.0185731423958757,True,,0.39923623509040795,0.39923623509040795,0.39923623509040795
+nbdpn_2024_data_directory_pdf,race_ethnicity,OK,Oklahoma,2016,2020,305,False,249382,12.2,5,0,249372,119,119,119,4.7719872319266,4.7719872319266,4.7719872319266,1.0000401007330415,True,,0.3901795802860063,0.3901795802860063,0.3901795802860063
+nbdpn_2024_data_directory_pdf,race_ethnicity,OR,Oregon,2016,2020,320,False,208659,15.3,5,0,213032,171,171,171,8.026963085358068,8.026963085358068,8.026963085358068,0.9794725675015961,True,,0.5234056532586653,0.5234056532586653,0.5234056532586653
+nbdpn_2024_data_directory_pdf,race_ethnicity,PR,Puerto Rico,2016,2020,145,False,113746,12.7,0,,,,,,,,,,,,,,
+nbdpn_2024_data_directory_pdf,race_ethnicity,RI,Rhode Island,2016,2020,109,False,52134,20.9,5,3,52218,,29,53,,5.55364050710483,10.149756788846759,0.9983913593013903,True,,,0.2656270588967002,0.48545634901810725
+nbdpn_2024_data_directory_pdf,race_ethnicity,SC,South Carolina,2016,2020,374,False,263374,14.2,5,0,283782,187,187,187,6.58956522964811,6.58956522964811,6.58956522964811,0.9280856432049954,False,,0.46404282160249766,0.46404282160249766,0.46404282160249766
+nbdpn_2024_data_directory_pdf,race_ethnicity,TN,Tennessee,2016,2020,588,False,401632,14.6,5,0,401713,143,143,143,3.5597553477233745,3.5597553477233745,3.5597553477233745,0.9997983635082758,True,,0.24314824146544803,0.24314824146544803,0.24314824146544803
+nbdpn_2024_data_directory_pdf,race_ethnicity,TX,Texas,2016,2019,2292,False,1533091,15.0,4,0,1536320,630,630,630,4.100708185794626,4.100708185794626,4.100708185794626,0.9978982243282649,True,,0.2742913967394445,0.2742913967394445,0.2742913967394445
+nbdpn_2024_data_directory_pdf,race_ethnicity,UT,Utah,2016,2020,433,False,238831,18.1,5,0,238786,331,331,331,13.86178419170303,13.86178419170303,13.86178419170303,1.0001884532594039,True,,0.7645782402514149,0.7645782402514149,0.7645782402514149
+nbdpn_2024_data_directory_pdf,race_ethnicity,VA,Virginia,2016,2020,605,False,493824,12.3,5,0,494872,204,204,204,4.122278084029809,4.122278084029809,4.122278084029809,0.9978822806705573,True,,0.33647600868891514,0.33647600868891514,0.33647600868891514
+nbdpn_2024_data_directory_pdf,race_ethnicity,VT,Vermont,2016,2020,33,False,27331,12.1,5,2,27337,,2,18,,0.7316091743790467,6.584482569411421,0.9997805172476862,True,,,0.06059275862107189,0.545334827589647
+nbdpn_2024_data_directory_pdf,race_ethnicity,WA,Washington,2016,2020,529,False,432205,12.2,5,0,432133,287,287,287,6.641473805518208,6.641473805518208,6.641473805518208,1.0001666153707307,True,,0.5426234756359163,0.5426234756359163,0.5426234756359163
+nbdpn_2024_data_directory_pdf,race_ethnicity,WV,West Virginia,2016,2020,81,False,86369,9.4,5,0,91461,70,70,70,7.653535386667541,7.653535386667541,7.653535386667541,0.9443259968729841,False,,0.8160841948285047,0.8160841948285047,0.8160841948285047
+nbdpn_2026_all_states_pdf,race_ethnicity,AK,Alaska,2018,2022,65,False,48376,13.4,5,3,48103,,27,51,,5.612955532918945,10.602249339958007,1.005675321705507,True,,,0.41774205670844133,0.789068329338167
+nbdpn_2026_all_states_pdf,race_ethnicity,AR,Arkansas,2018,2022,245,False,179806,13.6,5,1,180269,,54,62,,2.9955233567612845,3.439304594799993,0.997431616084851,True,,,0.21984207048400797,0.2524112661112684
+nbdpn_2026_all_states_pdf,race_ethnicity,AZ,Arizona,2018,2022,625,False,401453,15.6,5,0,393508,256,256,256,6.50558565518363,6.50558565518363,6.50558565518363,1.0201901867306382,True,,0.4178699004848694,0.4178699004848694,0.4178699004848694
+nbdpn_2026_all_states_pdf,race_ethnicity,CA,California,2018,2022,1069,False,632916,16.9,5,0,2161370,807,807,807,3.7337429500733332,3.7337429500733332,3.7337429500733332,0.2928309359341529,False,,0.2210613333010864,0.2210613333010864,0.2210613333010864
+nbdpn_2026_all_states_pdf,race_ethnicity,CO,Colorado,2018,2022,425,False,312733,13.6,5,0,312580,254,254,254,8.125919764540278,8.125919764540278,8.125919764540278,1.0004894746944781,True,,0.5979395919350529,0.5979395919350529,0.5979395919350529
+nbdpn_2026_all_states_pdf,race_ethnicity,DE,Delaware,2018,2022,78,False,52059,15.0,5,4,52873,,19,51,,3.593516539632705,9.645754922171998,0.9846046186144157,True,,,0.23983958658556281,0.6437799429401949
+nbdpn_2026_all_states_pdf,race_ethnicity,FL,Florida,2018,2022,1398,False,1085278,12.9,5,0,1091908,247,247,247,2.262095341365756,2.262095341365756,2.262095341365756,0.9939280598731761,True,,0.17560817652981006,0.17560817652981006,0.17560817652981006
+nbdpn_2026_all_states_pdf,race_ethnicity,GA,Georgia,2018,2022,1010,False,624652,16.2,5,0,625219,283,283,283,4.526413944553829,4.526413944553829,4.526413944553829,0.9990931177715329,True,,0.27994391319737016,0.27994391319737016,0.27994391319737016
+nbdpn_2026_all_states_pdf,race_ethnicity,GA-MACDP,Metropolitan Atlanta,2018,2022,222,False,167250,13.3,0,,,,,,,,,,,,,,
+nbdpn_2026_all_states_pdf,race_ethnicity,HI,Hawaii,2018,2019,59,False,29509,20.0,2,2,33769,,2,18,,0.5922591726139359,5.330332553525423,0.8738487962332316,False,,,0.029621993092651924,0.2665979378338673
+nbdpn_2026_all_states_pdf,race_ethnicity,IA,Iowa,2018,2021,242,False,148174,16.3,4,0,148383,152,152,152,10.243761077751495,10.243761077751495,10.243761077751495,0.9985914828518092,True,,0.6272144850970041,0.6272144850970041,0.6272144850970041
+nbdpn_2026_all_states_pdf,race_ethnicity,IL,Illinois,2018,2022,1008,False,678991,14.8,5,0,678780,501,501,501,7.380889242464422,7.380889242464422,7.380889242464422,1.0003108518223873,True,,0.4971783102807698,0.4971783102807698,0.4971783102807698
+nbdpn_2026_all_states_pdf,race_ethnicity,IN,Indiana,2018,2022,538,False,393256,13.7,5,0,400716,298,298,298,7.436688327893071,7.436688327893071,7.436688327893071,0.9813833238503079,True,,0.5435915065193155,0.5435915065193155,0.5435915065193155
+nbdpn_2026_all_states_pdf,race_ethnicity,KS,Kansas,2018,2022,273,False,167900,16.3,5,0,175138,110,110,110,6.280761456679875,6.280761456679875,6.280761456679875,0.9586725896150464,True,,0.3862783328119235,0.3862783328119235,0.3862783328119235
+nbdpn_2026_all_states_pdf,race_ethnicity,KY,Kentucky,2018,2022,330,False,263206,12.5,5,0,263188,153,153,153,5.813334954481207,5.813334954481207,5.813334954481207,1.000068392175935,True,,0.4636680727361153,0.4636680727361153,0.4636680727361153
+nbdpn_2026_all_states_pdf,race_ethnicity,LA,Louisiana,2018,2022,388,False,280181,13.8,5,0,289800,156,156,156,5.383022774327122,5.383022774327122,5.383022774327122,0.966808143547274,True,,0.3887166762715844,0.3887166762715844,0.3887166762715844
+nbdpn_2026_all_states_pdf,race_ethnicity,MA,Massachusetts,2018,2022,1174,False,342374,34.3,5,0,342375,215,215,215,6.279664110989412,6.279664110989412,6.279664110989412,0.9999970792259949,True,,0.183134047728781,0.183134047728781,0.183134047728781
+nbdpn_2026_all_states_pdf,race_ethnicity,MD,Maryland,2018,2022,294,False,346744,8.5,5,0,346879,155,155,155,4.46841694077762,4.46841694077762,4.46841694077762,0.9996108152987064,True,,0.5270057019431956,0.5270057019431956,0.5270057019431956
+nbdpn_2026_all_states_pdf,race_ethnicity,ME,Maine,2018,2022,55,False,58226,9.4,5,5,59728,,5,45,,0.8371283150281275,7.5341548352531476,0.974852665416555,True,,,0.08862296958332318,0.7976067262499086
+nbdpn_2026_all_states_pdf,race_ethnicity,MI,Michigan,2018,2022,794,False,524873,15.1,5,0,529293,202,202,202,3.816411703914467,3.816411703914467,3.816411703914467,0.9916492377567813,True,,0.2522835592277957,0.2522835592277957,0.2522835592277957
+nbdpn_2026_all_states_pdf,race_ethnicity,MN,Minnesota,2018,2022,512,False,312726,16.4,5,0,325254,235,235,235,7.225122519630812,7.225122519630812,7.225122519630812,0.961482410669815,True,,0.4413054033347784,0.4413054033347784,0.4413054033347784
+nbdpn_2026_all_states_pdf,race_ethnicity,MO,Missouri,2018,2022,577,False,352884,16.4,5,0,353119,168,168,168,4.757602961041462,4.757602961041462,4.757602961041462,0.9993345019667591,True,,0.2909674113178779,0.2909674113178779,0.2909674113178779
+nbdpn_2026_all_states_pdf,race_ethnicity,MS,Mississippi,2018,2022,336,False,178967,18.8,5,4,178940,,14,46,,0.782385157035878,2.570694087403599,1.0001508885659998,True,,,0.04167295369024999,0.13692541926796425
+nbdpn_2026_all_states_pdf,race_ethnicity,NC,North Carolina,2018,2022,794,False,596503,13.3,5,0,596437,297,297,297,4.979570348586691,4.979570348586691,4.979570348586691,1.0001106571188574,True,,0.3740968075117137,0.3740968075117137,0.3740968075117137
+nbdpn_2026_all_states_pdf,race_ethnicity,NE,Nebraska,2018,2022,233,False,123488,18.9,5,0,123488,110,110,110,8.907748121274942,8.907748121274942,8.907748121274942,1.0,True,,0.4721030042918455,0.4721030042918455,0.4721030042918455
+nbdpn_2026_all_states_pdf,race_ethnicity,NJ,New Jersey,2018,2022,559,False,501840,11.1,5,0,503152,373,373,373,7.413266766305212,7.413266766305212,7.413266766305212,0.9973924380704041,True,,0.6655230400720228,0.6655230400720228,0.6655230400720228
+nbdpn_2026_all_states_pdf,race_ethnicity,NY,New York,2018,2022,1418,False,1070019,13.3,5,0,1075631,555,555,555,5.159762037352959,5.159762037352959,5.159762037352959,0.9947825973777252,True,,0.3893542606097585,0.3893542606097585,0.3893542606097585
+nbdpn_2026_all_states_pdf,race_ethnicity,OH,Ohio,2018,2022,908,False,657350,13.8,5,0,656808,482,482,482,7.338522064286671,7.338522064286671,7.338522064286671,1.0008252031034945,True,,0.5312750527487713,0.5312750527487713,0.5312750527487713
+nbdpn_2026_all_states_pdf,race_ethnicity,OK,Oklahoma,2018,2022,316,False,243287,13.0,5,0,243308,132,132,132,5.42522235191609,5.42522235191609,5.42522235191609,0.9999136896444013,True,,0.41768546529449674,0.41768546529449674,0.41768546529449674
+nbdpn_2026_all_states_pdf,race_ethnicity,OR,Oregon,2018,2022,321,False,200051,16.0,5,0,204273,166,166,166,8.126379893573796,8.126379893573796,8.126379893573796,0.9793315807767057,True,,0.5064456149811002,0.5064456149811002,0.5064456149811002
+nbdpn_2026_all_states_pdf,race_ethnicity,PR,Puerto Rico,2018,2022,127,False,99510,12.8,0,,,,,,,,,,,,,,
+nbdpn_2026_all_states_pdf,race_ethnicity,RI,Rhode Island,2018,2022,98,False,51476,19.0,5,4,51515,,18,50,,3.4941279239056584,9.70591089973794,0.9992429389498204,True,,,0.18353441735813028,0.5098178259948063
+nbdpn_2026_all_states_pdf,race_ethnicity,SC,South Carolina,2018,2022,381,False,284433,13.4,5,0,284416,163,163,163,5.731041854185419,5.731041854185419,5.731041854185419,1.0000597716021602,True,,0.4278470938875384,0.4278470938875384,0.4278470938875384
+nbdpn_2026_all_states_pdf,race_ethnicity,TN,Tennessee,2018,2022,607,False,403830,15.0,5,0,403872,137,137,137,3.3921638538943033,3.3921638538943033,3.3921638538943033,0.999896006655574,True,,0.2256766934296765,0.2256766934296765,0.2256766934296765
+nbdpn_2026_all_states_pdf,race_ethnicity,TX,Texas,2018,2022,2824,False,1886045,15.0,5,0,1887748,698,698,698,3.6975274242112826,3.6975274242112826,3.6975274242112826,0.9990978668762992,True,,0.24694416114718726,0.24694416114718726,0.24694416114718726
+nbdpn_2026_all_states_pdf,race_ethnicity,UT,Utah,2018,2022,429,False,232260,18.5,5,0,232217,338,338,338,14.55535124474091,14.55535124474091,14.55535124474091,1.0001851716282615,True,,0.7880246806768121,0.7880246806768121,0.7880246806768121
+nbdpn_2026_all_states_pdf,race_ethnicity,VA,Virginia,2018,2022,522,False,483188,10.8,5,0,483476,205,205,205,4.240127741604547,4.240127741604547,4.240127741604547,0.9994043137611794,True,,0.39248636843111456,0.39248636843111456,0.39248636843111456
+nbdpn_2026_all_states_pdf,race_ethnicity,VT,Vermont,2018,2022,30,False,26610,11.3,5,2,26626,,2,18,,0.7511454968827462,6.760309471944716,0.9993990836024939,True,,,0.06662660557349959,0.5996394501614962
+nbdpn_2026_all_states_pdf,race_ethnicity,WA,Washington,2018,2022,527,False,421442,12.5,5,0,421310,255,255,255,6.052550378581092,6.052550378581092,6.052550378581092,1.0003133084901854,True,,0.48402256862428317,0.48402256862428317,0.48402256862428317
+nbdpn_2026_all_states_pdf,race_ethnicity,WI,Wisconsin,2018,2022,342,False,317309,10.8,5,0,309792,288,288,288,9.296560272699102,9.296560272699102,9.296560272699102,1.024264667906208,True,,0.862538667710491,0.862538667710491,0.862538667710491
+nbdpn_2026_state_html_ak,race_ethnicity,AK,Alaska,2018,2022,65,False,48376,13.4,5,3,48103,,27,51,,5.612955532918945,10.602249339958007,1.005675321705507,True,,,0.41774205670844133,0.789068329338167
+nbdpn_2026_state_html_ar,race_ethnicity,AR,Arkansas,2018,2022,245,False,179806,13.6,5,1,180269,,54,62,,2.9955233567612845,3.439304594799993,0.997431616084851,True,,,0.21984207048400797,0.2524112661112684
+nbdpn_2026_state_html_az,race_ethnicity,AZ,Arizona,2018,2022,625,False,401453,15.6,5,0,393508,256,256,256,6.50558565518363,6.50558565518363,6.50558565518363,1.0201901867306382,True,,0.4178699004848694,0.4178699004848694,0.4178699004848694
+nbdpn_2026_state_html_ca,race_ethnicity,CA,California,2018,2022,1069,False,632916,16.9,5,0,2161370,807,807,807,3.7337429500733332,3.7337429500733332,3.7337429500733332,0.2928309359341529,False,,0.2210613333010864,0.2210613333010864,0.2210613333010864
+nbdpn_2026_state_html_cdc,race_ethnicity,GA-MACDP,Metropolitan Atlanta,2018,2022,222,False,167250,13.3,0,,,,,,,,,,,,,,
+nbdpn_2026_state_html_co,race_ethnicity,CO,Colorado,2018,2022,425,False,312733,13.6,5,0,312580,254,254,254,8.125919764540278,8.125919764540278,8.125919764540278,1.0004894746944781,True,,0.5979395919350529,0.5979395919350529,0.5979395919350529
+nbdpn_2026_state_html_de,race_ethnicity,DE,Delaware,2018,2022,78,False,52059,15.0,5,4,52873,,19,51,,3.593516539632705,9.645754922171998,0.9846046186144157,True,,,0.23983958658556281,0.6437799429401949
+nbdpn_2026_state_html_fl,race_ethnicity,FL,Florida,2018,2022,1398,False,1085278,12.9,5,0,1091908,247,247,247,2.262095341365756,2.262095341365756,2.262095341365756,0.9939280598731761,True,,0.17560817652981006,0.17560817652981006,0.17560817652981006
+nbdpn_2026_state_html_ga,race_ethnicity,GA,Georgia,2018,2022,1010,False,624652,16.2,5,0,625219,283,283,283,4.526413944553829,4.526413944553829,4.526413944553829,0.9990931177715329,True,,0.27994391319737016,0.27994391319737016,0.27994391319737016
+nbdpn_2026_state_html_hi,race_ethnicity,HI,Hawaii,2018,2019,59,False,29509,20.0,2,2,33769,,2,18,,0.5922591726139359,5.330332553525423,0.8738487962332316,False,,,0.029621993092651924,0.2665979378338673
+nbdpn_2026_state_html_ia,race_ethnicity,IA,Iowa,2018,2021,242,False,148174,16.3,4,0,148383,152,152,152,10.243761077751495,10.243761077751495,10.243761077751495,0.9985914828518092,True,,0.6272144850970041,0.6272144850970041,0.6272144850970041
+nbdpn_2026_state_html_il,race_ethnicity,IL,Illinois,2018,2022,1008,False,678991,14.8,5,0,678780,501,501,501,7.380889242464422,7.380889242464422,7.380889242464422,1.0003108518223873,True,,0.4971783102807698,0.4971783102807698,0.4971783102807698
+nbdpn_2026_state_html_in,race_ethnicity,IN,Indiana,2018,2022,538,False,393256,13.7,5,0,400716,298,298,298,7.436688327893071,7.436688327893071,7.436688327893071,0.9813833238503079,True,,0.5435915065193155,0.5435915065193155,0.5435915065193155
+nbdpn_2026_state_html_ks,race_ethnicity,KS,Kansas,2018,2022,273,False,167900,16.3,5,0,175138,110,110,110,6.280761456679875,6.280761456679875,6.280761456679875,0.9586725896150464,True,,0.3862783328119235,0.3862783328119235,0.3862783328119235
+nbdpn_2026_state_html_ky,race_ethnicity,KY,Kentucky,2018,2022,330,False,263206,12.5,5,0,263188,153,153,153,5.813334954481207,5.813334954481207,5.813334954481207,1.000068392175935,True,,0.4636680727361153,0.4636680727361153,0.4636680727361153
+nbdpn_2026_state_html_la,race_ethnicity,LA,Louisiana,2018,2022,388,False,280181,13.8,5,0,289800,156,156,156,5.383022774327122,5.383022774327122,5.383022774327122,0.966808143547274,True,,0.3887166762715844,0.3887166762715844,0.3887166762715844
+nbdpn_2026_state_html_ma,race_ethnicity,MA,Massachusetts,2018,2022,1174,False,342374,34.3,5,0,342375,215,215,215,6.279664110989412,6.279664110989412,6.279664110989412,0.9999970792259949,True,,0.183134047728781,0.183134047728781,0.183134047728781
+nbdpn_2026_state_html_md,race_ethnicity,MD,Maryland,2018,2022,294,False,346744,8.5,5,0,346879,155,155,155,4.46841694077762,4.46841694077762,4.46841694077762,0.9996108152987064,True,,0.5270057019431956,0.5270057019431956,0.5270057019431956
+nbdpn_2026_state_html_me,race_ethnicity,ME,Maine,2018,2022,55,False,58226,9.4,5,5,59728,,5,45,,0.8371283150281275,7.5341548352531476,0.974852665416555,True,,,0.08862296958332318,0.7976067262499086
+nbdpn_2026_state_html_mi,race_ethnicity,MI,Michigan,2018,2022,794,False,524873,15.1,5,0,529293,202,202,202,3.816411703914467,3.816411703914467,3.816411703914467,0.9916492377567813,True,,0.2522835592277957,0.2522835592277957,0.2522835592277957
+nbdpn_2026_state_html_mn,race_ethnicity,MN,Minnesota,2018,2022,512,False,312726,16.4,5,0,325254,235,235,235,7.225122519630812,7.225122519630812,7.225122519630812,0.961482410669815,True,,0.4413054033347784,0.4413054033347784,0.4413054033347784
+nbdpn_2026_state_html_mo,race_ethnicity,MO,Missouri,2018,2022,577,False,352884,16.4,5,0,353119,168,168,168,4.757602961041462,4.757602961041462,4.757602961041462,0.9993345019667591,True,,0.2909674113178779,0.2909674113178779,0.2909674113178779
+nbdpn_2026_state_html_ms,race_ethnicity,MS,Mississippi,2018,2022,336,False,178967,18.8,5,4,178940,,14,46,,0.782385157035878,2.570694087403599,1.0001508885659998,True,,,0.04167295369024999,0.13692541926796425
+nbdpn_2026_state_html_nc,race_ethnicity,NC,North Carolina,2018,2022,794,False,596503,13.3,5,0,596437,297,297,297,4.979570348586691,4.979570348586691,4.979570348586691,1.0001106571188574,True,,0.3740968075117137,0.3740968075117137,0.3740968075117137
+nbdpn_2026_state_html_ne,race_ethnicity,NE,Nebraska,2018,2022,233,False,123488,18.9,5,0,123488,110,110,110,8.907748121274942,8.907748121274942,8.907748121274942,1.0,True,,0.4721030042918455,0.4721030042918455,0.4721030042918455
+nbdpn_2026_state_html_nj,race_ethnicity,NJ,New Jersey,2018,2022,559,False,501840,11.1,5,0,503152,373,373,373,7.413266766305212,7.413266766305212,7.413266766305212,0.9973924380704041,True,,0.6655230400720228,0.6655230400720228,0.6655230400720228
+nbdpn_2026_state_html_ny,race_ethnicity,NY,New York,2018,2022,1418,False,1070019,13.3,5,0,1075631,555,555,555,5.159762037352959,5.159762037352959,5.159762037352959,0.9947825973777252,True,,0.3893542606097585,0.3893542606097585,0.3893542606097585
+nbdpn_2026_state_html_oh,race_ethnicity,OH,Ohio,2018,2022,908,False,657350,13.8,5,0,656808,482,482,482,7.338522064286671,7.338522064286671,7.338522064286671,1.0008252031034945,True,,0.5312750527487713,0.5312750527487713,0.5312750527487713
+nbdpn_2026_state_html_ok,race_ethnicity,OK,Oklahoma,2018,2022,316,False,243287,13.0,5,0,243308,132,132,132,5.42522235191609,5.42522235191609,5.42522235191609,0.9999136896444013,True,,0.41768546529449674,0.41768546529449674,0.41768546529449674
+nbdpn_2026_state_html_or,race_ethnicity,OR,Oregon,2018,2022,321,False,200051,16.0,5,0,204273,166,166,166,8.126379893573796,8.126379893573796,8.126379893573796,0.9793315807767057,True,,0.5064456149811002,0.5064456149811002,0.5064456149811002
+nbdpn_2026_state_html_pr,race_ethnicity,PR,Puerto Rico,2018,2022,127,False,99510,12.8,0,,,,,,,,,,,,,,
+nbdpn_2026_state_html_ri,race_ethnicity,RI,Rhode Island,2018,2022,98,False,51476,19.0,5,4,51515,,18,50,,3.4941279239056584,9.70591089973794,0.9992429389498204,True,,,0.18353441735813028,0.5098178259948063
+nbdpn_2026_state_html_sc,race_ethnicity,SC,South Carolina,2018,2022,381,False,284433,13.4,5,0,284416,163,163,163,5.731041854185419,5.731041854185419,5.731041854185419,1.0000597716021602,True,,0.4278470938875384,0.4278470938875384,0.4278470938875384
+nbdpn_2026_state_html_tn,race_ethnicity,TN,Tennessee,2018,2022,607,False,403830,15.0,5,0,403872,137,137,137,3.3921638538943033,3.3921638538943033,3.3921638538943033,0.999896006655574,True,,0.2256766934296765,0.2256766934296765,0.2256766934296765
+nbdpn_2026_state_html_tx,race_ethnicity,TX,Texas,2018,2022,2824,False,1886045,15.0,5,0,1887748,698,698,698,3.6975274242112826,3.6975274242112826,3.6975274242112826,0.9990978668762992,True,,0.24694416114718726,0.24694416114718726,0.24694416114718726
+nbdpn_2026_state_html_ut,race_ethnicity,UT,Utah,2018,2022,429,False,232260,18.5,5,0,232217,338,338,338,14.55535124474091,14.55535124474091,14.55535124474091,1.0001851716282615,True,,0.7880246806768121,0.7880246806768121,0.7880246806768121
+nbdpn_2026_state_html_va,race_ethnicity,VA,Virginia,2018,2022,522,False,483188,10.8,5,0,483476,205,205,205,4.240127741604547,4.240127741604547,4.240127741604547,0.9994043137611794,True,,0.39248636843111456,0.39248636843111456,0.39248636843111456
+nbdpn_2026_state_html_vt,race_ethnicity,VT,Vermont,2018,2022,30,False,26610,11.3,5,2,26626,,2,18,,0.7511454968827462,6.760309471944716,0.9993990836024939,True,,,0.06662660557349959,0.5996394501614962
+nbdpn_2026_state_html_wa,race_ethnicity,WA,Washington,2018,2022,527,False,421442,12.5,5,0,421310,255,255,255,6.052550378581092,6.052550378581092,6.052550378581092,1.0003133084901854,True,,0.48402256862428317,0.48402256862428317,0.48402256862428317
+nbdpn_2026_state_html_wi,race_ethnicity,WI,Wisconsin,2018,2022,342,False,317309,10.8,5,0,309792,288,288,288,9.296560272699102,9.296560272699102,9.296560272699102,1.024264667906208,True,,0.862538667710491,0.862538667710491,0.862538667710491
+mi_mbdr_counts_by_year,annual,MI,Michigan,2008,2008,136,False,121231,11.2,0,,,,,,,,,,,,,,
+mi_mbdr_counts_by_year,annual,MI,Michigan,2009,2009,106,False,117309,9.0,0,,,,,,,,,,,,,,
+mi_mbdr_counts_by_year,annual,MI,Michigan,2010,2010,138,False,114717,12.0,0,,,,,,,,,,,,,,
+mi_mbdr_counts_by_year,annual,MI,Michigan,2011,2011,129,False,114159,11.3,0,,,,,,,,,,,,,,
+mi_mbdr_counts_by_year,annual,MI,Michigan,2012,2012,130,False,112708,11.5,0,,,,,,,,,,,,,,
+mi_mbdr_counts_by_year,annual,MI,Michigan,2013,2013,128,False,113732,11.3,0,,,,,,,,,,,,,,
+mi_mbdr_counts_by_year,annual,MI,Michigan,2014,2014,137,False,114460,12.0,0,,,,,,,,,,,,,,
+mi_mbdr_counts_by_year,annual,MI,Michigan,2015,2015,114,False,113211,10.1,0,,,,,,,,,,,,,,
+mi_mbdr_counts_by_year,annual,MI,Michigan,2016,2016,137,False,113374,12.1,1,0,113315,49,49,49,4.324228919384018,4.324228919384018,4.324228919384018,1.0005206724617217,True,,0.3578504594936085,0.3578504594936085,0.3578504594936085
+mi_mbdr_counts_by_year,annual,MI,Michigan,2017,2017,177,False,111507,15.9,1,0,111426,55,55,55,4.936011343851525,4.936011343851525,4.936011343851525,1.000726939852458,True,,0.3109603485417243,0.3109603485417243,0.3109603485417243
+mi_mbdr_counts_by_year,annual,MI,Michigan,2018,2018,150,False,110093,13.6,1,0,110032,43,43,43,3.9079540497309875,3.9079540497309875,3.9079540497309875,1.000554384179148,True,,0.2868255901313557,0.2868255901313557,0.2868255901313557
+mi_mbdr_counts_by_year,annual,MI,Michigan,2019,2019,153,False,107917,14.2,1,0,107886,41,41,41,3.8003077322358787,3.8003077322358787,3.8003077322358787,1.00028734034073,True,,0.2680508559083002,0.2680508559083002,0.2680508559083002
+mi_mbdr_counts_by_year,annual,MI,Michigan,2020,2020,145,False,104149,13.9,1,0,104074,29,29,29,2.7864788515863714,2.7864788515863714,2.7864788515863714,1.0007206410823068,True,,0.20014412821646138,0.20014412821646138,0.20014412821646138
+mi_mbdr_counts_by_year,annual,MI,Michigan,2021,2021,146,False,105022,13.9,1,0,104980,46,46,46,4.3817870070489615,4.3817870070489615,4.3817870070489615,1.0004000762049914,True,,0.31519454455773704,0.31519454455773704,0.31519454455773704
+mi_mbdr_counts_by_year,annual,MI,Michigan,2022,2022,133,False,102404,13.0,1,0,102321,43,43,43,4.202460882907712,4.202460882907712,4.202460882907712,1.0008111726820497,True,,0.3235705295137453,0.3235705295137453,0.3235705295137453
+mi_mbdr_counts_by_year,pooled,MI,Michigan,2008,2022,2059,False,1675993,12.3,7,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY,New York,1992,1992,323,False,287481,11.24,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY,New York,1993,1993,316,False,282326,11.19,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY,New York,1994,1994,263,False,277871,9.46,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY,New York,1995,1995,277,False,271013,10.22,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY,New York,1996,1996,269,False,263594,10.21,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY,New York,1997,1997,264,False,256976,10.27,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY,New York,1998,1998,276,False,257748,10.71,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY,New York,1999,1999,285,False,255147,11.17,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY,New York,2000,2000,268,False,258455,10.37,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY,New York,2001,2001,285,False,253524,11.24,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY,New York,2002,2002,280,False,250806,11.16,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY,New York,2003,2003,310,False,253001,12.25,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY,New York,2004,2004,308,False,249000,12.37,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY,New York,2005,2005,292,False,245402,11.9,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY,New York,2006,2006,299,False,249182,12.0,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY,New York,2007,2007,334,False,252662,13.22,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY,New York,2008,2008,300,False,249655,12.02,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY,New York,2009,2009,296,False,246592,12.0,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY,New York,2010,2010,313,False,242914,12.89,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY,New York,2011,2011,298,False,239736,12.43,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY,New York,2012,2012,319,False,239224,13.33,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY,New York,2013,2013,296,False,235274,12.58,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY,New York,2014,2014,299,False,238000,12.56,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY,New York,2015,2015,284,False,235964,12.04,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY,New York,2016,2016,329,False,232663,14.14,1,0,234283,136,136,136,5.804945301195563,5.804945301195563,5.804945301195563,0.9930852857441641,True,,0.4105154980583779,0.4105154980583779,0.4105154980583779
+ny_bdr_prevalence_trisomy21,annual,NY,New York,2017,2017,290,False,228501,12.69,1,0,229737,99,99,99,4.309275388814166,4.309275388814166,4.309275388814166,0.9946199349691168,True,,0.3395426674549744,0.3395426674549744,0.3395426674549744
+ny_bdr_prevalence_trisomy21,annual,NY,New York,2018,2018,301,False,225162,13.37,1,0,226238,118,118,118,5.215746249524837,5.215746249524837,5.215746249524837,0.9952439466402638,True,,0.3901620787493393,0.3901620787493393,0.3901620787493393
+ny_bdr_prevalence_trisomy21,annual,NY,New York,2019,2019,261,False,220536,11.83,1,0,221539,112,112,112,5.0555432677767795,5.0555432677767795,5.0555432677767795,0.9954725804485892,True,,0.42717597321931794,0.42717597321931794,0.42717597321931794
+ny_bdr_prevalence_trisomy21,annual,NY,New York,2020,2020,290,False,207590,13.97,1,0,209338,110,110,110,5.254659927963389,5.254659927963389,5.254659927963389,0.991649867678109,True,,0.37614305325721376,0.37614305325721376,0.37614305325721376
+ny_bdr_prevalence_trisomy21,annual,NY,New York,2021,2021,263,False,209947,12.53,1,0,210742,114,114,114,5.40945801026848,5.40945801026848,5.40945801026848,0.9962276148086285,True,,0.43182489767370213,0.43182489767370213,0.43182489767370213
+ny_bdr_prevalence_trisomy21,annual,NY,New York,2022,2022,300,False,206812,14.51,1,0,207774,101,101,101,4.861050949589457,4.861050949589457,4.861050949589457,0.9953699692935594,True,,0.335107889662165,0.335107889662165,0.335107889662165
+ny_bdr_prevalence_trisomy21,annual,NY-NYC,New York City,1992,1992,170,False,131574,12.92,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY-NYC,New York City,1993,1993,125,False,129546,9.65,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY-NYC,New York City,1994,1994,122,False,129262,9.44,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY-NYC,New York City,1995,1995,123,False,126137,9.75,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY-NYC,New York City,1996,1996,124,False,122930,10.09,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY-NYC,New York City,1997,1997,113,False,118902,9.5,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY-NYC,New York City,1998,1998,126,False,119883,10.51,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY-NYC,New York City,1999,1999,102,False,119179,8.56,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY-NYC,New York City,2000,2000,108,False,120988,8.93,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY-NYC,New York City,2001,2001,117,False,119412,9.8,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY-NYC,New York City,2002,2002,122,False,117939,10.34,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY-NYC,New York City,2003,2003,141,False,119469,11.8,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY-NYC,New York City,2004,2004,134,False,118649,11.29,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY-NYC,New York City,2005,2005,122,False,117086,10.42,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY-NYC,New York City,2006,2006,141,False,119430,11.81,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY-NYC,New York City,2007,2007,145,False,122932,11.8,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY-NYC,New York City,2008,2008,138,False,121756,11.33,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY-NYC,New York City,2009,2009,128,False,121745,10.51,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY-NYC,New York City,2010,2010,138,False,120003,11.5,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY-NYC,New York City,2011,2011,130,False,118719,10.95,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY-NYC,New York City,2012,2012,149,False,118811,12.54,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY-NYC,New York City,2013,2013,138,False,115994,11.9,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY-NYC,New York City,2014,2014,137,False,117099,11.7,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY-NYC,New York City,2015,2015,135,False,116040,11.63,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY-NYC,New York City,2016,2016,154,False,114400,13.46,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY-NYC,New York City,2017,2017,135,False,110682,12.2,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY-NYC,New York City,2018,2018,155,False,107821,14.38,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY-NYC,New York City,2019,2019,114,False,104294,10.93,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY-NYC,New York City,2020,2020,139,False,94857,14.65,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY-NYC,New York City,2021,2021,127,False,92523,13.73,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY-NYC,New York City,2022,2022,134,False,92904,14.42,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY-XNYC,New York State excluding New York City,1992,1992,153,False,155907,9.81,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY-XNYC,New York State excluding New York City,1993,1993,191,False,152780,12.5,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY-XNYC,New York State excluding New York City,1994,1994,141,False,148609,9.49,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY-XNYC,New York State excluding New York City,1995,1995,154,False,144876,10.63,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY-XNYC,New York State excluding New York City,1996,1996,145,False,140664,10.31,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY-XNYC,New York State excluding New York City,1997,1997,151,False,138074,10.94,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY-XNYC,New York State excluding New York City,1998,1998,150,False,137865,10.88,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY-XNYC,New York State excluding New York City,1999,1999,183,False,135968,13.46,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY-XNYC,New York State excluding New York City,2000,2000,160,False,137467,11.64,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY-XNYC,New York State excluding New York City,2001,2001,168,False,134112,12.53,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY-XNYC,New York State excluding New York City,2002,2002,158,False,132867,11.89,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY-XNYC,New York State excluding New York City,2003,2003,169,False,133532,12.66,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY-XNYC,New York State excluding New York City,2004,2004,174,False,130351,13.35,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY-XNYC,New York State excluding New York City,2005,2005,170,False,128316,13.25,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY-XNYC,New York State excluding New York City,2006,2006,158,False,129752,12.18,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY-XNYC,New York State excluding New York City,2007,2007,189,False,129730,14.57,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY-XNYC,New York State excluding New York City,2008,2008,162,False,127899,12.67,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY-XNYC,New York State excluding New York City,2009,2009,168,False,124847,13.46,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY-XNYC,New York State excluding New York City,2010,2010,175,False,122911,14.24,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY-XNYC,New York State excluding New York City,2011,2011,168,False,121017,13.88,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY-XNYC,New York State excluding New York City,2012,2012,170,False,120413,14.12,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY-XNYC,New York State excluding New York City,2013,2013,158,False,119280,13.25,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY-XNYC,New York State excluding New York City,2014,2014,162,False,120901,13.4,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY-XNYC,New York State excluding New York City,2015,2015,149,False,119924,12.42,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY-XNYC,New York State excluding New York City,2016,2016,175,False,118263,14.8,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY-XNYC,New York State excluding New York City,2017,2017,155,False,117819,13.16,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY-XNYC,New York State excluding New York City,2018,2018,146,False,117341,12.44,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY-XNYC,New York State excluding New York City,2019,2019,147,False,116242,12.65,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY-XNYC,New York State excluding New York City,2020,2020,151,False,112733,13.39,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY-XNYC,New York State excluding New York City,2021,2021,136,False,117424,11.58,0,,,,,,,,,,,,,,
+ny_bdr_prevalence_trisomy21,annual,NY-XNYC,New York State excluding New York City,2022,2022,166,False,114718,14.47,0,,,,,,,,,,,,,,
+pr_svpdc_down_syndrome_2001_2021,annual,PR,Puerto Rico,2001,2001,54,False,55983,9.65,0,,,,,,,,,,,,,,
+pr_svpdc_down_syndrome_2001_2021,annual,PR,Puerto Rico,2002,2002,59,False,52871,11.16,0,,,,,,,,,,,,,,
+pr_svpdc_down_syndrome_2001_2021,annual,PR,Puerto Rico,2003,2003,75,False,50803,14.76,0,,,,,,,,,,,,,,
+pr_svpdc_down_syndrome_2001_2021,annual,PR,Puerto Rico,2004,2004,74,False,51239,14.44,0,,,,,,,,,,,,,,
+pr_svpdc_down_syndrome_2001_2021,annual,PR,Puerto Rico,2005,2005,79,False,50687,15.59,0,,,,,,,,,,,,,,
+pr_svpdc_down_syndrome_2001_2021,annual,PR,Puerto Rico,2006,2006,69,False,48744,14.16,0,,,,,,,,,,,,,,
+pr_svpdc_down_syndrome_2001_2021,annual,PR,Puerto Rico,2007,2007,65,False,46748,13.9,0,,,,,,,,,,,,,,
+pr_svpdc_down_syndrome_2001_2021,annual,PR,Puerto Rico,2008,2008,82,False,45683,17.95,0,,,,,,,,,,,,,,
+pr_svpdc_down_syndrome_2001_2021,annual,PR,Puerto Rico,2009,2009,61,False,44836,13.61,0,,,,,,,,,,,,,,
+pr_svpdc_down_syndrome_2001_2021,annual,PR,Puerto Rico,2010,2010,57,False,42248,13.49,0,,,,,,,,,,,,,,
+pr_svpdc_down_syndrome_2001_2021,annual,PR,Puerto Rico,2011,2011,62,False,41133,15.07,0,,,,,,,,,,,,,,
+pr_svpdc_down_syndrome_2001_2021,annual,PR,Puerto Rico,2012,2012,48,False,38974,12.32,0,,,,,,,,,,,,,,
+pr_svpdc_down_syndrome_2001_2021,annual,PR,Puerto Rico,2013,2013,47,False,36560,12.86,0,,,,,,,,,,,,,,
+pr_svpdc_down_syndrome_2001_2021,annual,PR,Puerto Rico,2014,2014,42,False,34536,12.16,0,,,,,,,,,,,,,,
+pr_svpdc_down_syndrome_2001_2021,annual,PR,Puerto Rico,2015,2015,44,False,31245,14.08,0,,,,,,,,,,,,,,
+pr_svpdc_down_syndrome_2001_2021,annual,PR,Puerto Rico,2016,2016,42,False,28350,14.81,0,,,,,,,,,,,,,,
+pr_svpdc_down_syndrome_2001_2021,annual,PR,Puerto Rico,2017,2017,36,False,24404,14.75,0,,,,,,,,,,,,,,
+pr_svpdc_down_syndrome_2001_2021,annual,PR,Puerto Rico,2018,2018,36,False,21494,16.75,0,,,,,,,,,,,,,,
+pr_svpdc_down_syndrome_2001_2021,annual,PR,Puerto Rico,2019,2019,34,False,20431,16.64,0,,,,,,,,,,,,,,
+pr_svpdc_down_syndrome_2001_2021,annual,PR,Puerto Rico,2020,2020,23,False,19094,12.05,0,,,,,,,,,,,,,,
+pr_svpdc_down_syndrome_2001_2021,annual,PR,Puerto Rico,2021,2021,28,False,19201,14.58,0,,,,,,,,,,,,,,
+tx_tbdr_table_2a_1999_2022,annual,TX,Texas,1999,1999,426,False,,12.2,0,,,,,,,,,,,,,,
+tx_tbdr_table_2a_1999_2022,annual,TX,Texas,2000,2000,476,False,,13.1,0,,,,,,,,,,,,,,
+tx_tbdr_table_2a_1999_2022,annual,TX,Texas,2001,2001,494,False,,13.53,0,,,,,,,,,,,,,,
+tx_tbdr_table_2a_1999_2022,annual,TX,Texas,2002,2002,455,False,,12.22,0,,,,,,,,,,,,,,
+tx_tbdr_table_2a_1999_2022,annual,TX,Texas,2003,2003,457,False,,12.11,0,,,,,,,,,,,,,,
+tx_tbdr_table_2a_1999_2022,annual,TX,Texas,2004,2004,513,False,,13.45,0,,,,,,,,,,,,,,
+tx_tbdr_table_2a_1999_2022,annual,TX,Texas,2005,2005,482,False,,12.5,0,,,,,,,,,,,,,,
+tx_tbdr_table_2a_1999_2022,annual,TX,Texas,2006,2006,559,False,,14.0,0,,,,,,,,,,,,,,
+tx_tbdr_table_2a_1999_2022,annual,TX,Texas,2007,2007,551,False,,13.52,0,,,,,,,,,,,,,,
+tx_tbdr_table_2a_1999_2022,annual,TX,Texas,2008,2008,544,False,,13.42,0,,,,,,,,,,,,,,
+tx_tbdr_table_2a_1999_2022,annual,TX,Texas,2009,2009,556,False,,13.84,0,,,,,,,,,,,,,,
+tx_tbdr_table_2a_1999_2022,annual,TX,Texas,2010,2010,579,False,,15.01,0,,,,,,,,,,,,,,
+tx_tbdr_table_2a_1999_2022,annual,TX,Texas,2011,2011,553,False,,14.66,0,,,,,,,,,,,,,,
+tx_tbdr_table_2a_1999_2022,annual,TX,Texas,2012,2012,571,False,,14.93,0,,,,,,,,,,,,,,
+tx_tbdr_table_2a_1999_2022,annual,TX,Texas,2013,2013,551,False,,14.23,0,,,,,,,,,,,,,,
+tx_tbdr_table_2a_1999_2022,annual,TX,Texas,2014,2014,563,False,,14.09,0,,,,,,,,,,,,,,
+tx_tbdr_table_2a_1999_2022,annual,TX,Texas,2015,2015,524,False,,12.99,0,,,,,,,,,,,,,,
+tx_tbdr_table_2a_1999_2022,annual,TX,Texas,2016,2016,572,False,,14.41,1,0,398047,155,155,155,3.894012516109907,3.894012516109907,3.894012516109907,,,0.9972354141231969,0.2702298762047125,0.2702298762047125,0.2702298762047125
+tx_tbdr_table_2a_1999_2022,annual,TX,Texas,2017,2017,552,False,,14.45,1,0,382050,142,142,142,3.7167909959429393,3.7167909959429393,3.7167909959429393,,,0.9998872409769007,0.2572173699614491,0.2572173699614491,0.2572173699614491
+tx_tbdr_table_2a_1999_2022,annual,TX,Texas,2018,2018,586,False,,15.56,1,0,378624,184,184,184,4.8597025016903315,4.8597025016903315,4.8597025016903315,,,0.9946719801296992,0.31232021219089534,0.31232021219089534,0.31232021219089534
+tx_tbdr_table_2a_1999_2022,annual,TX,Texas,2019,2019,573,False,,15.17,1,0,377599,149,149,149,3.945985026443396,3.945985026443396,3.945985026443396,,,1.000318281026251,0.26011766819007226,0.26011766819007226,0.26011766819007226
+tx_tbdr_table_2a_1999_2022,annual,TX,Texas,2020,2020,554,False,,15.04,1,0,368190,133,133,133,3.612265406447758,3.612265406447758,3.612265406447758,,,1.000437447594414,0.2401772211733882,0.2401772211733882,0.2401772211733882
+tx_tbdr_table_2a_1999_2022,annual,TX,Texas,2021,2021,579,False,,15.49,1,0,373594,109,109,109,2.9176057431329196,2.9176057431329196,2.9176057431329196,,,1.000523406799273,0.18835414739399095,0.18835414739399095,0.18835414739399095
+tx_tbdr_table_2a_1999_2022,annual,TX,Texas,2022,2022,532,False,,13.65,1,0,389741,123,123,123,3.155942023035811,3.155942023035811,3.155942023035811,,,1.000006644780995,0.23120454381214733,0.23120454381214733,0.23120454381214733
+tx_tbdr_table_2a_1999_2023,annual,TX,Texas,1999,1999,428,False,,12.26,0,,,,,,,,,,,,,,
+tx_tbdr_table_2a_1999_2023,annual,TX,Texas,2000,2000,477,False,,13.13,0,,,,,,,,,,,,,,
+tx_tbdr_table_2a_1999_2023,annual,TX,Texas,2001,2001,494,False,,13.53,0,,,,,,,,,,,,,,
+tx_tbdr_table_2a_1999_2023,annual,TX,Texas,2002,2002,456,False,,12.25,0,,,,,,,,,,,,,,
+tx_tbdr_table_2a_1999_2023,annual,TX,Texas,2003,2003,457,False,,12.11,0,,,,,,,,,,,,,,
+tx_tbdr_table_2a_1999_2023,annual,TX,Texas,2004,2004,513,False,,13.45,0,,,,,,,,,,,,,,
+tx_tbdr_table_2a_1999_2023,annual,TX,Texas,2005,2005,482,False,,12.5,0,,,,,,,,,,,,,,
+tx_tbdr_table_2a_1999_2023,annual,TX,Texas,2006,2006,560,False,,14.02,0,,,,,,,,,,,,,,
+tx_tbdr_table_2a_1999_2023,annual,TX,Texas,2007,2007,552,False,,13.55,0,,,,,,,,,,,,,,
+tx_tbdr_table_2a_1999_2023,annual,TX,Texas,2008,2008,545,False,,13.45,0,,,,,,,,,,,,,,
+tx_tbdr_table_2a_1999_2023,annual,TX,Texas,2009,2009,558,False,,13.89,0,,,,,,,,,,,,,,
+tx_tbdr_table_2a_1999_2023,annual,TX,Texas,2010,2010,580,False,,15.04,0,,,,,,,,,,,,,,
+tx_tbdr_table_2a_1999_2023,annual,TX,Texas,2011,2011,553,False,,14.66,0,,,,,,,,,,,,,,
+tx_tbdr_table_2a_1999_2023,annual,TX,Texas,2012,2012,574,False,,15.01,0,,,,,,,,,,,,,,
+tx_tbdr_table_2a_1999_2023,annual,TX,Texas,2013,2013,555,False,,14.34,0,,,,,,,,,,,,,,
+tx_tbdr_table_2a_1999_2023,annual,TX,Texas,2014,2014,565,False,,14.14,0,,,,,,,,,,,,,,
+tx_tbdr_table_2a_1999_2023,annual,TX,Texas,2015,2015,528,False,,13.09,0,,,,,,,,,,,,,,
+tx_tbdr_table_2a_1999_2023,annual,TX,Texas,2016,2016,574,False,,14.46,1,0,398047,155,155,155,3.894012516109907,3.894012516109907,3.894012516109907,,,0.9972619391634705,0.26929547137689536,0.26929547137689536,0.26929547137689536
+tx_tbdr_table_2a_1999_2023,annual,TX,Texas,2017,2017,553,False,,14.48,1,0,382050,142,142,142,3.7167909959429393,3.7167909959429393,3.7167909959429393,,,0.9996232884388595,0.2566844610457831,0.2566844610457831,0.2566844610457831
+tx_tbdr_table_2a_1999_2023,annual,TX,Texas,2018,2018,587,False,,15.59,1,0,378624,184,184,184,4.8597025016903315,4.8597025016903315,4.8597025016903315,,,0.9944520485861285,0.3117192111411374,0.3117192111411374,0.3117192111411374
+tx_tbdr_table_2a_1999_2023,annual,TX,Texas,2019,2019,576,False,,15.25,1,0,377599,149,149,149,3.945985026443396,3.945985026443396,3.945985026443396,,,1.000280504007656,0.2587531164880916,0.2587531164880916,0.2587531164880916
+tx_tbdr_table_2a_1999_2023,annual,TX,Texas,2020,2020,556,False,,15.1,1,0,368190,133,133,133,3.612265406447758,3.612265406447758,3.612265406447758,,,1.0000595359184152,0.23922287459918928,0.23922287459918928,0.23922287459918928
+tx_tbdr_table_2a_1999_2023,annual,TX,Texas,2021,2021,581,False,,15.55,1,0,373594,109,109,109,2.9176057431329196,2.9176057431329196,2.9176057431329196,,,1.0001055705243378,0.18762737897960896,0.18762737897960896,0.18762737897960896
+tx_tbdr_table_2a_1999_2023,annual,TX,Texas,2022,2022,535,False,,13.72,1,0,389741,123,123,123,3.155942023035811,3.155942023035811,3.155942023035811,,,1.0005149341796196,0.2300249287926976,0.2300249287926976,0.2300249287926976
+tx_tbdr_table_2a_1999_2023,annual,TX,Texas,2023,2023,604,False,,15.56,1,0,387945,117,117,117,3.015891427908595,3.015891427908595,3.015891427908595,,,1.0005923705626918,0.19382335654939556,0.19382335654939556,0.19382335654939556
+wi_epht_birth_defects,infant_sex,WI,Wisconsin,2004,2008,517,False,,14.91,0,,,,,,,,,,,,,,
+wi_epht_birth_defects,infant_sex,WI,Wisconsin,2005,2009,520,False,,14.95,0,,,,,,,,,,,,,,
+wi_epht_birth_defects,infant_sex,WI,Wisconsin,2006,2010,515,False,,14.9,0,,,,,,,,,,,,,,
+wi_epht_birth_defects,infant_sex,WI,Wisconsin,2007,2011,501,False,,14.59,0,,,,,,,,,,,,,,
+wi_epht_birth_defects,infant_sex,WI,Wisconsin,2008,2012,467,False,,13.73,0,,,,,,,,,,,,,,
+wi_epht_birth_defects,infant_sex,WI,Wisconsin,2009,2013,465,False,,13.81,0,,,,,,,,,,,,,,
+wi_epht_birth_defects,infant_sex,WI,Wisconsin,2010,2014,471,False,,14.06,0,,,,,,,,,,,,,,
+wi_epht_birth_defects,infant_sex,WI,Wisconsin,2011,2015,481,False,,14.33,0,,,,,,,,,,,,,,
+wi_epht_birth_defects,infant_sex,WI,Wisconsin,2012,2016,480,False,,14.35,1,,,,,,,,,,,,,,
+wi_epht_birth_defects,infant_sex,WI,Wisconsin,2013,2017,484,False,,14.57,2,,,,,,,,,,,,,,
+wi_epht_birth_defects,infant_sex,WI,Wisconsin,2014,2018,485,False,,14.71,3,,,,,,,,,,,,,,
+wi_epht_birth_defects,infant_sex,WI,Wisconsin,2015,2019,460,False,,14.11,4,,,,,,,,,,,,,,
+wi_epht_birth_defects,infant_sex,WI,Wisconsin,2016,2020,468,False,,14.65,5,0,319552,301,301,301,9.419437212096936,9.419437212096936,9.419437212096936,,,0.9996930856783114,0.6429649974127601,0.6429649974127601,0.6429649974127601
+wi_epht_birth_defects,infant_sex,WI,Wisconsin,2017,2021,478,False,,15.19,5,0,314718,305,305,305,9.691215627958998,9.691215627958998,9.691215627958998,,,0.9998815161321407,0.637999712176366,0.637999712176366,0.637999712176366
+wi_epht_birth_defects,infant_sex,WI,Wisconsin,2018,2022,446,False,,14.51,5,0,309792,288,288,288,9.296560272699102,9.296560272699102,9.296560272699102,,,0.992195488174774,0.6407002255478361,0.6407002255478361,0.6407002255478361
+wi_epht_birth_defects,infant_sex,WI,Wisconsin,2019,2023,347,False,,14.27,5,0,305448,288,288,288,9.428773473717294,9.428773473717294,9.428773473717294,,,0.796101085070637,0.6607409582142463,0.6607409582142463,0.6607409582142463
+wi_epht_birth_defects,infant_sex,WI,Wisconsin,2020,2024,269,False,,14.95,5,0,301864,277,277,277,9.176317811994805,9.176317811994805,9.176317811994805,,,0.5960734316377342,0.6138005225414586,0.6138005225414586,0.6138005225414586
