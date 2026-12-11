@@ -191,6 +191,15 @@ def test_published_workbook_preserves_historic_geography_and_race_definitions():
     ws = workbook[sheet.title]
     cells = {r[0]: r for r in ws.values}
     assert cells["California"][4:6] == ("*", "*")
+    # Maryland's footnote says its race groups include Hispanic mothers, but
+    # the group births sum to the total, so the printed headings stand.
     assert cells["Maryland"][1:7] == (213, 126, 42, 30, 1, 429)
-    assert "Hispanic origin separately" in cells["Maryland"][16]
+    assert cells["Maryland"][16] is None
     assert "military sponsor" in cells["DOD"][16]
+    maryland = estimates.loc[
+        (estimates["source_id"] == "nbdpn_2012_state_data_pdf")
+        & (estimates["geography_code"] == "MD")
+        & (estimates["table_id"] == export.TABLE_ID)
+    ]
+    assert set(maryland["stratum_type"]) == {"maternal_race_ethnicity", "total"}
+    assert maryland["notes"].str.contains("sum to 382,305 against a total").all()

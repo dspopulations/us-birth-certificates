@@ -12,7 +12,7 @@ release gets one sheet with one row per programme area:
 - columns B to G give the Down syndrome counts and columns I to N the live
   births, each for five race and ethnicity groups and the total;
 - column P gives the delivery years of that programme's table;
-- column Q qualifies the race headings when a programme's definitions differ.
+- column Q gives the race definition where it differs from the headings.
 
 Totals are as printed in the PDF, so they include other and unknown race.
 Suppressed counts are written as printed, such as ``"<5"``. A group that a
@@ -32,6 +32,7 @@ from typing import Any
 import pandas as pd
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
+from openpyxl.utils import get_column_letter
 
 from dspopulations_us_birth_certificates.data_utils import iter_rows
 from dspopulations_us_birth_certificates.file_io import write_atomically
@@ -50,8 +51,13 @@ STRATA = ("nh_white", "nh_black", "hispanic", "nh_api", "nh_aian", "all")
 HEADINGS = ("NHW", "NHB", "HIS", "AS/PI", "AIAN", "tot")
 AREA_HEADING = "state (or DOD)"
 YEARS_HEADING = "years"
-# 1-based columns: counts in B to G, live births in I to N, years in P.
-CASES_COLUMN, BIRTHS_COLUMN, YEARS_COLUMN = 2, 9, 16
+# 1-based columns: counts in B to G, live births in I to N, years in P and
+# any race definition in Q.
+CASES_COLUMN, BIRTHS_COLUMN, YEARS_COLUMN, DEFINITION_COLUMN = 2, 9, 16, 17
+DEFINITION_HEADING = "Race definition"
+SPONSOR_DEFINITION = (
+    "Race and ethnicity refer to the military sponsor, who may be either parent."
+)
 # The template marks the counts in yellow and the live births in green.
 CASES_FILL = PatternFill("solid", fgColor="FFFFFF00")
 BIRTHS_FILL = PatternFill("solid", fgColor="FF92D050")
@@ -72,15 +78,16 @@ NOTES = (
     "race and ethnicity, so the groups need not add up to it.",
     "Column P gives the delivery years of each programme's table. Most "
     "programmes cover the release's main years; some cover fewer.",
-    "Suppressed counts with a known bound appear as '<5' or the printed limit. "
-    "California's 2012 sheet retains the printed asterisk. The source may also "
-    "hide a count to protect another cell, so the asterisk gives no upper bound. "
-    "'suppressed' marks other counts hidden without a bound. A blank cell is "
-    "a group the programme did not report.",
-    "Where a programme used a different race definition or its footnote conflicts "
-    "with its headings, column Q gives the definition for that row. The 2024 "
-    "and 2026 Department of Defense tables have maternal headings and do not "
-    "say whether they used the sponsor's race.",
+    "Suppressed counts appear as printed, such as '<5'. California's 2012 "
+    "sheet keeps the printed asterisk. Its note says an asterisk can also hide "
+    "a count to protect another cell, so it gives no upper bound. 'suppressed' "
+    "marks other counts hidden without a printed bound. A blank cell is a group "
+    "the programme did not report.",
+    "Column Q gives the race definition where it differs from the headings. In "
+    "the 2012 to 2022 releases, the Department of Defense tables use the race "
+    "and ethnicity of the military sponsor, who may be either parent. The 2024 "
+    "and 2026 tables have maternal headings and do not say whether they used "
+    "the sponsor's race.",
     "Windows in consecutive releases overlap by up to four years. Do not add "
     "counts across sheets.",
     "Programmes differ in the pregnancy outcomes they count (some include "
@@ -148,23 +155,14 @@ def _area_row(group: pd.DataFrame) -> AreaRow:
     by_stratum = {}
     definition = None
     for row in iter_rows(group):
-        key = row.stratum
         if row.stratum_type == "sponsor_race_ethnicity":
-            definition = "Race and ethnicity refer to the military sponsor, who may be either parent."
-        elif row.stratum_type == "maternal_race":
-            # Align the printed race columns with the template and qualify them in Q.
-            key = f"nh_{key}"
-            definition = (
-                "Maryland reports Hispanic origin separately. Its birth denominator "
-                "notes describe overlapping groups. The non-Hispanic headings "
-                "cannot be assumed for these race columns."
-            )
-        if key in by_stratum:
+            definition = SPONSOR_DEFINITION
+        if row.stratum in by_stratum:
             raise ValueError(
                 f"{row.source_id} {row.geography_code}: more than one "
                 f"{row.stratum} row in the {TABLE_ID} table"
             )
-        by_stratum[key] = row
+        by_stratum[row.stratum] = row
     total = by_stratum.get("all")
     if total is None:
         raise ValueError(f"{group['source_id'].iloc[0]}: no total row")
@@ -255,11 +253,11 @@ def _write_release(workbook: Workbook, sheet: ReleaseSheet) -> None:
                 ws.cell(line, BIRTHS_COLUMN + offset, births).number_format = "#,##0"
         ws.cell(line, YEARS_COLUMN, area.years)
         if area.race_definition:
-            ws.cell(1, 17, "Race definition")
-            ws.cell(line, 17, area.race_definition).alignment = Alignment(
-                wrap_text=True
-            )
-            ws.column_dimensions["Q"].width = 66
+            ws.cell(1, DEFINITION_COLUMN, DEFINITION_HEADING)
+            ws.cell(
+                line, DEFINITION_COLUMN, area.race_definition
+            ).alignment = Alignment(wrap_text=True)
+            ws.column_dimensions[get_column_letter(DEFINITION_COLUMN)].width = 66
     # The template's annotations go under the data.
     notes = len(sheet.rows) + 3
     ws.cell(notes, CASES_COLUMN, "number of DS counted").fill = CASES_FILL

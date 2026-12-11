@@ -321,9 +321,7 @@ def extract_brief(path: Path) -> pd.DataFrame:
 def read_transcribed(path: Path = TRANSCRIBED_PATH) -> pd.DataFrame:
     """Read transcribed estimates into the shared schema."""
     frame = pd.read_csv(path, dtype=str, keep_default_na=False, na_values=[""])
-    # The journal tables have no suppressed counts. Older transcriptions omit the symbol.
-    expected = tuple(c for c in ESTIMATE_COLUMNS if c != "cases_suppression_symbol")
-    if tuple(frame.columns) not in (expected, ESTIMATE_COLUMNS):
+    if tuple(frame.columns) != ESTIMATE_COLUMNS:
         raise ValueError(f"{path} columns do not follow ESTIMATE_COLUMNS")
     flags = {"True": True, "False": False}
     unknown = set(frame["cases_suppressed"].dropna()) - set(flags)

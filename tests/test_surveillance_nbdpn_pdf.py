@@ -922,6 +922,30 @@ def test_symbol_with_an_explicit_threshold_has_a_bound():
     assert api["cases_suppression_symbol"] == "*"
 
 
+def _birth_cells(births: dict[str, int | None]) -> list:
+    return [
+        (
+            m.Column(key, key, 0.0, 1.0),
+            m.Cell(1, False, None, None),
+            m.Cell(value, False, None, None),
+        )
+        for key, value in births.items()
+    ]
+
+
+def test_race_footnote_note_needs_births_that_fit_the_total():
+    # Births that fit the total support the non-Hispanic headings.
+    exclusive = _birth_cells({"nh_white": 60, "hispanic": 40, "all": 100})
+    note = m._race_footnote_note(exclusive, [])
+    assert note is not None and "sum to 100 against a total of 100" in note
+    # Overlapping groups exceed the total; the stratum-sum check reports them.
+    overlapping = _birth_cells({"nh_white": 90, "hispanic": 40, "all": 100})
+    assert m._race_footnote_note(overlapping, []) is None
+    assert m._race_footnote_note(overlapping, ["hispanic"]) is not None
+    missing = _birth_cells({"nh_white": None, "hispanic": 40, "all": 100})
+    assert m._race_footnote_note(missing, []) is None
+
+
 def test_directory_programmes_skips_footnote_lines():
     page = _page(
         150,

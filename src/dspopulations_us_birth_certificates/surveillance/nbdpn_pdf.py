@@ -113,6 +113,8 @@ BOUND_NOTE_RE = re.compile(
     r"\s+(?:are |is )?(?:suppressed|censored)\.?",
     re.IGNORECASE,
 )
+# A footnote that says Hispanic mothers are counted in each race group.
+RACE_INCLUDES_HISPANIC = "included in the data for each race group"
 # A 2026 "Notes on Specific Birth Defects" row that applies to every defect.
 UNIVERSAL_COMMENT_RE = re.compile(r"^universal comment\b")
 INLINE_CELL_RE = re.compile(r"^(?P<count>[^()]*?)\s*(?:\(\s*(?P<rate>[^()]*?)\s*\))?$")
@@ -1383,14 +1385,36 @@ def _stratum(table: Table, key: str, code: str, notes: str) -> tuple[str, str]:
     if table.table_id == TABLE_RACE_ETHNICITY:
         if code == "DOD" and "military parent" in notes:
             return "sponsor_race_ethnicity", key
-        if code == "MD" and (
-            "included in the data for each race group" in notes
-            or "leads to totals not adding up" in notes
-        ):
-            if key == "hispanic":
-                return "maternal_ethnicity", key
-            return "maternal_race", key.removeprefix("nh_")
     return STRATUM_TYPE[table.table_id], key
+
+
+def _race_footnote_note(
+    cells: Sequence[tuple[Column, Cell, Cell | None]], unreported: Sequence[str]
+) -> str | None:
+    """Explain why groups stay exclusive when a footnote says they overlap.
+
+    Maryland's 2012 table heads non-Hispanic groups, but a footnote says
+    Hispanic mothers are counted in each race group. If that were true, the
+    race and Hispanic live births would sum to more than the total. When they
+    do not, the headings are kept and this note records why. When they do,
+    no note is added and the stratum-sum check reports the table for review.
+    """
+    births = {
+        column.key: birth_cell.cases
+        for column, _, birth_cell in cells
+        if column.label not in unreported and birth_cell is not None
+    }
+    total = births.pop("all", None)
+    groups = [value for value in births.values() if value is not None]
+    if total is None or not groups or len(groups) < len(births):
+        return None
+    if sum(groups) > total:
+        return None
+    return (
+        "A footnote says Hispanic mothers are included in each race group. The "
+        f"group live births sum to {sum(groups):,} against a total of {total:,}, "
+        "so the groups are read as mutually exclusive, as headed."
+    )
 
 
 def _symbol_bound(symbol: str, tables: Sequence[Table]) -> int | None:
@@ -1488,6 +1512,13 @@ def report_rows(report: ParsedReport, source_id: str) -> list[dict[str, Any]]:
                     f"not reported and have no row: {'; '.join(unreported)}."
                 )
             definition_notes = " ".join(notes).lower()
+            if (
+                table.table_id == TABLE_RACE_ETHNICITY
+                and RACE_INCLUDES_HISPANIC in definition_notes
+            ):
+                footnote_note = _race_footnote_note(cells, unreported)
+                if footnote_note:
+                    notes.append(footnote_note)
             for column, cell, birth_cell in cells:
                 if column.label in unreported:
                     continue

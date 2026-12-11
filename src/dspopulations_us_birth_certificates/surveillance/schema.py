@@ -145,7 +145,7 @@ STRATA: Mapping[str, frozenset[str]] = {
     "sponsor_race_ethnicity": frozenset(
         {"nh_white", "nh_black", "hispanic", "nh_api", "nh_aian"}
     ),
-    "maternal_race": frozenset({"white", "black", "api", "aian", "other", "unknown"}),
+    "maternal_race": frozenset({"white", "black", "other", "unknown"}),
     "maternal_ethnicity": frozenset({"hispanic", "non_hispanic", "unknown"}),
     "infant_sex": frozenset({"male", "female", "unknown"}),
 }

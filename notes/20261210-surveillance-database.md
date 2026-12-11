@@ -27,7 +27,7 @@ The build reads 64 files and writes 4,921 estimate rows. Of these, 4,872 cover 4
 
 The NBDPN tables now give pooled state counts for every five-year window from 2005–2009 to 2018–2022, except 2013–2017, 2015–2019 and 2017–2021. The archive inventory found no NBDPN state tables for those windows. The 2026 release is published as HTML pages and as a PDF. The two give the same values in all 369 rows. Programme methods come from five NBDPN directories (238 rows).
 
-The 2012 and 2013 reports label the metropolitan Atlanta tables "Georgia". Their totals of 456 and 535 cases cover five counties. Atlanta's catchment fell to three counties in 2012. Some race tables also use different definitions. In the 2012–2014 reports, Maryland tabulates Hispanic origin separately and its birth denominators overlap the race groups. Where the Department of Defense identifies the military sponsor as the source of race and ethnicity, the sponsor can be either parent. The workbook marks these rows. It also keeps California's two printed asterisks in the 2012 report because either count could have been hidden to protect another cell.
+The 2012 and 2013 reports label the metropolitan Atlanta tables "Georgia". Their totals of 456 and 535 cases cover five counties. The programme's comments in the 2015 to 2017 reports say its catchment fell to three of those counties in 2012. The Department of Defense tables in the 2012 to 2022 releases take race and ethnicity from the military sponsor, who can be either parent. The workbook marks these rows. Maryland's 2012 table has a footnote saying Hispanic mothers are included in each race group. Its headings print non-Hispanic groups, and the group live births sum exactly to the total, so the rows keep the headings and a note records the conflict. The workbook also keeps California's two printed asterisks in the 2012 report because either count could have been hidden to protect another cell.
 
 ## Errors and inconsistencies in the sources
 
@@ -86,7 +86,7 @@ The other three differ in ways that need care:
 
 ## Comparison with birth certificates
 
-`state-certificate-comparison.csv` sets each surveillance total beside CDC WONDER certificate counts for the same state and years. The certificate count is the confirmed or pending Down syndrome checkbox among live births. The table below uses the 2026 NBDPN release (mostly 2018–2022) and adds the ratio from the 2024 release (mostly 2016–2020). "Ratio" is certificate prevalence divided by surveillance prevalence. LB means live births, FD fetal deaths and TOP terminations of pregnancy. The 2026 submission supplies the outcome group when it gives a definition. Otherwise the table uses the 2024 directory. Case-finding methods come from the same directory, with changes or condition-specific methods taken from the submission.
+`state-certificate-comparison.csv` sets each surveillance total beside CDC WONDER certificate counts for the same state and years. The certificate count is the confirmed or pending Down syndrome checkbox among live births. The table below uses the 2026 NBDPN release (mostly 2018–2022) and adds the ratio from the 2024 release (mostly 2016–2020). "Ratio" is certificate prevalence divided by surveillance prevalence. LB means live births, FD fetal deaths and TOP terminations of pregnancy. The 2026 submission supplies the outcome group when it gives a definition. Otherwise the table uses the 2024 directory. Case-finding methods come from the same directory, with changes or condition-specific methods taken from the submission. Only New York's differs: its 2026 comment says passive, where the 2024 directory and `programme-profiles.csv` say mixed.
 
 | Area | Years | Surveillance cases | Surveillance per 10,000 | Certificate cases | Certificate per 10,000 | Ratio | Ratio, 2016–2020 | Outcomes counted | Case finding |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- |
@@ -132,6 +132,8 @@ Of the 29 statewide programmes, Arizona, Florida, Illinois, Massachusetts and Te
 | Live births only | 5 | 0.48 | 0.35 |
 | Live births and fetal deaths | 16 | 0.43 | 0.42 |
 | Live births, fetal deaths and terminations | 8 | 0.42 | 0.33 |
+
+Kansas's trisomy 21 comment says "no other pregnancy outcomes or unknowns were available in birth defects systems". This may mean Kansas counts live births only. If so, the three groups hold 6, 15 and 8 programmes, with median ratios of 0.44, 0.44 and 0.42 and pooled ratios of 0.35, 0.43 and 0.33.
 
 Florida counts live births only and has a ratio of 0.18. Its 2026 submission says that fewer birth certificates could be matched to hospital records over 2018–2022, which could lower the surveillance rate. Massachusetts also has a ratio of 0.18. It reports 34.3 cases per 10,000 live births and includes stillbirths and terminations. These data cannot separate the effects of pregnancy outcomes, case finding and certificate recording on the ratios.
 
