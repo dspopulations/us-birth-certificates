@@ -117,6 +117,22 @@ The [aims](../plans/readme.md) also apply. A surveillance count is not a verifie
 
 Counts from one programme should agree when they come from the same data vintage. A difference can come from later case additions, a changed case definition, different data sources within a state or an extraction error. Two formats of one release are compared by the cross-format check instead.
 
+## Exporting a spreadsheet
+
+`scripts/export_surveillance_workbook.py` writes the NBDPN race and ethnicity tables to `output/surveillance/nbdpn-down-syndrome-race-ethnicity.xlsx`, which git ignores. It reads the tracked CSVs, so run the build first when sources change.
+
+```bash
+uv run python scripts/export_surveillance_workbook.py
+```
+
+The workbook has a notes sheet and one sheet per NBDPN PDF release, newest first. Each sheet is named by release year and the delivery years most programmes cover. Each release sheet follows a layout requested by a collaborator:
+
+- Column A names the area. The Department of Defense programme reads `DOD`.
+- Columns B to G hold Down syndrome counts and columns I to N hold live births. Each block covers non-Hispanic White (`NHW`), non-Hispanic Black (`NHB`), Hispanic (`HIS`), non-Hispanic Asian or Pacific Islander (`AS/PI`), non-Hispanic American Indian or Alaska Native (`AIAN`) and the printed total (`tot`).
+- Column P gives the delivery years of the programme's table, which can be fewer than the release covers.
+
+Suppressed counts are written as printed, such as `<5`. A count hidden to protect another cell, with no printed bound, reads `suppressed`. A blank cell is a group the programme did not print. The 2026 sheet uses the PDF; the HTML pages give the same values.
+
 ## Adding a source
 
 1. Download the file into a scratch directory and review it.
