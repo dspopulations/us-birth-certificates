@@ -183,6 +183,7 @@ iloc
 jupytext
 libomp
 Jupytext
+lockfiles
 Matplotlib
 numba
 Optuna
