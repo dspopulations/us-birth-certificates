@@ -122,7 +122,7 @@ The last ratio is not recording sensitivity. Read it with these differences in m
 - **Residence and denominators.** Programmes count births to residents of their catchment area. Small differences in live births can reflect residence rules or data vintage.
 - **Published errors.** Some tables contain inconsistent denominators. See the known issues file.
 
-The [aims](../plans/readme.md) also apply. A surveillance count is not a verified count of missed certificate diagnoses, and the ratio does not identify which births were missed.
+The [aims](../plans/readme.md) also apply. A surveillance count is not a verified count of missed certificate diagnoses, and the ratio does not identify which births were missed. The [recording evidence note](../notes/20261211-surveillance-recording-evidence.md) summarises what the ratios show, and `scripts/analyse_surveillance_recording.py` reproduces its tables and figure.
 
 ## Reconciling counts
 

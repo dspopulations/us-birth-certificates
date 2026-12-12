@@ -88,6 +88,15 @@ uv run python scripts/compare_core_reduction_models.py --help
 uv run python scripts/compare_core_reduction_sensitivities.py --help
 ```
 
+The DSP009 recording-drift scenarios refit that model with no drift, the default drift, a wider drift and a flat prevalence forecast:
+
+```bash
+uv run python scripts/run_dsp009_drift_scenarios.py --dry-run
+uv run python scripts/run_dsp009_drift_scenarios.py
+```
+
+Each scenario runs the fit command in its own process with the same cohort, years (2004–2024 by default), profile and seed. Runs write to `output/selection_core_reduction/drift_scenarios/<timestamp>/`: `plan.json`, one fit directory per scenario, `drift_scenarios.csv` and `status.json`. The table compares each fit's recording change over 2016–2023 with the pooled registry trend. A failed fit or validation gives a non-zero exit status. The scenarios are allocation checks; report them side by side.
+
 Model comparisons must use compatible cohorts, likelihoods and external-data assumptions. Do not pool draws from calibration scenarios or label their outer range as a credible interval. September changes to the surveillance likelihood and calibration solver require new fits; see the [code-review fixes](../notes/20260905-dsp-code-review-fixes.md).
 
 ## Three-stage selection model
@@ -142,6 +151,21 @@ unknown-status shares, and tests the gap between certificate types in
 `notes/data/20261125-national-recorded-ds-trend/year_age_certificate_counts.csv`.
 Read the [research note](../notes/20261125-national-recorded-ds-trend.md) for
 the findings and limits.
+
+To compare certificate counts with published surveillance counts, run:
+
+```bash
+uv run python scripts/analyse_surveillance_recording.py
+```
+
+The command reads tracked aggregate CSVs, so it needs no database or download.
+Rerun the surveillance build first only after changing its sources. The command
+writes a new run under `output/surveillance_recording/`. It summarises certificate-to-surveillance
+ratios across statewide programmes, fits annual trends for the Texas, New York
+and Michigan registries and compares maternal race and Hispanic-origin groups
+within states. Read the
+[research note](../notes/20261211-surveillance-recording-evidence.md) for the
+findings and limits. The ratio is not recording sensitivity.
 
 ```bash
 uv run python scripts/analyse_descriptive.py --render

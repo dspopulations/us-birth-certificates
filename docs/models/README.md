@@ -1,4 +1,7 @@
 > [!NOTE]
+> AI-assisted revision by Claude Code (Opus 5.5).
+
+> [!NOTE]
 > AI-assisted revision by Codex (GPT-6).
 
 > [!NOTE]
@@ -79,9 +82,10 @@ A surveillance point centred on 2018 covers 2016–2020. It supplies no direct p
 | --- | --- |
 | `--recording-s-drift-sigma 0` | No post-window recording drift; reproduces DSP008's recording structure |
 | Default drift scale 0.06 | Both prevalence and recording can change |
+| `--recording-s-drift-sigma 0.15` | Wider drift; a recording fall of the pooled registry size is within one prior SD by 2024 |
 | `--anchor-forecast-flat --recording-s-drift-sigma 0.20` | Prevalence stays at its last anchored level; recording can change |
 
-Report these allocation checks with a drifted fit. `recording_s` is the reference revised-certificate sensitivity. `recording_s_drift_ratio` compares the final year with that anchored-era level. See the [drift note](../../notes/20260804-dsp009-post-anchor-recording-drift.md).
+Report these allocation checks with a drifted fit. `scripts/run_dsp009_drift_scenarios.py` fits all four settings with the same cohort, years and seed. It compares expected live births and recording with the pooled registry trend in the [surveillance recording note](../../notes/20261211-surveillance-recording-evidence.md#what-this-means-for-the-bayesian-models). `recording_s` is the reference revised-certificate sensitivity. `recording_s_drift_ratio` compares the final year with that anchored-era level. See the [drift note](../../notes/20260804-dsp009-post-anchor-recording-drift.md).
 
 ## DSP010 anomaly panel
 

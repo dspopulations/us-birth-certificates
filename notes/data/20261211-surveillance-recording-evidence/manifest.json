@@ -1,0 +1,65 @@
+{
+  "ai_assisted": "Claude Code (Opus 5.5)",
+  "generated_at": "2026-12-12T08:52:28.948587+00:00",
+  "input_sha256": {
+    "data/surveillance/state-certificate-comparison.csv": "5261dfe9466e883a4759692e4b114d70379c9e8f1609c68c09069b994a788dab",
+    "data/surveillance/programme-profiles.csv": "d00825633ff8a12403d0d5c48b2c1cdc1148ae6f0a1d7fa82ded05ff19e5602a",
+    "data/surveillance/down-syndrome-estimates.csv": "95de1f8dfa731d6308081bbfc993cc9152e18584e2afc6f450f634c11c2d66f3",
+    "data/us-births-wonder-state-race-pooled-2016-2024.csv": "648b0c67fb6f85fedb007360137c3c2b332f7c4694a2ce531b061e17494d8b04",
+    "data/us-births-wonder-national-year-2016-2024.csv": "6b7322e79c5efe2faa4335729a0c3c85370a74d519546107c00ef3d159529866",
+    "data/us-births-wonder-state-year-2016-2024.csv": "ce4fe320527d35c933a67fc3af498eb214c3454877e93bda376bbec37f9e358e"
+  },
+  "git_commit": "e4c7a78139dab411d47e8a0d90fa92428febb3e2",
+  "git_dirty": true,
+  "python": "3.14.10",
+  "packages": {
+    "numpy": "2.5.5",
+    "pandas": "3.1.2",
+    "statsmodels": "0.15.0",
+    "matplotlib": "3.11.2"
+  },
+  "code_sha256": {
+    "scripts/analyse_surveillance_recording.py": "7104bcabb8b4c05582e658fe69297190bae0456a119f4528091d0c3351be5870"
+  },
+  "certificate": "Confirmed or pending Down syndrome checkbox among live births by state of residence, CDC WONDER.",
+  "ratio": "Certificate prevalence divided by surveillance prevalence; expected counts apply the surveillance rate to certificate births. Not recording sensitivity.",
+  "releases": {
+    "2018-2022": "nbdpn_2026_all_states_pdf",
+    "2016-2020": "nbdpn_2024_data_directory_pdf"
+  },
+  "statewide": "Surveillance live births within 5% of certificate births, as in the comparison file.",
+  "spread_outlier": "MA",
+  "annual_sources": {
+    "TX": "tx_tbdr_table_2a_1999_2023",
+    "NY": "ny_bdr_prevalence_trisomy21",
+    "MI": "mi_mbdr_counts_by_year"
+  },
+  "annual_trends": "Poisson GLM, log-linear in centred year. Ratio: offset surveillance-expected counts. Certificate and surveillance rates: offset certificate births.",
+  "pooled_trends": "Poisson GLM of certificate counts with one term per registry state and one shared log-linear year term, offset log surveillance-expected counts.",
+  "births_composition": "Each statewide programme's 2018-2022 ratio and surveillance prevalence held fixed and weighted by each year's certificate births from CDC WONDER.",
+  "race_release": "nbdpn_2026_all_states_pdf",
+  "race_groups": "Hispanic of any race; non-Hispanic White, Black, Asian or Pacific Islander and American Indian or Alaska Native by single race. Certificate counts pool 2016-2024; surveillance years are each programme's own.",
+  "wonder_suppressed": [
+    1,
+    9
+  ],
+  "max_suppression_range": 0.2,
+  "race_model": "Poisson GLM with one term per state and per group, offset log surveillance-expected counts; non-Hispanic White reference. Run with hidden cells at 1 and at 9.",
+  "min_state_cases": 20,
+  "intervals": "95% Wald intervals, widened by the Pearson dispersion when above one.",
+  "artefact_sha256": {
+    "annual_series.csv": "6a10ed695c547c6ac49f13f041a0a411144d8323f66bceef00d3fc16f527e006",
+    "annual_trends.csv": "013373b593ea5c6346c8a3fc03913bec5faa7ff82f4c18eac2641b7eb855e55b",
+    "births_composition.csv": "67a828501927818f5e31fad9018b4df182348ee8adee875074ab6a7bdb98f9df",
+    "black_white_by_state.csv": "aefdc2857b073cca5a9eed800e8dbe5a7a98753850091232ce4bf2004716e709",
+    "case_finding_summary.csv": "0d76abd7f1c7c3edac263c8b3bd9c40942526f806adca40028e829288478a7fa",
+    "national_comparison.csv": "7d9b04d548246db29137058da7ef0f1aa1c89452e5b2a5a7932ab0cfbba76a8f",
+    "race_cells.csv": "27dcf7b7ea018e8b8ebe953c12911050b61bff0f9108390d27db38ef82086081",
+    "race_within_state.csv": "6b53380204d0fad38eca347fd1f4c4e4b8ad27c208bc7bb77d7aad0f93aa42d6",
+    "registry_pooled_trends.csv": "af0b33932fbf4bdc111eb8341c02439b9789a968b51ee1e7ba547e0c76b3f2fe",
+    "spread_summary.csv": "752261d5164ebc538a5178076c2a6f43b9bc547a5efc38523de45a43a37b2faf",
+    "state_ratios.csv": "16b4c3bae2e80a6ea6b4017cdede8dbd30696587d48a0df5cfb29582f270ac83",
+    "surveillance_recording.png": "d3603a910a7b09c949ab07520a5d4711b8ba8d8069f26ffea1c37a13a6c24cc5",
+    "surveillance_recording.svg": "21ee191f736e5ad20155e08af88d1f269dfce8fa8994a96d04fdba503a0dfd22"
+  }
+}
