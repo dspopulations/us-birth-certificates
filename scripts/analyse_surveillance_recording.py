@@ -15,9 +15,12 @@ counts (confirmed or pending checkbox among live births) in five ways:
    NBDPN programmes, for the 2018-2022 and 2016-2020 releases;
 2. the certificate-to-surveillance ratio by case-finding method;
 3. annual trends in Texas, New York and Michigan, whose registries publish
-   annual counts;
+   annual counts, alone and with a slope pooled across registries;
 4. ratios by maternal race and Hispanic origin within states;
 5. national certificate prevalence against published national estimates.
+
+It also checks how much the pooled statewide ratio would move from 2016 to
+2024 if only the spread of births between states changed.
 
 The certificate-to-surveillance ratio is not recording sensitivity. It also
 reflects which pregnancy outcomes a programme counts, how it finds cases,
@@ -65,6 +68,7 @@ INPUTS = {
     "estimates": Path("data/surveillance/down-syndrome-estimates.csv"),
     "wonder_race": Path("data/us-births-wonder-state-race-pooled-2016-2024.csv"),
     "wonder_national": Path("data/us-births-wonder-national-year-2016-2024.csv"),
+    "wonder_state_year": Path("data/us-births-wonder-state-year-2016-2024.csv"),
 }
 # NBDPN releases with statewide certificate comparisons, by most programmes'
 # delivery years. Each programme's own years are in the comparison file.
@@ -80,6 +84,15 @@ ANNUAL_SOURCES = {
     "NY": "ny_bdr_prevalence_trisomy21",
     "MI": "mi_mbdr_counts_by_year",
 }
+# Pooled ratio trends: scope, registries and last year (None for all years).
+# New York and Michigan end in 2022, so one scope stops there for all three.
+POOLED_TRENDS = [
+    ("all three registries", ("TX", "NY", "MI"), None),
+    ("all three registries, to 2022", ("TX", "NY", "MI"), 2022),
+    ("New York and Michigan", ("NY", "MI"), None),
+]
+# State ratios held fixed in the births-composition check.
+COMPOSITION_RELEASE = "2018-2022"
 ANNUAL_OUTCOMES = {
     "TX": "Live births, fetal deaths and terminations; active case finding",
     "NY": "Live births to residents matched with a birth certificate; passive",
@@ -271,21 +284,13 @@ def case_finding_summary(states: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(rows).sort_values(["release", "ascertainment"])
 
 
-def trend(y, exposure, years) -> dict[str, float]:
-    """Annual percentage change from a log-linear Poisson model.
+def _annual_change(fit, term: str = "year_centred") -> dict[str, float]:
+    """Annual percentage change for a log-linear year term of a Poisson fit.
 
     Returns Wald intervals and intervals widened by the Pearson dispersion
     when it is above one.
     """
-    years = np.asarray(years, dtype=float)
-    x = sm.add_constant(pd.DataFrame({"year_centred": years - years.mean()}))
-    fit = sm.GLM(
-        np.asarray(y, dtype=float),
-        x,
-        family=sm.families.Poisson(),
-        offset=np.log(np.asarray(exposure, dtype=float)),
-    ).fit()
-    slope, se = fit.params["year_centred"], fit.bse["year_centred"]
+    slope, se = fit.params[term], fit.bse[term]
     dispersion = max(1.0, fit.pearson_chi2 / fit.df_resid) if fit.df_resid else 1.0
     wide = se * np.sqrt(dispersion)
     return dict(
@@ -296,6 +301,19 @@ def trend(y, exposure, years) -> dict[str, float]:
         widened_upper_95=pct(slope + Z95 * wide),
         pearson_dispersion=dispersion,
     )
+
+
+def trend(y, exposure, years) -> dict[str, float]:
+    """Annual percentage change from a log-linear Poisson model."""
+    years = np.asarray(years, dtype=float)
+    x = sm.add_constant(pd.DataFrame({"year_centred": years - years.mean()}))
+    fit = sm.GLM(
+        np.asarray(y, dtype=float),
+        x,
+        family=sm.families.Poisson(),
+        offset=np.log(np.asarray(exposure, dtype=float)),
+    ).fit()
+    return _annual_change(fit)
 
 
 def annual_series(comparison: pd.DataFrame) -> pd.DataFrame:
@@ -379,6 +397,92 @@ def annual_trends(series: pd.DataFrame) -> pd.DataFrame:
                 )
             )
     return pd.DataFrame(rows)
+
+
+def pooled_trend(series: pd.DataFrame, codes: Sequence[str]) -> dict[str, object]:
+    """Common annual change in the ratio across registries.
+
+    Poisson regression of certificate counts on a term for each state and one
+    shared log-linear year term, with log surveillance-expected counts as the
+    offset. Each state keeps its own level; the slope is pooled.
+    """
+    data = series.loc[series.geography_code.isin(codes)].reset_index(drop=True)
+    missing = set(codes) - set(data.geography_code)
+    if missing:
+        raise ValueError(f"No annual series for {' '.join(sorted(missing))}")
+    states = pd.get_dummies(data.geography_code, prefix="state", dtype=float)
+    year = (data.year - data.year.mean()).astype(float).rename("year_centred")
+    fit = sm.GLM(
+        data.certificate_cases.to_numpy(dtype=float),
+        pd.concat([states, year], axis=1),
+        family=sm.families.Poisson(),
+        offset=np.log(data.certificate_expected.to_numpy(dtype=float)),
+    ).fit()
+    return dict(
+        geography_codes=" ".join(codes),
+        first_year=int(data.year.min()),
+        last_year=int(data.year.max()),
+        state_years=len(data),
+        **_annual_change(fit),
+        pooled_ratio=pooled(data),
+    )
+
+
+def pooled_trends(series: pd.DataFrame) -> pd.DataFrame:
+    """Pooled ratio trends for each scope in ``POOLED_TRENDS``."""
+    rows = []
+    for scope, codes, last_year in POOLED_TRENDS:
+        part = series if last_year is None else series.loc[series.year <= last_year]
+        rows.append(dict(scope=scope, **pooled_trend(part, codes)))
+    return pd.DataFrame(rows)
+
+
+def births_composition(
+    states: pd.DataFrame, state_year: pd.DataFrame, national: pd.DataFrame
+) -> pd.DataFrame:
+    """The pooled ratio each year if only the spread of births changed.
+
+    Holds each statewide programme's ratio and surveillance prevalence at
+    their 2018-2022 values and weights them by that year's certificate
+    births, so the result moves only as births shift between states.
+    """
+    fixed = states.loc[
+        states.release == COMPOSITION_RELEASE,
+        [
+            "geography_code",
+            "surveillance_prevalence_per_10000",
+            "certificate_to_surveillance",
+        ],
+    ]
+    births = state_year.assign(
+        geography_code=state_year.state.map(GEOGRAPHY_CODES),
+        births=pd.to_numeric(state_year.births, errors="coerce"),
+    )
+    if births.geography_code.isna().any():
+        raise ValueError("WONDER state-year extract has unknown state names")
+    if births.births.isna().any() or not births.births_status.eq("observed").all():
+        raise ValueError("WONDER state-year extract has hidden or missing births")
+    frame = fixed.merge(births, on="geography_code", how="left", validate="one_to_many")
+    years = sorted(births.year.unique())
+    counts = frame.groupby("year").geography_code.nunique().reindex(years)
+    if counts.isna().any() or (counts != fixed.geography_code.nunique()).any():
+        raise ValueError("Certificate births missing for some programme states")
+    frame["expected"] = frame.surveillance_prevalence_per_10000 * frame.births / 1e4
+    frame["implied"] = frame.expected * frame.certificate_to_surveillance
+    out = frame.groupby("year").agg(
+        states=("geography_code", "nunique"),
+        certificate_births=("births", "sum"),
+        expected_cases=("expected", "sum"),
+        implied_certificate_cases=("implied", "sum"),
+    )
+    us = national.assign(births=pd.to_numeric(national.births)).set_index("year")
+    if not set(out.index) <= set(us.index):
+        raise ValueError("National births missing for some years")
+    out["us_births"] = us.births.reindex(out.index)
+    out["share_of_us_births"] = out.certificate_births / out.us_births
+    out["pooled_ratio"] = out.implied_certificate_cases / out.expected_cases
+    out["change_from_first_year"] = out.pooled_ratio / out.pooled_ratio.iloc[0] - 1
+    return out.reset_index()
 
 
 def wonder_race_groups(wonder: pd.DataFrame) -> pd.DataFrame:
@@ -748,6 +852,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     methods = case_finding_summary(states)
     series = annual_series(frames["comparison"])
     trends = annual_trends(series)
+    registry_trends = pooled_trends(series)
+    composition = births_composition(
+        states, frames["wonder_state_year"], frames["wonder_national"]
+    )
     cells = race_cells(frames["estimates"], frames["comparison"], frames["wonder_race"])
     race = race_summary(cells)
     black_white = black_white_by_state(cells)
@@ -760,6 +868,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     save_csv(methods, out, "case_finding_summary.csv")
     save_csv(series, out, "annual_series.csv")
     save_csv(trends, out, "annual_trends.csv")
+    save_csv(registry_trends, out, "registry_pooled_trends.csv")
+    save_csv(composition, out, "births_composition.csv")
     save_csv(cells, out, "race_cells.csv")
     save_csv(race, out, "race_within_state.csv")
     save_csv(black_white, out, "black_white_by_state.csv")
@@ -789,6 +899,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         spread_outlier=SPREAD_OUTLIER,
         annual_sources=ANNUAL_SOURCES,
         annual_trends="Poisson GLM, log-linear in centred year. Ratio: offset surveillance-expected counts. Certificate and surveillance rates: offset certificate births.",
+        pooled_trends="Poisson GLM of certificate counts with one term per registry state and one shared log-linear year term, offset log surveillance-expected counts.",
+        births_composition=f"Each statewide programme's {COMPOSITION_RELEASE} ratio and surveillance prevalence held fixed and weighted by each year's certificate births from CDC WONDER.",
         race_release=RACE_RELEASE,
         race_groups="Hispanic of any race; non-Hispanic White, Black, Asian or Pacific Islander and American Indian or Alaska Native by single race. Certificate counts pool 2016-2024; surveillance years are each programme's own.",
         wonder_suppressed=list(WONDER_SUPPRESSED),
@@ -808,6 +920,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(spread.round(3).to_string(index=False), flush=True)
         print(methods.round(3).to_string(index=False), flush=True)
         print(trends.round(3).to_string(index=False), flush=True)
+        print(registry_trends.round(3).to_string(index=False), flush=True)
+        print(composition.round(4).to_string(index=False), flush=True)
         print(race.round(3).to_string(index=False), flush=True)
         print(national.round(3).to_string(index=False), flush=True)
     print(f"Output: {out}", flush=True)

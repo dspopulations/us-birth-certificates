@@ -255,6 +255,8 @@ def test_complete_run_on_tracked_data(tmp_path):
         "case_finding_summary.csv",
         "annual_series.csv",
         "annual_trends.csv",
+        "registry_pooled_trends.csv",
+        "births_composition.csv",
         "race_cells.csv",
         "race_within_state.csv",
         "black_white_by_state.csv",
@@ -271,6 +273,15 @@ def test_complete_run_on_tracked_data(tmp_path):
     assert states.certificate_to_surveillance.between(0, 2).all()
     trends = pd.read_csv(out / "annual_trends.csv")
     assert set(trends.geography_code) == set(analysis.ANNUAL_SOURCES)
+    registry = pd.read_csv(out / "registry_pooled_trends.csv")
+    assert registry.scope.tolist() == [scope for scope, *_ in analysis.POOLED_TRENDS]
+    assert (registry.widened_lower_95 <= registry.annual_pct).all()
+    assert (registry.annual_pct <= registry.widened_upper_95).all()
+    composition = pd.read_csv(out / "births_composition.csv")
+    fixed = states.loc[states.release == analysis.COMPOSITION_RELEASE]
+    assert (composition.states == len(fixed)).all()
+    assert composition.share_of_us_births.between(0, 1).all()
+    assert composition.change_from_first_year.iloc[0] == 0
     # The summaries must agree with the state table they are built from.
     spread = pd.read_csv(out / "spread_summary.csv")
     methods = pd.read_csv(out / "case_finding_summary.csv")
@@ -414,3 +425,79 @@ def test_surveillance_rate_prefers_cases_over_printed_births():
     # Texas prints no live births, so the printed rate is used.
     assert out.surveillance_prevalence_per_10000.iloc[1] == 14.46
     assert out.surveillance_printed_per_10000.tolist() == [34.3, 14.46]
+
+
+def _annual(levels, change=0.96, years=range(2016, 2023)):
+    rows = []
+    for code, level in levels.items():
+        for year in years:
+            expected = 500.0
+            rows.append(
+                dict(
+                    geography_code=code,
+                    year=year,
+                    certificate_expected=expected,
+                    certificate_cases=expected * level * change ** (year - 2016),
+                )
+            )
+    return pd.DataFrame(rows)
+
+
+@exact_fit
+def test_pooled_trend_recovers_a_shared_slope_with_separate_levels():
+    series = _annual({"TX": 0.25, "NY": 0.4})
+    result = analysis.pooled_trend(series, ("TX", "NY"))
+    assert result["annual_pct"] == pytest.approx(-4.0, abs=1e-6)
+    assert result["state_years"] == 14
+    assert (result["first_year"], result["last_year"]) == (2016, 2022)
+    assert result["pooled_ratio"] == pytest.approx(
+        series.certificate_cases.sum() / series.certificate_expected.sum()
+    )
+
+
+def test_pooled_trend_requires_every_registry():
+    with pytest.raises(ValueError, match="No annual series for MI"):
+        analysis.pooled_trend(_annual({"TX": 0.25}), ("TX", "MI"))
+
+
+def _composition_inputs():
+    states = pd.DataFrame(
+        {
+            "release": analysis.COMPOSITION_RELEASE,
+            "geography_code": ["TX", "NY"],
+            "surveillance_prevalence_per_10000": [10.0, 20.0],
+            "certificate_to_surveillance": [0.2, 0.6],
+        }
+    )
+    state_year = pd.DataFrame(
+        {
+            "state": ["Texas", "New York", "Ohio"] * 2,
+            "year": [2016] * 3 + [2017] * 3,
+            "births": [1000, 1000, 500, 3000, 1000, 500],
+            "births_status": "observed",
+        }
+    )
+    national = pd.DataFrame({"year": [2016, 2017], "births": [2500, 4500]})
+    return states, state_year, national
+
+
+def test_births_composition_moves_only_with_births():
+    frame = analysis.births_composition(*_composition_inputs()).set_index("year")
+    # 2016: expected 1 + 2, implied 0.2 + 1.2. 2017: expected 3 + 2, implied 0.6 + 1.2.
+    assert frame.loc[2016, "pooled_ratio"] == pytest.approx(1.4 / 3)
+    assert frame.loc[2017, "pooled_ratio"] == pytest.approx(1.8 / 5)
+    assert frame.loc[2017, "change_from_first_year"] == pytest.approx(
+        (1.8 / 5) / (1.4 / 3) - 1
+    )
+    # Ohio has no programme ratio, so it is left out of the weights.
+    assert frame.loc[2016, "certificate_births"] == 2000
+    assert frame.loc[2016, "share_of_us_births"] == pytest.approx(0.8)
+
+
+def test_births_composition_rejects_missing_state_years():
+    states, state_year, national = _composition_inputs()
+    state_year = state_year.loc[
+        ~((state_year.state == "New York") & (state_year.year == 2017))
+    ]
+    with pytest.raises(ValueError, match="missing for some programme states"):
+        analysis.births_composition(states, state_year, national)

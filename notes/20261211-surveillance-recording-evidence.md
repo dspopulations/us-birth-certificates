@@ -3,7 +3,7 @@
 
 # What published surveillance counts show about Down syndrome recording on birth certificates
 
-Analysis dated 11 December 2026, covering births in 2016–2024.
+Analysis dated 11 December 2026, covering births in 2016–2024. Updated on 12 December 2026 with a trend pooled across registries, a check on births moving between states and a section on the Bayesian models.
 
 ## Summary
 
@@ -13,7 +13,8 @@ We compared published surveillance counts of Down syndrome with the confirmed or
 - **Stillbirths and terminations do not explain most of the gap.** Registries that count live births only give 0.39 (New York) and 0.29 (Michigan).
 - **States differ more in recording than in prevalence.** The ratio runs from 0.18 (Florida, Massachusetts) to 0.86 (Wisconsin). Leaving out Massachusetts, certificate prevalence varies about twice as much across states as surveillance prevalence, and the two are only weakly related.
 - **Within states, births to non-Hispanic Black mothers have a lower ratio.** It is 0.81 times the non-Hispanic White ratio in the same state (95% interval 0.72 to 0.91). For Hispanic mothers there is no clear difference within states. Their lower national ratio may reflect where they live.
-- **In Texas, recording probably fell from 2016 to 2023.** Registry prevalence was flat while certificate prevalence fell 4.8% a year. New York and Michigan show no clear trend.
+- **In Texas, recording probably fell from 2016 to 2023.** Registry prevalence was flat while certificate prevalence fell 4.8% a year. New York and Michigan show no clear trend. Pooled across the three registries, the ratio fell 3.4% a year, mostly because of Texas. Births moving between states change the pooled statewide ratio by less than 1% over 2016–2024.
+- **The Bayesian models need a scenario in which recording falls after 2020.** Models that hold recording constant read any fall in recording as fewer live births. The default drift prior in DSP009 makes a fall of the registry size unlikely.
 
 The ratio is not recording sensitivity, the share of affected live births that certificates record. It also reflects which pregnancy outcomes a programme counts, how it finds cases, diagnoses made after birth and wrong entries on either side. Without linked records, these data cannot show which births were missed.
 
@@ -134,6 +135,22 @@ The registry table gives totals only, so it cannot show whether the live-birth s
 
 New York and Michigan show no clear trend in either rate. Their intervals cannot rule out falls in recording of a few per cent a year.
 
+### Pooled across registries
+
+A second model gives each registry its own level and one shared annual change in the ratio:
+
+| Registries | Years | State-years | Ratio, % a year (95% interval) | Pearson dispersion |
+| --- | --- | ---: | --- | ---: |
+| Texas, New York and Michigan | 2016–2023 | 22 | −3.4 (−5.8 to −1.0) | 1.68 |
+| Texas, New York and Michigan | 2016–2022 | 21 | −2.8 (−5.4 to −0.1) | 1.66 |
+| New York and Michigan | 2016–2022 | 14 | −1.1 (−4.3 to +2.2) | 1.25 |
+
+Texas has the most cases, so it carries most of the weight. Without it, the interval includes no change. The pooled fall is about as fast as the 2.5% a year fall in the national recorded rate. If the national fall in recording matched the pooled registries, recording could account for all of the fall in recorded births. If it matched New York and Michigan, most of the fall would be in live births. These data cannot say which is closer.
+
+### Births moving between states
+
+States differ in recording, so the national ratio could change if births moved towards low-recording states, even with no change within any state. To check this, we held each statewide programme's 2018–2022 ratio and surveillance prevalence fixed and weighted them by each year's certificate births. The 29 states hold 74% of US births in 2016 and 75% in 2024. Their pooled ratio moves from 0.385 to 0.381, a fall of 0.9% over eight years. So a national fall in recording would have to come from changes within states.
+
 ## What this means for the study
 
 - **Recording.** The surveillance data support a broad external range for the share of affected live births that certificates record, roughly 0.3 to 0.45 nationally. They do not support a narrow anchor.
@@ -142,12 +159,29 @@ New York and Michigan show no clear trend in either rate. Their intervals cannot
 - **Constant recording.** The [group trends note](20261210-group-recorded-ds-trends.md) reads recorded trends as prevalence trends if recording is constant within each group. It probably does not hold in Texas from 2016 to 2023. If Texas is typical, part of each group's recent fall would be a fall in recording.
 - **Missed births.** None of this validates the `ds_pred_missing*` flags. The data cannot identify which births were missed.
 
+## What this means for the Bayesian models
+
+Certificate counts alone cannot separate a fall in live births from a fall in recording. Each model makes that split through its structure and priors. The [model inventory](../docs/models/README.md) and the [selection model guide](../src/dspopulations_us_birth_certificates/selection/README.md) describe them. The registry trends give direct evidence on recording over time that reaches past 2020, where the de Graaf surveillance windows end. They affect the models in different ways.
+
+- **Constant recording.** DSP001, DSP003, DSP004 and DSP007 hold recording constant. DSP006 and DSP008 hold it constant within each certificate revision, so it is constant from 2016, when every state used the revised certificate. DSP002 and DSP005 let recording vary by year around a central level. The constant-recording models read any fall in recording as fewer live births or more prenatal reduction. If national recording fell as it did in Texas, they overstate the recent fall in live births.
+- **DSP009 drift.** Recording drifts after 2020 as a random walk on the logit scale. Each year's step has a standard deviation of 0.06 by default, so by 2024 the drift has a prior standard deviation of 0.12. At a recording level of 0.35, the pooled registry trend would move recording by about −0.21 on the logit scale over 2021–2024, or 1.8 prior standard deviations. The Texas trend would move it by about −0.32, or 2.7. A random walk also has no lasting direction. So the default makes a steady fall of this size unlikely, and gives most of a post-2020 decline to prevalence.
+- **DSP010 anomaly panel.** It infers recording change from other conditions and uses Texas surveillance trends for three of them. The Texas Down syndrome series offers a direct check on its implied recording trend, for one state.
+- **Selection model.** Its recording prior, in `selection/recording_anchor.py`, already falls over time. From 2016 to 2024 it moves from 0.46 to 0.38 for non-Hispanic White mothers (−2.3% a year), from 0.35 to 0.27 for non-Hispanic Black mothers (−3.3% a year) and from 0.37 to 0.33 for Hispanic mothers (−1.6% a year). Its logit standard deviation widens from about 0.14 in 2016 to between 0.44 and 0.51 in 2024. The fall comes from how the surface is built. It holds each group's survival ratio flat after 2018, so falling recorded counts appear as falling recording. The registry trends support that direction and are of similar size, but the prior still reuses the recorded counts it is later fitted to. The `--degraaf-tail` option instead targets the de Graaf workbook's 2020–2024 prevalence, which falls with recorded counts. The registries lean towards the default but cannot rule this option out.
+- **Recording level and race.** These apply to every year rather than the trend. The selection model's adjusted recorded share of 0.40 to 0.43 sits at the upper end of the surveillance range. The prior's 2016 ratio of Black to White recording is 0.76, close to the within-state 0.81 and the national 0.71 to 0.74. Its Hispanic to White ratio is 0.81, while within states the two are about equal. For national counts the lower value is still right, because the microdata pool states. It describes where Hispanic births are, not how certificates treat Hispanic mothers.
+
+These findings suggest three changes:
+
+1. Make recording drift after 2020 a main scenario. Fit DSP009 with no drift, with the default 0.06 and with a wider scale, such as 0.15. Fit the selection model with and without `--degraaf-tail`. Report the scenarios side by side and do not pool their draws. The existing DSP fits predate the [September fixes](20260905-dsp-code-review-fixes.md), so these scenarios can go into the planned refits.
+2. Compare each fit's implied recording trend with the pooled registry trend, and DSP010's with Texas, as a posterior check.
+3. Keep the recording level and race priors. The new data support their direction but are too broad to narrow them.
+
 ## Limits
 
 - State-level certificate counts are public only for 2016–2024. Public microdata have no state identifier from 2005.
 - The ratio mixes recording with pregnancy outcomes, case finding, timing, residence rules and false entries on both sides. The outcome groupings partly rest on directory entries that the programmes' own comments sometimes contradict.
 - The race comparison mixes certificate years 2016–2024 with surveillance years that are mostly 2018–2022.
-- Only three states publish annual counts that can be compared, and two of them have short, noisy series. The Texas table gives totals only, so the live-birth share of its cases is unknown.
+- Only three states publish annual counts that can be compared, and two of them have short, noisy series. The Texas table gives totals only, so the live-birth share of its cases is unknown. The pooled trend rests mostly on Texas.
+- The births-composition check holds each state's ratio and surveillance prevalence fixed. It does not allow for changes in maternal age within states.
 - The trend and race models treat surveillance-expected counts as fixed. Some race cells rest on fewer than 10 surveillance cases. The widened intervals reflect this extra noise only on average.
 - Intervals describe count variation and overdispersion. They leave out errors in the published tables. The [known issues file](../config/surveillance/known-source-issues.csv) lists errors found so far.
 - We chose these comparisons after seeing the state ratios, so the analysis is exploratory.
@@ -160,7 +194,7 @@ Run from the repository root. The inputs are tracked, so the run needs no databa
 uv run python scripts/analyse_surveillance_recording.py
 ```
 
-The script, [analyse_surveillance_recording.py](../scripts/analyse_surveillance_recording.py), reads tracked aggregate CSVs only and writes a new directory under `output/surveillance_recording/`. It records the SHA-256 hash of each input and checks that no input changed during the run. Its [tests](../tests/test_analyse_surveillance_recording.py) check the group mapping, the handling of hidden WONDER counts, the recovery of known trends and rate ratios, the case-finding and national summaries, and a complete run on the tracked data. Figures cited from other notes, such as the Wisconsin tracking ratio, the live-births-only comparison and the linked studies, come from those notes.
+The script, [analyse_surveillance_recording.py](../scripts/analyse_surveillance_recording.py), reads tracked aggregate CSVs only and writes a new directory under `output/surveillance_recording/`. It records the SHA-256 hash of each input and checks that no input changed during the run. Its [tests](../tests/test_analyse_surveillance_recording.py) check the group mapping, the handling of hidden WONDER counts, the recovery of known trends, pooled trends and rate ratios, the case-finding, births-composition and national summaries, and a complete run on the tracked data. Figures cited from other notes, such as the Wisconsin tracking ratio, the live-births-only comparison and the linked studies, come from those notes. The model priors quoted in the section on the Bayesian models come from the repository code named there.
 
 The [retained outputs](data/20261211-surveillance-recording-evidence/) are:
 
@@ -170,10 +204,12 @@ The [retained outputs](data/20261211-surveillance-recording-evidence/) are:
 | `spread_summary.csv` | Pooled and median ratios, spreads and correlations of log prevalence, with and without Massachusetts |
 | `case_finding_summary.csv` | Ratios and prevalence by case-finding method |
 | `annual_series.csv`, `annual_trends.csv` | Annual Texas, New York and Michigan comparisons and their trends |
+| `registry_pooled_trends.csv` | Ratio trends with a slope shared across registries |
+| `births_composition.csv` | Pooled statewide ratio by year with state ratios held fixed |
 | `race_cells.csv` | State and group counts, bounds and the usable flag |
 | `race_within_state.csv` | Pooled ratios and within-state rate ratios by group, with hidden cells at 1 and at 9 |
 | `black_white_by_state.csv` | Black and White ratios by state, with hidden cells at 1 |
 | `national_comparison.csv` | National certificate prevalence, overall and by group with hidden cells at 1 and at 9, against the two published estimates |
 | `manifest.json` | Input, code and output hashes, definitions and package versions |
 
-The figure is in [figures/20261211-surveillance-recording-evidence/](figures/20261211-surveillance-recording-evidence/). It was moved there from the run directory, and the manifest's hashes still describe it. The run used the then-uncommitted script on base revision `0809a17`.
+The figure is in [figures/20261211-surveillance-recording-evidence/](figures/20261211-surveillance-recording-evidence/). It was moved there from the run directory, and the manifest's hashes still describe it. The run used the then-uncommitted script on base revision `e4c7a78`.
