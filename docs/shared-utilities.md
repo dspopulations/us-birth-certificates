@@ -6,7 +6,7 @@
 
 # Shared utility contracts
 
-`pyproject.toml` resolves `dse-research-utils` from public tag `v0.19.4` in the [research repository](https://github.com/dseinternational/research). `uv.lock` records the release commit and transitive versions. Install with `uv sync --locked`.
+`pyproject.toml` resolves `dse-research-utils` from public tag `v0.19.5` in the [research repository](https://github.com/dseinternational/research). `uv.lock` records the release commit and transitive versions. Install with `uv sync --locked`.
 
 This package supplies the scientific stack through its core dependencies and the `boosting`, `columnar`, `dependence`, `graphs`, `io`, `jax`, `notebook` and `tuning` extras. Keep repository-only dependencies and development tools in this repository's metadata. The commented local source override points to `../../dseinternational/research/src/python`.
 
@@ -48,6 +48,10 @@ The [v0.19.4 upgrade](https://github.com/dseinternational/research/blob/v0.19.4/
 Pandas 3.1.1 fixes missing datetime values in Arrow timestamp conversion and unintended data sharing after forward or backward fill. The synthetic comparison on 8 November 2026 retained source codes, missing values, schemas, annual counts and all 98 grouped selection counts across the upgrade. At the time, it covered the Polars Parquet combination path, PyArrow and DuckDB reads, and a legacy fastparquet round trip. The Polars combination and fastparquet paths have since been removed. This checks the tested inputs, not every historical file.
 
 The [PyMC 6.4 release](https://github.com/pymc-devs/pymc/releases/tag/v6.4.0) fixes LKJ correlation and covariance sampling and density calculations. The review found no LKJ distributions in current or historical tracked project code. The core model's multivariate normal observation uses a supplied correlation matrix, not an LKJ distribution. No stored fit was identified as needing a refit for that specific fix. The compatibility check opened a historical PyMC 6.0.1 trace and read three stored posterior values with the current netCDF reader. File readability does not establish that a fit meets current model or validation requirements; the [September refit guidance](../notes/20260905-dsp-code-review-fixes.md) still applies.
+
+The [v0.19.5 upgrade](https://github.com/dseinternational/research/blob/v0.19.5/docs/migrating-to-0.19.md) moves this project to PyMC 6.5.0, PyTensor 3.4.1 and scikit-learn 1.10.0. PyTensor changed how it combines numeric types. On 12 December 2026 we built separate environments from the old and new Python lockfiles. We ran the full variant C model on the same 216 simulated cells in each. All 15 groups of free parameters kept 64-bit precision. The model gave the same log probability at its starting point and at three nearby points.
+
+We also compared scikit-learn 1.9.1 and 1.10.0 on 5,000 synthetic labels with a fixed random seed. Both versions selected the same 1,000 validation rows. For fixed scores, the ROC and precision-recall curves matched, as did average precision and the area under the ROC curve. This comparison did not retrain a classifier or check stored fits.
 
 ## Upgrade evidence
 
