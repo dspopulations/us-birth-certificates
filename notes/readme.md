@@ -7,6 +7,9 @@
 > [!NOTE]
 > Drafted by Codex (GPT-6).
 
+> [!NOTE]
+> AI-assisted revision by Claude Code (Fable 5.2).
+
 # Research notes
 
 These dated notes record analysis decisions, source audits and historical fits. Use the [model inventory](../docs/models/README.md), [preparation guide](../docs/data-preparation.md) and [workflow guide](../docs/modelling-workflow.md) for current definitions and commands.
@@ -41,5 +44,6 @@ The October documentation review removed completed task lists, duplicate instruc
 - [Post-anchor recording drift](20260804-dsp009-post-anchor-recording-drift.md).
 - [Anomaly panel](20260804-dsp010-anomaly-panel-recording-factor.md) and [Texas trend inputs](20260804-dsp010-control-prevalence-trend-pins.md).
 - [September implementation fixes and required refits](20260905-dsp-code-review-fixes.md).
+- [Design for a state-level model of certificate and surveillance counts](20261217-state-surveillance-model-design.md). It proposes a model and its checks. Nothing in it has been built or fitted.
 
 Earlier monthly models and selection-model totals remain as history. The filenames preserve links from code and past reviews. They do not designate the preferred current model.
