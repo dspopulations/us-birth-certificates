@@ -22,7 +22,7 @@ The likelihood does not identify these components separately. The model's age an
 
 The simpler DSP001–DSP010 accounting models share this package but use a different builder and CLI. See the [DSP inventory](../../../docs/models/README.md).
 
-The state ratio model `SSR001` also lives here, in `state_ratio_data.py`, `state_ratio.py`, `state_ratio_checks.py` and `state_ratio_scenarios.py`. It models state counts, not the national cells described below. Its commands are `scripts/fit_state_ratio_model.py`, `scripts/check_state_ratio_heldout.py` and `scripts/fit_state_ratio_scenarios.py`. See its [inventory section](../../../docs/models/README.md#state-ratio-model).
+The state ratio model `SSR001` also lives here, in `state_ratio_data.py`, `state_ratio.py`, `state_ratio_checks.py`, `state_ratio_strata.py` and `state_ratio_scenarios.py`. It models state counts, not the national cells described below. Its commands are `scripts/fit_state_ratio_model.py`, `scripts/check_state_ratio_heldout.py` and `scripts/fit_state_ratio_scenarios.py`. See its [inventory section](../../../docs/models/README.md#state-ratio-model).
 
 ## API and commands
 

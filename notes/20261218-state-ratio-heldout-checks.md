@@ -3,13 +3,13 @@
 
 # Held-out checks of the stage 1 state ratio model
 
-Results dated 18 December 2026, from one run of each of four checks and of ten scenario fits, on the working defaults of `SSR001`. No fit of this model has been reviewed. Do not report its estimates from this note.
+Results dated 18 December 2026, from one run of each of six checks and of ten scenario fits, on the working defaults of `SSR001`. No fit of this model has been reviewed. Do not report its estimates from this note.
 
 ## Summary
 
-The [design note](20261217-state-surveillance-model-design.md) lists twelve checks for the state-level model. This note records checks 6 to 9 and the stage 1 scenarios of check 12. Checks 6 and 7 withhold counts from the fit and compare them with the model's predictions. Checks 8 and 9 fit every count and compare the fit with counts it did not read. Those counts come from programmes in the fit, so they are not independent of it. Check 12 refits the model under changed rules and sets the fits side by side. The [model inventory](../docs/models/README.md#state-ratio-model) describes the model, the four checks and the scenarios.
+The [design note](20261217-state-surveillance-model-design.md) lists twelve checks for the state-level model. This note records checks 6 to 11 and the stage 1 scenarios of check 12. Checks 6 and 7 withhold counts from the fit and compare them with the model's predictions. Checks 8 and 9 fit every count and compare the fit with counts it did not read. Those counts come from programmes in the fit, so they are not independent of it. Check 10 belongs to stage 2. It runs here in the form that stage 1 allows, and asks whether one ratio per state also describes groups within a state. Check 11 sets the fit beside two studies of earlier years. Check 12 refits the model under changed rules and sets the fits side by side. The [model inventory](../docs/models/README.md#state-ratio-model) describes the model, the checks and the scenarios.
 
-- **Every fit used for these results passed numerical validation.** That covers 36 leave-one-state-out fits, two forward fits, the full fit, the fit for checks 8 and 9 and the scenario fits. One scenario passed only on a rerun at a higher target acceptance. Validation tests the sampler, not the model's assumptions.
+- **Every fit used for these results passed numerical validation.** That covers 36 leave-one-state-out fits, two forward fits, the full fit, the fit for checks 8 and 9, the fit for checks 10 and 11 and the scenario fits. One scenario passed only on a rerun at a higher target acceptance. Validation tests the sampler, not the model's assumptions.
 - **Withheld surveillance counts fell inside the predictive interval at the stated rate.** The 89% interval held 55 of 61 withheld counts (90%). The intervals are wide. The upper limit is about twice the lower.
 - **The predictions were no closer than a pooled rate.** The model's mean absolute log error was 0.18. A pooled rate from the other states gave 0.17. A state's certificate counts and programme type did not improve the prediction of its surveillance count.
 - **Four states fell outside their intervals.** Massachusetts lay far above its prediction in both periods and Wisconsin lay below in both. Maryland and Mississippi each missed in 2018–2022.
@@ -20,6 +20,10 @@ The [design note](20261217-state-surveillance-model-design.md) lists twelve chec
 - **Nine of the ten scenario fits put the fall in the national ratio at 1.3% to 1.6% a year.** Each of those intervals excludes zero. The tenth fit keeps the seven programmes whose sources state the outcomes counted. Its interval runs from −4.7% to +3.6%.
 - **Massachusetts moves the national ratio by 5% to 7%.** Without its windows the ratio is higher, because the conversion between programme types changes. Each other state's ratio against its own programme type moves by a median of 0.7%.
 - **More surveillance counts did not narrow the results.** Windows with a changed definition and totals from other releases raised the extra spread of surveillance counts from about 0.055 to about 0.10. The intervals did not narrow.
+- **One shared rate ratio did not describe how cases divide by maternal age.** The rate ratio is the surveillance rate for mothers 35 or over divided by the rate for mothers under 35. The 89% interval held 41 of 59 observed splits (69%). The pooled rate ratio was 5.9 for programmes that count terminations and 4.5 to 4.9 for the others.
+- **Maternal ages did not help to predict a programme's count.** A pooled rate adjusted for a programme's maternal ages was no closer than the pooled rate alone. The fit's prevalence did not follow maternal ages across programmes.
+- **One ratio per state did not hold for Black and White mothers.** In 32 states, the ratio for Black mothers was 0.82 of the ratio for White mothers. One ratio per state would give 0.95 to 1.06. The December estimate from the same counts was 0.81.
+- **The two linked studies gave ratios of the same size as the fit's, but not close to the fit for their own states.** The Atlanta study gives 0.19 for births in 1995–2005, against 0.31 for Georgia in 2016. The Florida study gives 0.28 for births in 2007–2011, against 0.15 for Florida in 2016. The fitted values are for a programme that counts live births only, with active case finding. The studies cover earlier years, so they test plausibility only.
 - **The design note's rules point to two actions, both on weak evidence.** Check 7 did not fail, so results can extend to states without a programme, with wide intervals. Check 6 favours a trend, so the DSP009 drift scenarios belong beside the constant-recording fits. The design note set no pass marks in advance, so both readings need review.
 
 The ratio is certificate prevalence divided by surveillance prevalence. It is not recording sensitivity, the share of affected live births that certificates record. These checks test prediction. They do not show what the ratio means, and they cannot show which births were missed.
@@ -43,6 +47,7 @@ The ratio is certificate prevalence divided by surveillance prevalence. It is no
 | Checks 8 and 9 | 1 fit of every count | 4,000 | 2,000 | 0.99 | Passed |
 | Scenarios | 10 fits, one for each scenario | 4,000 | 2,000 | 0.99 | 9 passed. `stated-outcomes` had one divergence. |
 | Rerun of `stated-outcomes` | 2 fits, the main fit and the scenario | 4,000 | 2,000 | 0.999 | Both passed |
+| Checks 10 and 11 | 1 fit of every count | 4,000 | 2,000 | 0.99 | Passed |
 
 Every fit used four chains, the nutpie sampler and seed 47. Target acceptance is a sampler setting. A higher value makes the sampler take smaller steps, which usually removes divergences.
 
@@ -51,6 +56,8 @@ Across the 36 leave-one-state-out fits, the largest R-hat was 1.007 and the smal
 The fit for checks 8 and 9 uses the same model and counts as the full fit, with more draws. It keeps posterior draws only.
 
 The main fit of the scenario run uses the same model, counts and settings as the fit for checks 8 and 9. Its diagnostics are the same. Across the nine scenario fits that passed, the largest R-hat was 1.003 and the smallest effective sample size was 1,289. The [scenarios section](#scenarios) describes the tenth fit and its rerun.
+
+The fit for checks 10 and 11 also uses the same model, counts and settings as the fit for checks 8 and 9, and its diagnostics are the same.
 
 ### Earlier runs with fewer draws
 
@@ -384,6 +391,111 @@ Once the other releases are in a fit, check 9 no longer tests that fit.
 
 `normal-approximation` uses the main windows. All 16 shared quantities have means inside the main fit's intervals. The national ratio differs by under 0.2% and no state's ratio by more than 1.3%. The differences between `overlapping-windows` and the main fit therefore come from the added totals and their correlation, not from the normal distribution.
 
+## Maternal age and race
+
+Check 10 belongs to stage 2. The design asks stage 2 to predict counts for mothers under 35 and for mothers 35 or over from each state's maternal ages. It also asks for the ratio for Black mothers against White mothers within states, beside the December estimate of 0.81. Stage 1 has one prevalence and one ratio for each state and year, with no term for maternal age or race. This section records the part of the check that stage 1 allows. It asks whether one prevalence and one ratio per state also describe the groups within a state.
+
+Nothing is withheld. The counts by group come from the tables that give the fitted totals, and the check uses a fit of every count. A state's own level cancels when its cases are split between two groups. The fit therefore enters in two places only. It supplies the extra spread of the counts, and its prevalence is compared with maternal ages.
+
+### The counts by group
+
+Both releases in the fit print cases and live births for mothers under 35 and for mothers 35 or over. All 61 fitted windows have these counts. The check leaves out New York and Virginia in 2018–2022, where the live births of the two age groups sum to 29% and 82% of the window's live births. Both are recorded errors in the source. That leaves 59 windows from 35 programmes.
+
+Some cases have no stated age. In seven windows the two age groups hold under 95% of the window's cases, and for Maryland in 2018–2022 they hold 73%. Alaska's table for 2012–2015 prints 66 cases by age against a total of 56, which is a recorded disagreement in the source. The check predicts the split among the cases with a stated age.
+
+The later release prints cases and live births for non-Hispanic Black and non-Hispanic White mothers. CDC WONDER gives certificate counts for the same two groups in each state, pooled over 2016–2024. Of the 36 programmes, 32 have all four counts. Alaska and Utah have a hidden surveillance count for Black mothers. Oregon has a hidden certificate count for Black mothers, and Vermont for White mothers.
+
+### One shared rate ratio does not describe the split by age
+
+The rate ratio is the surveillance rate for mothers 35 or over divided by the rate for mothers under 35. Pooled over the 59 windows it is 5.1. For each window the check takes the rate ratio pooled over the other states' windows. With the window's live births in each age group, that gives the share of its cases expected among mothers 35 or over. The interval allows for chance in both counts. It also gives each age group the extra spread that the fit gives a window total. Spread that acts on both age groups alike would cancel in the split, so the interval errs on the wide side.
+
+The 89% interval held 41 of 59 observed shares (69%): 16 of 25 in the earlier release and 25 of 34 in the later one. Eight shares lay above their interval and ten below. Each window's own rate ratio ran from 2.4 to 7.6, with the middle half between 4.6 and 5.9.
+
+| Programme type | Windows | Pooled rate ratio | Shares inside the interval |
+| --- | --- | --- | --- |
+| Counts terminations | 22 | 5.9 | 68% |
+| Counts fetal deaths but not terminations | 27 | 4.5 | 70% |
+| Counts live births only | 10 | 4.9 | 70% |
+| Active case finding | 18 | 5.9 | 67% |
+| Mixed case finding | 12 | 4.7 | 75% |
+| Passive case finding with confirmation | 18 | 4.8 | 67% |
+| Passive case finding without confirmation | 11 | 4.3 | 73% |
+
+Six of the eight shares above their interval come from programmes that count terminations. Nine of the ten below come from programmes that do not. This pattern was seen after the run, so it is exploratory. It is what would follow if terminations after a prenatal diagnosis were more common among older mothers. The check does not test that.
+
+A model of counts by age therefore needs more than one shared rate ratio. In stage 2, the difference between age groups would have to depend on the outcomes that a programme counts.
+
+### Maternal ages do not help to predict a programme's total
+
+If one rate ratio held everywhere, a programme with more births to older mothers would count more cases per birth. The share of live births to mothers 35 or over runs from 9% to 28% across the windows. The age-expected rate of a window is the rate that its maternal ages imply under the pooled rate ratio, relative to the other states. It runs from 0.82 to 1.27.
+
+Two reference predictions of each window's total use no model. The first is the pooled rate of the other states' windows, as in check 7. The second multiplies that rate by the age-expected rate. The mean absolute log error was 0.165 for the first and 0.180 for the second. The second was closer for 23 of the 59 windows. For the 18 windows of programmes with active case finding it was closer on average, at 0.12 against 0.17. For each other kind of case finding it was further off. That split is also exploratory.
+
+The fit's prevalence does not follow maternal ages either. This comparison takes the latest usable window of each of the 35 programmes. It sets the fit's prevalence for the reference programme type against the window's age-expected rate. A slope of one would mean that prevalence moves in step with maternal ages.
+
+| Measure across the 35 programmes | Value | 89% interval |
+| --- | --- | --- |
+| Slope of log prevalence on the log age-expected rate | 0.13 | −0.07 to 0.33 |
+| Correlation of the two | 0.06 | −0.03 to 0.16 |
+| Spread of log prevalence | 0.20 | 0.18 to 0.23 |
+| Spread after dividing prevalence by the age-expected rate | 0.22 | 0.19 to 0.24 |
+| Spread of the log age-expected rate | 0.10 | |
+
+Spread is the standard deviation across programmes. Counted prevalence varies about twice as much between programmes as their maternal ages imply, and the two are close to unrelated. Dividing by the age-expected rate does not reduce the spread.
+
+Stage 2 sets a state's expected prevalence from its maternal ages and Morris rates, the published rates of Down syndrome by single year of maternal age. In these counts, differences between programmes do not follow maternal ages. Stage 2 would have to explain them through its terms for prenatal reduction and case finding, which rest on priors. This comparison uses two age groups and a pooled rate ratio, not Morris rates, so it is a rough guide.
+
+### One ratio per state does not hold for Black and White mothers
+
+Stage 1 gives a state one ratio of certificate prevalence to surveillance prevalence. If that ratio held for every group, a group's certificate cases would be its certificate births, times its surveillance rate, times the state's ratio. The state's ratio cancels when the cases are split between two groups. So the split of a state's certificate cases between Black and White mothers follows from their births and their surveillance rates. The check predicts that split. The interval allows for chance in the surveillance counts and in the certificate counts, and for the extra spread that the fit gives certificate counts.
+
+In the 32 states, certificates recorded 1,728 cases for Black mothers and 7,097 for White mothers in 2016–2024. One ratio per state predicts 2,013 and 6,812. Observed over predicted is 0.86 for Black mothers and 1.04 for White mothers. The first divided by the second is 0.82. This is the ratio for Black mothers relative to the ratio for White mothers, pooled over states.
+
+| Measure | Value |
+| --- | --- |
+| Ratio for Black mothers relative to White mothers, pooled | 0.82 |
+| Range of that value under one ratio per state, 89% | 0.95 to 1.06 |
+| Median of the 32 state values | 0.83 |
+| States with a value below one | 23 of 32 |
+| States whose split lay inside its 89% interval | 22 of 32 (69%) |
+| December estimate, with its 95% interval | 0.81 (0.72 to 0.91) |
+
+All ten states outside their interval had fewer cases for Black mothers than predicted. They are Florida, Georgia, Kentucky, Massachusetts, Michigan, Minnesota, Mississippi, Missouri, New York and Tennessee. The state values run from 0.36 in Mississippi to 1.39 in Iowa. Nine states have fewer than 20 certificate cases for Black mothers, so a single state's value is imprecise.
+
+The pooled value agrees with the December estimate. That is expected, because both use the same surveillance table and the same certificate extract. The [December note](20261211-surveillance-recording-evidence.md) fitted a Poisson model with a term for each state. This check reaches the same value from the split within each state. It adds the range that one ratio per state would give.
+
+The ratio compares certificate prevalence with surveillance prevalence. A lower ratio for Black mothers can come from the certificate, from the programmes' case finding or from the outcomes that programmes count. The check cannot tell these apart. It does show that stage 1's ratio for a state is an average over groups that differ.
+
+## Linked studies
+
+Check 11 sets the fit beside two studies that linked birth certificates to the cases a surveillance programme held. Each study gives the share of live-born cases that the certificate recorded. Each also gives the share of certificate entries that were cases, called the positive predictive value. The figures come from the [August note](20260804-salemi-boulet-study-area-transport.md). That note records that the Florida figures come from an earlier extraction, which the public abstract does not confirm.
+
+The fit's ratio counts every certificate entry, right or wrong. The matching quantity from a study is the number of certificate entries for each live-born case. That is the recorded share divided by the positive predictive value. The studies counted live-born cases. This note takes a programme that counts live births only, with active case finding, as the closest programme type in the fit. The table also gives the ratio against the state's own programme type. Georgia's programme counts fetal deaths, with mixed case finding. Florida's counts live births only, with passive case finding and confirmation.
+
+| | Boulet 2011 | Salemi 2017 |
+| --- | --- | --- |
+| Area and births | Metropolitan Atlanta, 1995–2005 | Florida, 2007–2011 |
+| Certificate revision | 1989 | 2003 |
+| Cases recorded on the certificate | 113 of 625 (18.1%) | 364 of 1,478 (24.6%) |
+| Positive predictive value | 97.4% | 87.3% |
+| Certificate entries for each case | 0.19 | 0.28 |
+| Fitted ratio in 2016, live births with active case finding | 0.31 (0.23 to 0.40) | 0.15 (0.12 to 0.19) |
+| Fitted ratio in 2016, the state's own programme type | 0.30 (0.25 to 0.34) | 0.18 (0.15 to 0.21) |
+| Fitted ratio in 2024, live births with active case finding | 0.28 (0.21 to 0.36) | 0.18 (0.14 to 0.23) |
+| Fitted change in the ratio, 2016 to 2024 | −1.3% a year (−3.8% to +1.2%) | +2.7% a year (−0.2% to +5.8%) |
+| Years from the middle of the study to 2016 | 16 | 7 |
+| Steady change that would join the study to the 2016 ratio | +3.2% a year | −8.7% a year |
+
+The fitted values are means with 89% intervals. The last row uses the ratio for live births with active case finding.
+
+Both study values lie within the range of the fit's state ratios for 2016. For live births with active case finding, those run from 0.13 to 0.85 across the 51 states, with a median of 0.42. Two states lie below the Atlanta value and eight below the Florida value.
+
+Neither study value lies inside the interval for its own state. The Atlanta value is below Georgia's fitted ratio. The study covers metropolitan Atlanta under the 1989 certificate. The fit covers the whole state under the 2003 certificate, 16 years later. A rise of about 3% a year would join them. Georgia's fitted change within 2016–2024 does not point to a rise.
+
+The Florida value is above Florida's fitted ratio. Florida's certificate prevalence was 1.9 to 2.8 per 10,000 births in each year from 2016 to 2022. It was 3.8 in 2023 and 3.6 in 2024. The August note gives 3.7 for the study's births. Surveillance prevalence differed little: the August note gives 13.2 per 10,000 for the study, and the fitted window for 2018–2022 has 12.9. So Florida's certificate prevalence was lower in 2016–2022 than in the study's years, and near the study's level again in 2023 and 2024. A straight-line trend in the log ratio cannot describe a fall followed by a rise.
+
+The studies cover earlier years, so the comparison tests plausibility only. The study values are of the same size as the fit's ratios for states. That is the most this check can show. The studies do not confirm the fit for Georgia or Florida, and the fit does not contradict them.
+
 ## What the results mean under the design note's rules
 
 The design note says that checks 6, 7 and 8 matter most, and it gives two rules.
@@ -392,6 +504,14 @@ The design note says that checks 6, 7 and 8 matter most, and it gives two rules.
 - **If check 6 favours a trend, report the DSP009 drift scenarios beside the constant-recording fits.** The log score favours the trend by 1.9 standard errors, on the strength of five states. The published national totals fall short of both models. Together these give modest evidence that certificate prevalence fell after 2020 by more than a constant ratio allows. Under the rule, the drift scenarios belong beside the constant-recording fits. A ratio trend alone does not show that recording changed.
 
 The design note gives no rule for checks 8 and 9. Check 8 found no conflict between the fit and the registries, on little independent evidence. Check 9 supports the rule that drops the earlier window of a programme whose recorded definition changed.
+
+The design note gives no rule for checks 10 and 11 either. Check 10 was written for stage 2. Its stage 1 form bears on how stage 2 is built.
+
+- The rate ratio between age groups differs with the outcomes that a programme counts. Stage 2 cannot use one age pattern for every programme.
+- Differences in counted prevalence between programmes do not follow maternal ages. In stage 2 they would fall to the terms for prenatal reduction and case finding, which rest on priors.
+- The ratio is lower for Black mothers than for White mothers within states. A state's ratio is an average over groups. It can change with the mix of mothers while no group's ratio changes.
+
+Check 11 found study values of the same size as the fit's ratios. It gives no ground to change the model.
 
 Check 12 has one rule: report scenarios side by side and do not pool their draws. The scenarios support four readings.
 
@@ -402,13 +522,14 @@ Check 12 has one rule: report scenarios side by side and do not pool their draws
 
 The design note set no pass marks before the runs. Treat these readings as proposals for review.
 
-The results also raise five points to follow up. None has been tested.
+The results also raise six points to follow up. None has been tested.
 
-- A straight-line trend may not suit a fall that came mostly between 2020 and 2021. A scenario with a step in the ratio would test this.
+- A straight-line trend may not suit a fall that came mostly between 2020 and 2021. A scenario with a step in the ratio would test this. Florida is a second case: its certificate prevalence was low from 2016 to 2022 and rose in 2023.
 - The model links a state's certificate prevalence to its surveillance prevalence by treating prevalence and the ratio as independent. The withheld counts gave that link no support. A scenario that lets the two state terms correlate would test it.
 - New Mexico's zero count in 2024 needs a check against CDC WONDER.
 - The steps in Colorado, Kansas, Michigan and Mississippi need a check against each programme's own account of its methods. The design note records that for six of the nine programmes with a dropped window, the profiles in both releases come from the directory.
 - The profiles record the New York registry and its release totals as counting different outcomes, yet their counts nearly match. The New York profile needs review.
+- The form of check 10 in the design needs births by state, year and single year of maternal age, and certificate counts by state and maternal age. The repository holds neither.
 
 ## Status of the design note's checks
 
@@ -423,7 +544,8 @@ The results also raise five points to follow up. None has been tested.
 | 7. Leave one state out | Recorded here. |
 | 8. Annual registries | Recorded here. |
 | 9. Other releases | Recorded here. |
-| 10 and 11 | Not built. |
+| 10. Strata | Recorded here in the form that stage 1 allows. The form in the design waits for stage 2 and for counts that the repository does not hold. |
+| 11. Linked studies | Recorded here. |
 | 12. Scenarios | Recorded here for stage 1. The scenario for `f` waits for stage 2. |
 
 ## Limits
@@ -441,6 +563,11 @@ The results also raise five points to follow up. None has been tested.
 - The scenarios change one rule at a time. They do not cover the reference programme type, the window weights, a Poisson model or other priors. The fit script has options for the first three.
 - A scenario mean inside the main fit's interval is a description, not a test. The fits share most of their counts.
 - The correlation for shared years assumes that two releases print the same cases for a year they share. A release that revises its counts breaks that assumption. The normal distribution is also rough for the smallest totals.
+- Check 10 is not the check in the design. It uses two age groups and a pooled rate ratio in place of Morris rates by single year of age, and it has no certificate counts by maternal age. Its counts come from the tables that give the fitted totals, so nothing is held out.
+- The intervals of check 10 rest on stated choices. The age interval gives each age group the fit's extra spread. The race interval treats chance in a group's surveillance count as the only doubt about its surveillance rate.
+- Cases with no stated age or race are left out of the splits. If one group's cases are more often unstated, the split is biased. In Massachusetts the race and ethnicity groups hold 416 of the window's 1,174 cases.
+- The December estimate and the race part of check 10 use the same counts. Their agreement is not independent evidence.
+- Check 11 compares different places, years and certificate revisions, and the Atlanta study covers part of Georgia. The comparison also depends on which programme type stands for a linked study.
 - Numerical validation does not establish the model's assumptions. The model describes states, not births, and it does not validate the `ds_pred_missing*` flags.
 
 ## Reproduction and outputs
@@ -467,11 +594,17 @@ uv run python scripts/fit_state_ratio_scenarios.py --draws 4000 --tune 2000 --ta
 uv run python scripts/fit_state_ratio_scenarios.py --scenario stated-outcomes --draws 4000 --tune 2000 --target-accept 0.999
 ```
 
-The fit took under a minute, the held-out checks took 19 minutes and checks 8 and 9 took under a minute. The ten scenario fits took six minutes and the rerun took two. Without `--check`, the held-out command runs all four checks. The scenario command returns a non-zero status when a fit fails numerical validation, as the first scenario run did.
+```bash
+uv run python scripts/check_state_ratio_heldout.py --check strata linked-studies --draws 4000 --tune 2000 --target-accept 0.99
+```
+
+The fit took under a minute, the held-out checks took 19 minutes and checks 8 and 9 took under a minute. The ten scenario fits took six minutes and the rerun took two. Checks 10 and 11 took under a minute. Without `--check`, the held-out command runs all six checks. The scenario command returns a non-zero status when a fit fails numerical validation, as the first scenario run did.
 
 The first two runs used uncommitted code on base revision `ecf3b11`. Each manifest records the hash of every input and source file. Those hashes match the files in commit `8037ad7`. A later fix changed only how the two scripts write file paths in a manifest on Windows. The run of checks 8 and 9 used uncommitted code on base revision `0172012`. That code added the two checks to the script and its two modules. It left the model and the predictions for checks 6 and 7 unchanged. The hashes in its manifest match the files in commit `b56199e`.
 
-The two scenario runs used uncommitted code on base revision `b56199e`. That code added the scenario script and module, the rule that adds other releases and the normal distribution for surveillance totals. It left the count model unchanged: the main fit of the scenario run has the same R-hat and effective sample size as the fit for checks 8 and 9, to every digit written. The hashes in the two scenario manifests match the files committed with this section.
+The two scenario runs used uncommitted code on base revision `b56199e`. That code added the scenario script and module, the rule that adds other releases and the normal distribution for surveillance totals. It left the count model unchanged: the main fit of the scenario run has the same R-hat and effective sample size as the fit for checks 8 and 9, to every digit written. The hashes in the two scenario manifests match the files in commit `39ad15d`.
+
+The run of checks 10 and 11 used uncommitted code on base revision `39ad15d`. That code added the two checks to the script, a module for check 10 and the comparison for check 11. It left the model and the other checks unchanged: its fit has the same R-hat and effective sample size as the fit for checks 8 and 9, to every digit written. The hashes in its manifest match the files committed with this section.
 
 Repeats of the fit and of shorter held-out runs gave identical tables while the compiled model stayed in the local compile cache. With an empty cache the model was compiled again and the draws differed, as they would with another seed. Expect small differences from the figures here on another machine.
 
@@ -488,5 +621,8 @@ The [retained outputs](data/20261218-state-ratio-heldout-checks/) are:
 | `comparisons/other_releases/` | `windows.csv` holds each total beside its prediction, with its overlap with the fit. `summary.csv` holds the scores by group. `excluded_totals.csv` lists the totals left out. |
 | `scenarios/` | Settings, status and manifest of the scenario run. `scenarios.csv` holds each scenario's change, its counts and its numerical validation. `headline.csv` sets the main quantities side by side. `parameters.csv`, `national_ratio.csv` and `state_ratios.csv` hold each scenario's results beside the main fit's. `state_shifts.csv` summarises how far the state ratios move. `windows.csv` and `excluded_totals.csv` record the surveillance totals that each scenario used and left out. `ratio_by_programme_type.csv`, `surveillance_fit.csv` and `fit_checks.csv` hold each scenario's fit tables. |
 | `scenarios_stated_outcomes_rerun/` | The same files for the rerun of `stated-outcomes` at a target acceptance of 0.999, with its own main fit |
+| `strata_and_linked_studies/` | Settings, status and manifest of the run of checks 10 and 11, with the validation of its fit in `full_fit/fits.csv` |
+| `strata_and_linked_studies/strata/` | `age_groups.csv` holds each fitted window beside its counts by age group, the predicted split and the two reference predictions. `age_summary.csv` holds the coverage, the rate ratios and the reference errors by group. `age_relation.csv` holds the comparison of the fit's prevalence with maternal ages. `race_groups.csv` holds each programme's counts for the two race groups beside the predicted split. `race_summary.csv` holds the pooled value beside the December estimate. |
+| `strata_and_linked_studies/linked_studies/` | `studies.csv` holds each study beside the fit's ratio for its state, for three programme types |
 
-The manifest of the full fit lists every file that the run wrote, including files not retained here. Figures that are not in a summary table are counts and sums over the rows of `windows.csv` and `cells.csv`. These include the list of misses, the width of the intervals and the log score difference by state. For checks 8 and 9 they include the first and last ratios, the counts in the middle half of their predictions, and the row for the 2024 release with programmes in the fit. For the scenarios they include the changes in each state's ratio against its own programme type, the widths of intervals and the percentage changes, all from `state_ratios.csv`, `national_ratio.csv` and `parameters.csv`. National and state certificate prevalence, the certificate changes over other spans of years and California's births come from the tracked CDC WONDER files in `data/`. The prevalence of a fitted window comes from `full_fit/tables/surveillance_fit.csv`.
+The manifest of the full fit lists every file that the run wrote, including files not retained here. Figures that are not in a summary table are counts and sums over the rows of `windows.csv` and `cells.csv`. These include the list of misses, the width of the intervals and the log score difference by state. For checks 8 and 9 they include the first and last ratios, the counts in the middle half of their predictions, and the row for the 2024 release with programmes in the fit. For the scenarios they include the changes in each state's ratio against its own programme type, the widths of intervals and the percentage changes, all from `state_ratios.csv`, `national_ratio.csv` and `parameters.csv`. For check 10 they include the misses by programme type, the range of the rate ratios, the share of cases with a stated age and the states outside their interval, from `age_groups.csv` and `race_groups.csv`. The Massachusetts counts by race and ethnicity come from the tracked estimates file. National and state certificate prevalence, the certificate changes over other spans of years and California's births come from the tracked CDC WONDER files in `data/`. The prevalence of a fitted window comes from `full_fit/tables/surveillance_fit.csv`.

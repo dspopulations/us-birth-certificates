@@ -21,6 +21,14 @@ Annual registries (check 8) and other releases (check 9)
     fitted windows. These counts come from programmes in the fit and share
     years with it, so they are not independent of the fit.
 
+Strata (check 10) and linked studies (check 11)
+    Use the same fit. Predict how each window's cases divide between mothers
+    under 35 and mothers 35 or over, and how each state's certificate cases
+    divide between non-Hispanic Black and non-Hispanic White mothers. Set
+    the fit's ratio for Georgia and Florida beside two studies
+    that linked certificates to surveillance cases. Stage 1 has no term for
+    maternal age or race, so check 10 runs in the form that stage 1 allows.
+
 Each fit is validated numerically. A failed validation stays in the outputs
 and gives a non-zero exit status after every fit has run. These checks test
 prediction. They do not show what the ratio means.
@@ -75,6 +83,7 @@ from dspopulations_us_birth_certificates.selection.state_ratio_checks import (
     FORWARD_LATER_RELEASE,
     WithheldWindows,
     add_pooled_rate_reference,
+    compare_linked_studies,
     compare_log_scores,
     forward_rules,
     predict_cells,
@@ -102,17 +111,35 @@ from dspopulations_us_birth_certificates.selection.state_ratio_data import (
     registry_years,
     release_windows,
 )
+from dspopulations_us_birth_certificates.selection.state_ratio_strata import (
+    age_group_windows,
+    age_prevalence_relation,
+    load_strata_frames,
+    predict_age_groups,
+    predict_race_split,
+    race_group_states,
+    strata_input_paths,
+    summarise_age_groups,
+)
 
 SOURCE_FILES = (
     "scripts/check_state_ratio_heldout.py",
     "src/dspopulations_us_birth_certificates/selection/state_ratio.py",
     "src/dspopulations_us_birth_certificates/selection/state_ratio_checks.py",
     "src/dspopulations_us_birth_certificates/selection/state_ratio_data.py",
+    "src/dspopulations_us_birth_certificates/selection/state_ratio_strata.py",
     "src/dspopulations_us_birth_certificates/surveillance/compare.py",
 )
-CHECKS = ("leave-one-state-out", "forward", "registries", "other-releases")
-# These two checks share one fit of every count.
-FULL_FIT_CHECKS = ("registries", "other-releases")
+CHECKS = (
+    "leave-one-state-out",
+    "forward",
+    "registries",
+    "other-releases",
+    "strata",
+    "linked-studies",
+)
+# These checks share one fit of every count.
+FULL_FIT_CHECKS = ("registries", "other-releases", "strata", "linked-studies")
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -386,7 +413,7 @@ def run_full_fit_checks(
     out: Path,
 ) -> list[dict[str, Any]]:
     """Fit every count once and compare the fit with counts it did not read."""
-    cli_output.section("Annual registries and other releases")
+    cli_output.section("Checks that share one fit of every count")
     inputs = load_state_ratio_inputs(StateRatioRules(), data_dir=ns.data_dir)
     comparison, profiles = load_surveillance_frames(ns.data_dir)
     idata, row = fit_and_validate(inputs, specification, run_config, "full")
@@ -436,6 +463,55 @@ def run_full_fit_checks(
         )
         save_csv(excluded, target / "excluded_totals.csv")
         show(summary)
+
+    if "strata" in ns.checks:
+        target = out / "strata"
+        estimates, wonder_race = load_strata_frames(ns.data_dir)
+        age_windows = age_group_windows(inputs, estimates)
+        ages = predict_age_groups(idata, inputs, age_windows, specification, seed=seed)
+        age_summary = summarise_age_groups(ages)
+        relation = age_prevalence_relation(
+            idata, inputs, age_windows, specification, seed=seed
+        )
+        races, race_summary = predict_race_split(
+            idata,
+            inputs,
+            race_group_states(inputs, estimates, wonder_race),
+            specification,
+            seed=seed,
+        )
+        status = row["validation"]
+        save_csv(ages.assign(fit_validation=status), target / "age_groups.csv")
+        save_csv(age_summary.assign(fit_validation=status), target / "age_summary.csv")
+        save_csv(relation.assign(fit_validation=status), target / "age_relation.csv")
+        save_csv(races.assign(fit_validation=status), target / "race_groups.csv")
+        save_csv(
+            race_summary.assign(fit_validation=status), target / "race_summary.csv"
+        )
+        show(age_summary)
+        show(relation)
+        show(race_summary)
+
+    if "linked-studies" in ns.checks:
+        studies = compare_linked_studies(idata, inputs, specification, seed=seed)
+        save_csv(
+            studies.assign(fit_validation=row["validation"]),
+            out / "linked_studies" / "studies.csv",
+        )
+        show(
+            studies[
+                [
+                    "study",
+                    "basis",
+                    "study_ratio",
+                    "fitted_ratio_first",
+                    "fitted_ratio_last",
+                    "study_inside_interval",
+                    "joining_annual_change",
+                    "fitted_annual_change",
+                ]
+            ]
+        )
     return [row]
 
 
@@ -483,7 +559,9 @@ def _manifest(
             "Tests of prediction for counts left out of a fit. A pass does not "
             "show that the ratio measures recording. Registry counts and the "
             "totals of other releases share years with the fitted windows, so "
-            "they are not independent of the fit."
+            "they are not independent of the fit. Counts by maternal age and "
+            "race come from the tables that give the fitted totals. The linked "
+            "studies cover earlier years and test plausibility only."
         ),
         "status": status["status"],
     }
@@ -510,9 +588,11 @@ def main(argv: list[str] | None = None) -> int:
         reference_outcome=ns.reference_outcome,
         reference_case_finding=ns.reference_case_finding,
     )
-    paths = input_paths(ns.data_dir)
-    hashes = {name: sha256_file(path) for name, path in paths.items()}
     checks = ns.checks
+    paths = input_paths(ns.data_dir)
+    if "strata" in checks:
+        paths = {**paths, **strata_input_paths(ns.data_dir)}
+    hashes = {name: sha256_file(path) for name, path in paths.items()}
     save_json(
         {
             **specification.to_dict(),

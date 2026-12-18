@@ -5,8 +5,9 @@
 
 AI-assisted module by Claude Code (Fable 5.2).
 
-Design: checks 6 to 9 of
-``notes/20261217-state-surveillance-model-design.md``.
+Design: checks 6 to 9 and check 11 of
+``notes/20261217-state-surveillance-model-design.md``. Check 10 is in
+``state_ratio_strata.py``.
 
 Leave one state out
     Withhold every surveillance window of one state. Fit the other windows and
@@ -43,6 +44,12 @@ Annual registries
 Other releases
     Predict the totals of releases whose periods overlap the fitted windows.
 
+Linked studies
+    Two studies linked certificates to a programme's live-born cases, in
+    metropolitan Atlanta and in Florida. Set the fit's ratio for the state
+    beside each study's ratio of certificate entries to cases. The studies
+    cover earlier years, so this tests plausibility only.
+
 A check that passes shows that the model predicts counts it did not see. It
 does not show what the ratio means.
 """
@@ -57,6 +64,7 @@ import numpy as np
 import pandas as pd
 from scipy import special, stats
 
+from dspopulations_us_birth_certificates.data_utils import iter_rows
 from dspopulations_us_birth_certificates.intervals import (
     DEFAULT_INTERVAL_PROB,
     equal_tail_interval,
@@ -99,6 +107,73 @@ class WithheldWindows:
 
     windows: pd.DataFrame
     weights: np.ndarray
+
+
+@dataclass(frozen=True)
+class LinkedStudy:
+    """A study that linked birth certificates to a programme's live-born cases.
+
+    ``cases`` is the number of live-born cases the programme held and
+    ``recorded`` is how many of them the certificate recorded. The positive
+    predictive value is the share of certificate entries that were cases.
+    """
+
+    study: str
+    geography_code: str
+    area: str
+    first_year: int
+    last_year: int
+    certificate_revision: int
+    cases: int
+    recorded: int
+    positive_predictive_value: float
+
+    def __post_init__(self) -> None:
+        if not 0 < self.recorded <= self.cases:
+            raise ValueError("recorded must lie between 1 and cases")
+        if not 0 < self.positive_predictive_value <= 1:
+            raise ValueError("positive_predictive_value must lie between 0 and 1")
+        if self.first_year > self.last_year:
+            raise ValueError("first_year must not follow last_year")
+
+    @property
+    def sensitivity(self) -> float:
+        """Share of the programme's cases that the certificate recorded."""
+        return self.recorded / self.cases
+
+    @property
+    def certificate_to_cases(self) -> float:
+        """Certificate entries, right or wrong, for each live-born case."""
+        return self.sensitivity / self.positive_predictive_value
+
+
+# Figures from notes/20260804-salemi-boulet-study-area-transport.md. That note
+# records that the Florida rows come from an earlier extraction, which the
+# public abstract does not confirm.
+LINKED_STUDIES: tuple[LinkedStudy, ...] = (
+    LinkedStudy(
+        study="Boulet 2011",
+        geography_code="GA",
+        area="metropolitan Atlanta",
+        first_year=1995,
+        last_year=2005,
+        certificate_revision=1989,
+        cases=625,
+        recorded=113,
+        positive_predictive_value=113 / 116,
+    ),
+    LinkedStudy(
+        study="Salemi 2017",
+        geography_code="FL",
+        area="Florida",
+        first_year=2007,
+        last_year=2011,
+        certificate_revision=2003,
+        cases=1478,
+        recorded=364,
+        positive_predictive_value=0.873,
+    ),
+)
 
 
 def forward_rules(
@@ -655,6 +730,150 @@ def predict_registry_years(
     return years, trends
 
 
+def compare_linked_studies(
+    idata: Any,
+    inputs: StateRatioInputs,
+    specification: StateRatioSpecification | None = None,
+    studies: Sequence[LinkedStudy] = LINKED_STUDIES,
+    *,
+    prob: float = DEFAULT_INTERVAL_PROB,
+    seed: int = 47,
+) -> pd.DataFrame:
+    """Set the fit's ratio for a study's state beside the study's ratio.
+
+    A linked study gives certificate entries per live-born case. The fit
+    gives the ratio of certificate prevalence to the prevalence a programme
+    of some type would count. Each study has one row for each of up to three
+    types:
+
+    - ``live_births_active``: a programme that counts live births only and
+      finds cases actively. This is the closest type to a linked study;
+    - ``own_programme``: the type of the state's latest fitted window, when
+      the state has one;
+    - ``reference``: the reference type of the fit.
+
+    The studies end before the first certificate year of the fit, and one of
+    them used the earlier certificate. So the comparison tests plausibility
+    only. ``joining_annual_change`` is the steady change a year that would
+    take the study's ratio to the fit's mean ratio in its first year.
+    ``fitted_annual_change`` is the change the fit gives the state's ratio
+    over the certificate years. The columns for the spread across states
+    give the range and median of the fit's mean ratio in its first year,
+    and the share of states below the study's ratio. They are missing for
+    ``own_programme``, because each state has its own type.
+    """
+    spec = specification or StateRatioSpecification()
+    if not studies:
+        raise ValueError("name at least one linked study")
+    rng = np.random.default_rng(seed)
+    ratio = _draws(idata, "ratio")
+    n_draw = len(ratio)
+    trend = ratio_trend_draws(idata, len(inputs.states))
+    sigma = spec.priors.programme_type_sigma
+    outcome = _type_effects(
+        idata, "outcome", OUTCOME_GROUPS, spec.reference_outcome, sigma, rng, n_draw
+    )
+    method = _type_effects(
+        idata,
+        "case_finding",
+        CASE_FINDING,
+        spec.reference_case_finding,
+        sigma,
+        rng,
+        n_draw,
+    )
+
+    def effect_of(outcome_group: str, case_finding: str) -> np.ndarray:
+        return (
+            outcome[:, OUTCOME_GROUPS.index(outcome_group)]
+            + method[:, CASE_FINDING.index(case_finding)]
+        )
+
+    first_year, last_year = inputs.certificate_years[0], inputs.certificate_years[-1]
+    latest = inputs.windows.sort_values("period_end").groupby("geography_code").tail(1)
+    own = {
+        str(row.geography_code): (str(row.outcome_group), str(row.case_finding))
+        for row in iter_rows(latest, index=False)
+    }
+    percent = interval_percent(prob)
+    rows: list[dict[str, Any]] = []
+    for study in studies:
+        if study.geography_code not in inputs.states:
+            raise ValueError(f"{study.study}: {study.geography_code} is not in the fit")
+        if study.last_year >= first_year:
+            raise ValueError(f"{study.study}: the study years overlap the fit")
+        state = inputs.states.index(study.geography_code)
+        bases = {
+            "live_births_active": ("live_births", "active"),
+            "own_programme": own.get(study.geography_code),
+            "reference": (spec.reference_outcome, spec.reference_case_finding),
+        }
+        interval = stats.binomtest(study.recorded, study.cases).proportion_ci(
+            confidence_level=0.95, method="wilson"
+        )
+        gap = first_year - (study.first_year + study.last_year) / 2
+        change = np.expm1(trend[:, state])
+        change_lower, change_upper = equal_tail_interval(change, prob=prob)
+        for basis, programme in bases.items():
+            if programme is None:
+                continue
+            scale = np.exp(effect_of(*programme))
+            first = ratio[:, state, 0] / scale
+            last = ratio[:, state, -1] / scale
+            first_lower, first_upper = equal_tail_interval(first, prob=prob)
+            last_lower, last_upper = equal_tail_interval(last, prob=prob)
+            row: dict[str, Any] = {
+                "study": study.study,
+                "geography_code": study.geography_code,
+                "area": study.area,
+                "study_first_year": study.first_year,
+                "study_last_year": study.last_year,
+                "certificate_revision": study.certificate_revision,
+                "study_cases": study.cases,
+                "study_recorded": study.recorded,
+                "sensitivity": study.sensitivity,
+                "sensitivity_lower_95": float(interval.low),
+                "sensitivity_upper_95": float(interval.high),
+                "positive_predictive_value": study.positive_predictive_value,
+                "study_ratio": study.certificate_to_cases,
+                "basis": basis,
+                "outcome_group": programme[0],
+                "case_finding": programme[1],
+                "first_fitted_year": first_year,
+                "fitted_ratio_first": float(first.mean()),
+                f"fitted_ratio_first_lower_{percent}": float(first_lower),
+                f"fitted_ratio_first_upper_{percent}": float(first_upper),
+                "study_inside_interval": bool(
+                    first_lower <= study.certificate_to_cases <= first_upper
+                ),
+                "last_fitted_year": last_year,
+                "fitted_ratio_last": float(last.mean()),
+                f"fitted_ratio_last_lower_{percent}": float(last_lower),
+                f"fitted_ratio_last_upper_{percent}": float(last_upper),
+                "fitted_annual_change": float(change.mean()),
+                f"fitted_annual_change_lower_{percent}": float(change_lower),
+                f"fitted_annual_change_upper_{percent}": float(change_upper),
+                "years_from_study_to_fit": gap,
+                "joining_annual_change": float(
+                    (first.mean() / study.certificate_to_cases) ** (1 / gap) - 1
+                ),
+                "state_ratio_min": np.nan,
+                "state_ratio_median": np.nan,
+                "state_ratio_max": np.nan,
+                "share_of_states_below_study": np.nan,
+            }
+            if basis != "own_programme":
+                states = (ratio[:, :, 0] / scale[:, None]).mean(axis=0)
+                row["state_ratio_min"] = float(states.min())
+                row["state_ratio_median"] = float(np.median(states))
+                row["state_ratio_max"] = float(states.max())
+                row["share_of_states_below_study"] = float(
+                    (states < study.certificate_to_cases).mean()
+                )
+            rows.append(row)
+    return pd.DataFrame(rows)
+
+
 def add_pooled_rate_reference(
     predictions: pd.DataFrame, windows: pd.DataFrame
 ) -> pd.DataFrame:
@@ -848,9 +1067,12 @@ __all__ = [
     "FORWARD_LAST_YEAR",
     "FORWARD_LATENT_START",
     "FORWARD_LATER_RELEASE",
+    "LINKED_STUDIES",
     "RELEASE_FLAGS",
+    "LinkedStudy",
     "WithheldWindows",
     "add_pooled_rate_reference",
+    "compare_linked_studies",
     "compare_log_scores",
     "forward_rules",
     "predict_cells",

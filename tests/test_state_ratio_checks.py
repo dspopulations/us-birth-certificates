@@ -36,11 +36,14 @@ from dspopulations_us_birth_certificates.selection.state_ratio import (  # noqa:
     state_ratio_tables,
 )
 from dspopulations_us_birth_certificates.selection.state_ratio_checks import (  # noqa: E402
+    LINKED_STUDIES,
     RELEASE_FLAGS,
+    LinkedStudy,
     WithheldWindows,
     _annual_change,
     _type_effects,
     add_pooled_rate_reference,
+    compare_linked_studies,
     compare_log_scores,
     forward_rules,
     predict_cells,
@@ -458,6 +461,157 @@ def test_release_totals_keep_their_link_to_the_fit() -> None:
     assert "case_finding" not in set(summary.index.get_level_values("grouping"))
 
 
+def test_linked_studies_carry_the_figures_of_the_august_note() -> None:
+    """Figures of notes/20260804-salemi-boulet-study-area-transport.md."""
+    boulet, salemi = LINKED_STUDIES
+    assert (boulet.geography_code, boulet.first_year, boulet.last_year) == (
+        "GA",
+        1995,
+        2005,
+    )
+    assert (salemi.geography_code, salemi.first_year, salemi.last_year) == (
+        "FL",
+        2007,
+        2011,
+    )
+    assert (boulet.certificate_revision, salemi.certificate_revision) == (1989, 2003)
+    assert round(100 * boulet.sensitivity, 1) == 18.1
+    assert round(100 * boulet.positive_predictive_value, 1) == 97.4
+    assert round(100 * salemi.sensitivity, 1) == 24.6
+    np.testing.assert_allclose(boulet.certificate_to_cases, 116 / 625)
+    np.testing.assert_allclose(salemi.certificate_to_cases, 364 / 1478 / 0.873)
+    with pytest.raises(ValueError, match="recorded must lie"):
+        replace(boulet, recorded=0)
+    with pytest.raises(ValueError, match="recorded must lie"):
+        replace(boulet, recorded=626)
+    with pytest.raises(ValueError, match="positive_predictive_value"):
+        replace(boulet, positive_predictive_value=1.2)
+    with pytest.raises(ValueError, match="must not follow"):
+        replace(boulet, first_year=2006)
+
+
+def test_linked_study_comparison_matches_known_values() -> None:
+    inputs = synthetic_inputs()
+    truth = draw_state_ratio_truth(inputs, seed=5)
+    expected = expected_counts(inputs, truth)
+    idata = _known_posterior(expected, truth, certificate_years=9)
+    studies = (
+        LinkedStudy("first", "BB", "all of BB", 2004, 2008, 2003, 400, 100, 0.8),
+        # DD has no programme in the fit, so it has no type of its own.
+        LinkedStudy("second", "DD", "part of DD", 2010, 2010, 1989, 50, 10, 1.0),
+    )
+    out = compare_linked_studies(idata, inputs, studies=studies, seed=1)
+    assert list(out["study"]) == ["first"] * 3 + ["second"] * 2
+    assert list(out["basis"]) == [
+        "live_births_active",
+        "own_programme",
+        "reference",
+        "live_births_active",
+        "reference",
+    ]
+    assert list(out["outcome_group"]) == [
+        "live_births",
+        "terminations",
+        "fetal_deaths",
+        "live_births",
+        "fetal_deaths",
+    ]
+    assert out.loc[1, "case_finding"] == "passive_with_confirmation"
+
+    ratio = expected["ratio"]
+    state = STATES.index("BB")
+    scale = np.exp(
+        [
+            truth.outcome_effect["live_births"],
+            truth.outcome_effect["terminations"]
+            + truth.case_finding_effect["passive_with_confirmation"],
+            0.0,
+        ]
+    )
+    first = out.iloc[:3]
+    np.testing.assert_allclose(first["fitted_ratio_first"], ratio[state, 0] / scale)
+    np.testing.assert_allclose(first["fitted_ratio_last"], ratio[state, 8] / scale)
+    np.testing.assert_allclose(
+        first["fitted_ratio_first_lower_89"], first["fitted_ratio_first"]
+    )
+    assert set(first["first_fitted_year"]) == {2016}
+    assert set(first["last_fitted_year"]) == {2024}
+    study_ratio = (100 / 400) / 0.8
+    np.testing.assert_allclose(first["sensitivity"], 0.25)
+    np.testing.assert_allclose(first["study_ratio"], study_ratio)
+    interval = stats.binomtest(100, 400).proportion_ci(0.95, method="wilson")
+    np.testing.assert_allclose(first["sensitivity_lower_95"], interval.low)
+    np.testing.assert_allclose(first["sensitivity_upper_95"], interval.high)
+    # The study's middle year is 2006, ten years before the first fitted year.
+    np.testing.assert_allclose(first["years_from_study_to_fit"], 10.0)
+    np.testing.assert_allclose(
+        first["joining_annual_change"],
+        (ratio[state, 0] / scale / study_ratio) ** 0.1 - 1,
+    )
+    np.testing.assert_allclose(
+        first["fitted_annual_change"], np.expm1(truth.ratio_trend[state])
+    )
+    assert not first["study_inside_interval"].any()
+
+    reference = first.iloc[2]
+    np.testing.assert_allclose(reference["state_ratio_min"], ratio[:, 0].min())
+    np.testing.assert_allclose(reference["state_ratio_max"], ratio[:, 0].max())
+    np.testing.assert_allclose(reference["state_ratio_median"], np.median(ratio[:, 0]))
+    np.testing.assert_allclose(
+        reference["share_of_states_below_study"], (ratio[:, 0] < study_ratio).mean()
+    )
+    live = first.iloc[0]
+    np.testing.assert_allclose(live["state_ratio_max"], ratio[:, 0].max() / scale[0])
+    # Each state has its own programme type, so the spread has no meaning.
+    own = first.iloc[1]
+    assert np.isnan(own["state_ratio_min"])
+    assert np.isnan(own["share_of_states_below_study"])
+
+    with pytest.raises(ValueError, match="is not in the fit"):
+        compare_linked_studies(
+            idata, inputs, studies=[replace(studies[0], geography_code="ZZ")]
+        )
+    with pytest.raises(ValueError, match="overlap the fit"):
+        compare_linked_studies(
+            idata, inputs, studies=[replace(studies[0], last_year=2016)]
+        )
+    with pytest.raises(ValueError, match="at least one linked study"):
+        compare_linked_studies(idata, inputs, studies=())
+
+
+def test_linked_study_inside_a_wide_interval() -> None:
+    """A study ratio counts as inside when the draws of the ratio span it."""
+    inputs = synthetic_inputs()
+    truth = draw_state_ratio_truth(inputs, seed=5)
+    expected = expected_counts(inputs, truth)
+    idata = _known_posterior(expected, truth, certificate_years=9, draws=200)
+    state = STATES.index("AA")
+    spread = np.linspace(0.5, 1.5, 400).reshape(2, 200)
+    ratio = idata["posterior"]["ratio"].to_numpy().copy()
+    ratio[:, :, state, :] *= spread[:, :, None]
+    posterior = idata["posterior"].to_dataset()
+    posterior["ratio"] = (posterior["ratio"].dims, ratio)
+    wide = xr.DataTree.from_dict({"posterior": posterior})
+    value = expected["ratio"][state, 0]
+    study = LinkedStudy("inside", "AA", "AA", 2005, 2009, 2003, 1000, 500, 1.0)
+    recorded = round(1000 * value)
+    out = compare_linked_studies(
+        wide, inputs, studies=[replace(study, recorded=recorded)], seed=1
+    ).set_index("basis")
+    # AA's programme has the reference type, so the two rows agree.
+    assert bool(out.loc["reference", "study_inside_interval"])
+    assert bool(out.loc["own_programme", "study_inside_interval"])
+    np.testing.assert_allclose(
+        out.loc["own_programme", "fitted_ratio_first"],
+        out.loc["reference", "fitted_ratio_first"],
+    )
+    assert (
+        out.loc["reference", "fitted_ratio_first_lower_89"]
+        < value
+        < out.loc["reference", "fitted_ratio_first_upper_89"]
+    )
+
+
 def test_pooled_rate_reference_uses_the_other_states() -> None:
     fitted = pd.DataFrame(
         {
@@ -626,6 +780,9 @@ def test_script_selects_the_named_checks() -> None:
     # The order follows the script, not the command line.
     chosen = script.parse_args(["--check", "other-releases", "forward"]).checks
     assert chosen == ("forward", "other-releases")
+    chosen = script.parse_args(["--check", "linked-studies", "strata"]).checks
+    assert chosen == ("strata", "linked-studies")
+    assert set(script.FULL_FIT_CHECKS) < set(script.CHECKS)
     with pytest.raises(SystemExit):
         script.parse_args(["--check", "unknown"])
 
@@ -689,11 +846,43 @@ def test_script_writes_every_check_and_reports_failed_validation(
         "definition_differs",
     }
     assert len(pd.read_csv(out / "other_releases" / "excluded_totals.csv")) == 11
+    ages = pd.read_csv(out / "strata" / "age_groups.csv")
+    assert len(ages) == 61
+    assert int(ages["usable"].sum()) == 59
+    assert set(ages["fit_validation"]) == {"failed"}
+    assert ages.loc[ages["usable"], "predicted_share_ge35"].between(0.2, 0.8).all()
+    age_summary = pd.read_csv(out / "strata" / "age_summary.csv")
+    assert set(age_summary["grouping"]) == {
+        "all",
+        "source_id",
+        "outcome_group",
+        "case_finding",
+    }
+    assert age_summary.loc[0, "windows"] == 59
+    assert len(pd.read_csv(out / "strata" / "age_relation.csv")) == 6
+    races = pd.read_csv(out / "strata" / "race_groups.csv")
+    assert len(races) == 36
+    assert int(races["usable"].sum()) == 32
+    race_summary = pd.read_csv(out / "strata" / "race_summary.csv")
+    assert len(race_summary) == 1
+    assert race_summary.loc[0, "programmes"] == 32
+    assert race_summary.loc[0, "december_estimate"] == 0.81
+    studies = pd.read_csv(out / "linked_studies" / "studies.csv")
+    assert set(studies["geography_code"]) == {"GA", "FL"}
+    assert len(studies) == 6
+    assert set(studies["fit_validation"]) == {"failed"}
     assert len(pd.read_csv(out / "full_fit" / "fits.csv")) == 1
     manifest = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
     assert manifest["status"] == "failed"
     assert "forward/cells.csv" in manifest["artefact_sha256"]
     assert "registries/years.csv" in manifest["artefact_sha256"]
+    assert "strata/race_summary.csv" in manifest["artefact_sha256"]
+    assert "linked_studies/studies.csv" in manifest["artefact_sha256"]
+    # The strata check reads two files that the fit does not.
+    assert {"surveillance_estimates", "certificate_state_race"} < set(
+        manifest["input_sha256"]
+    )
+    assert any(name.endswith("state_ratio_strata.py") for name in script.SOURCE_FILES)
     config = json.loads((out / "config.json").read_text(encoding="utf-8"))
     assert config["states"] == ["MN"]
     assert config["checks"] == list(script.CHECKS)

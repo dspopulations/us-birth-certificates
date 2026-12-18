@@ -137,7 +137,7 @@ uv run python scripts/check_state_ratio_heldout.py --draws 4000 --tune 2000 --ta
 uv run python scripts/check_state_ratio_heldout.py --help
 ```
 
-The held-out command refits the model once for each state with a programme, and twice for the years after 2020. It then fits every count once and compares that fit with the annual registries and with the totals of other releases. `--check` selects one or more of the four checks. The command accepts `--output-root` and `--output-dir` as the fit command does. Read `status.json` first. Then read the summaries as the [inventory](models/README.md#held-out-checks) describes.
+The held-out command refits the model once for each state with a programme, and twice for the years after 2020. It then fits every count once. It compares that fit with the annual registries, with the totals of other releases, with counts by maternal age and race, and with two linked studies. `--check` selects one or more of the six checks. The command accepts `--output-root` and `--output-dir` as the fit command does. Read `status.json` first. Then read the summaries as the [inventory](models/README.md#held-out-checks) describes.
 
 ```bash
 uv run python scripts/fit_state_ratio_scenarios.py --draws 4000 --tune 2000 --target-accept 0.99

@@ -164,16 +164,17 @@ Intervals are 89% equal-tailed. The command returns a non-zero status when numer
 
 ### Held-out checks
 
-`scripts/check_state_ratio_heldout.py` runs four checks from the design note. Two fit the model without some counts and then predict them. Two fit every count and compare the fit with counts it did not read.
+`scripts/check_state_ratio_heldout.py` runs six checks from the design note. Two fit the model without some counts and then predict them. Four share one fit of every count and compare it with counts that the fit did not read.
 
 ```bash
 uv run python scripts/check_state_ratio_heldout.py --draws 4000 --tune 2000 --target-accept 0.99
 uv run python scripts/check_state_ratio_heldout.py --check leave-one-state-out --states TX MN
 uv run python scripts/check_state_ratio_heldout.py --check forward --last-year 2020
 uv run python scripts/check_state_ratio_heldout.py --check registries other-releases --draws 4000 --tune 2000 --target-accept 0.99
+uv run python scripts/check_state_ratio_heldout.py --check strata linked-studies --draws 4000 --tune 2000 --target-accept 0.99
 ```
 
-The first command runs all four checks. `--check` takes one or more names.
+The first command runs all six checks. `--check` takes one or more names.
 
 Use more draws and a higher target acceptance than the profile default, as the first command does. The spread terms mix slowly when a state's windows are withheld. With fewer draws a fit can fail numerical validation by a narrow margin.
 
@@ -181,8 +182,12 @@ Use more draws and a higher target acceptance than the profile default, as the f
 - **Forward in time.** The check fits certificate counts to 2020 and predicts the state counts for 2021–2024. It uses the 2018 and 2024 NBDPN releases, whose windows end by 2020. The main fit's later windows run to 2022 and would show the fit later cases. The check fits a model with a trend in each state's ratio and one with a constant ratio.
 - **Annual registries.** Texas, New York and Michigan publish a count for each year. The check fits every count once. It predicts each registry count for 2016 onwards, using the registry's own programme type. It compares the observed ratio of certificate prevalence to registry prevalence with the fitted ratio. It also compares the annual change of each series with the change the fit implies. A registry that prints no live births takes the state's certificate births.
 - **Other releases.** From the same fit, the check predicts the totals of the 2022 and 2024 NBDPN releases, whose periods are mostly 2014–2018 and 2016–2020. A programme outside the fit enters only when its release marks it statewide. `--other-releases` names other releases.
+- **Strata.** The design writes this check for stage 2. Stage 1 has no term for maternal age or race, so the check asks whether one prevalence and one ratio per state also describe groups within a state. For maternal age, it predicts how each window's cases divide between mothers under 35 and mothers 35 or over. It uses the window's live births in each group and the rate ratio between the groups, pooled over the other states. It also compares the fit's prevalence with each programme's maternal ages. For race, it predicts how each state's certificate cases divide between non-Hispanic Black and non-Hispanic White mothers. With one ratio per state, that split follows from the groups' births and surveillance rates. The check sets the result beside the December estimate of 0.81.
+- **Linked studies.** Two studies linked certificates to the live-born cases a programme held, in metropolitan Atlanta (births 1995–2005) and in Florida (births 2007–2011). The check sets the fit's ratio for Georgia and Florida beside each study's certificate entries per case. The studies cover earlier years, so this tests plausibility only.
 
-The last two checks are not independent of the fit. The registries and the other releases come from programmes whose totals are in the fit, and most of their years lie inside a fitted window. The fit also holds the certificate counts. A large error points to revised counts, changed methods or a wrong trend. A small error is weak evidence. Each row records how far it overlaps the fit.
+The registry and release checks are not independent of the fit. The registries and the other releases come from programmes whose totals are in the fit, and most of their years lie inside a fitted window. The fit also holds the certificate counts. A large error points to revised counts, changed methods or a wrong trend. A small error is weak evidence. Each row records how far it overlaps the fit.
+
+The strata check withholds nothing. Its counts by group come from the tables that give the fitted totals. A state's own level cancels in a split between two groups, so the fit supplies only the extra spread of the counts and the prevalence that is compared with maternal ages. The check reads two more tracked files: `data/surveillance/down-syndrome-estimates.csv` and `data/us-births-wonder-state-race-pooled-2016-2024.csv`. The check in the design needs births by single year of maternal age and certificate counts by maternal age. The repository holds neither.
 
 Each prediction has three scores. Coverage is the share of counts inside the 89% predictive interval. The log error is the log of predicted over observed, so 0.1 means a prediction about 10% too high. The log score is the log of the predicted probability of the observed count. A higher log score is better. A hidden certificate count scores the predicted probability of a count from 1 to 9.
 
@@ -205,6 +210,12 @@ The run writes to `output/state_ratio/heldout/<timestamp>/`:
 | `other_releases/windows.csv` | Each total beside its prediction, with its overlap with the fit and whether the recorded definition differs |
 | `other_releases/summary.csv` | Coverage and errors by release, by number of fitted windows and by changed definition |
 | `other_releases/excluded_totals.csv` | Each total left out, with its reason |
+| `strata/age_groups.csv` | Each fitted window beside its counts by age group, the predicted split, and reference predictions with and without maternal ages |
+| `strata/age_summary.csv` | Coverage of the split, rate ratios and reference errors overall, by release, by outcomes counted and by case finding |
+| `strata/age_relation.csv` | Slope, correlation and spread of the fit's prevalence against the rate that maternal ages imply |
+| `strata/race_groups.csv` | Each programme's counts for the two race groups beside the predicted split |
+| `strata/race_summary.csv` | The pooled ratio for Black mothers relative to White mothers, its range under one ratio per state, and the December estimate |
+| `linked_studies/studies.csv` | Each study beside the fit's ratio for its state in the first and last years, for three programme types |
 | `*/fits.csv`, `status.json`, `manifest.json` | Numerical validation of each fit, and provenance |
 
 Windows from one state share that state's errors, and so do its yearly counts. The standard error in `forward/comparison.csv` therefore treats states as the independent units. A fit that fails numerical validation stays in the tables and is named in `status.json`. The command then returns a non-zero status.
@@ -259,6 +270,6 @@ A scenario shows how far a result depends on a choice. It does not show which ch
 
 ### Status
 
-The name `SSR001`, the reference programme type and the equal weights before 2016 are working defaults. The design note lists them as open decisions. The simulation-based calibration, the scenario for `f` and stages 2 and 3 are not built. No fit of this model has been reviewed, so do not report its estimates yet. A [dated note](../../notes/20261218-state-ratio-heldout-checks.md) records one run of the four held-out checks and of the scenarios.
+The name `SSR001`, the reference programme type and the equal weights before 2016 are working defaults. The design note lists them as open decisions. The simulation-based calibration, the scenario for `f`, the form of the strata check in the design and stages 2 and 3 are not built. No fit of this model has been reviewed, so do not report its estimates yet. A [dated note](../../notes/20261218-state-ratio-heldout-checks.md) records one run of the six checks and of the scenarios.
 
-`tests/test_state_ratio_data.py`, `tests/test_state_ratio_model.py`, `tests/test_state_ratio_checks.py` and `tests/test_state_ratio_scenarios.py` cover the input rules, the hidden-cell likelihood, the correlation for shared years, the tables, the held-out scores and the scenario comparisons. `uv run pytest -m slow tests/test_state_ratio_recovery.py` fits counts simulated from known values on the real design and checks that the model recovers them. It does so once for the main design and once for windows that share years, where each simulated total is a sum of yearly counts.
+`tests/test_state_ratio_data.py`, `tests/test_state_ratio_model.py`, `tests/test_state_ratio_checks.py`, `tests/test_state_ratio_strata.py` and `tests/test_state_ratio_scenarios.py` cover the input rules, the hidden-cell likelihood, the correlation for shared years, the tables, the held-out scores, the splits by group and the scenario comparisons. `uv run pytest -m slow tests/test_state_ratio_recovery.py` fits counts simulated from known values on the real design and checks that the model recovers them. It does so once for the main design and once for windows that share years, where each simulated total is a sum of yearly counts.
