@@ -28,6 +28,7 @@ from dspopulations_us_birth_certificates.selection.state_ratio_data import (
     registry_window_overlap,
     registry_years,
     release_windows,
+    window_correlation,
 )
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -570,3 +571,144 @@ def test_tracked_files_give_the_counts_for_the_comparisons() -> None:
     assert overlap.at[("TX", 2018), "registry_cases"] == 2835
     assert overlap.at[("TX", 2018), "window_cases"] == 2824
     assert overlap.at[("MI", 2018), "registry_to_window"] == pytest.approx(727 / 794)
+
+
+def _shared_year_frames() -> tuple[pd.DataFrame, pd.DataFrame]:
+    """The other release without CC, whose period starts before the model's years."""
+    comparison, profiles = synthetic_other_release()
+    early = (comparison.source_id == OTHER_RELEASE) & (
+        comparison.geography_code == "CC"
+    )
+    return comparison.loc[~early].reset_index(drop=True), profiles
+
+
+def shared_year_inputs(rules: StateRatioRules | None = None) -> StateRatioInputs:
+    """Synthetic inputs in which AA has three windows, two pairs sharing years."""
+    comparison, profiles = _shared_year_frames()
+    return build_state_ratio_inputs(
+        synthetic_wonder(),
+        comparison,
+        profiles,
+        rules or StateRatioRules(other_releases=(OTHER_RELEASE,)),
+    )
+
+
+def test_window_correlation_is_the_share_of_years_in_common() -> None:
+    windows = pd.DataFrame(
+        {
+            "geography_code": ["AA", "AA", "AA", "AA", "BB"],
+            "period_start": [2012, 2014, 2018, 2012, 2014],
+            "period_end": [2016, 2018, 2022, 2015, 2018],
+        }
+    )
+    correlation = window_correlation(windows)
+    np.testing.assert_allclose(np.diag(correlation), 1.0)
+    np.testing.assert_allclose(correlation, correlation.T)
+    assert correlation[0, 1] == pytest.approx(3 / 5)
+    assert correlation[1, 2] == pytest.approx(1 / 5)
+    assert correlation[0, 2] == 0
+    # Four years inside five: the geometric mean of the two lengths.
+    assert correlation[0, 3] == pytest.approx(4 / np.sqrt(20))
+    assert correlation[1, 3] == pytest.approx(2 / np.sqrt(20))
+    # The same years in another programme share no cases.
+    assert correlation[1, 4] == 0
+    assert np.linalg.eigvalsh(correlation).min() > 0
+
+
+def test_main_rules_give_independent_windows() -> None:
+    inputs = synthetic_inputs()
+    np.testing.assert_array_equal(inputs.window_correlation, np.eye(5))
+    assert inputs.describe()["windows_sharing_years"] == 0
+
+
+def test_other_releases_add_windows_that_share_years() -> None:
+    inputs = shared_year_inputs()
+    windows = inputs.windows
+    assert list(windows["geography_code"]) == ["AA", "AA", "AA", "BB", "BB", "CC"]
+    aa = windows.loc[windows.geography_code == "AA"]
+    assert list(aa["period_start"]) == [2012, 2014, 2018]
+    assert list(aa["source_id"]) == [EARLIER_RELEASE, OTHER_RELEASE, LATER_RELEASE]
+    assert inputs.window_weights.shape == (6, 13)
+    np.testing.assert_allclose(inputs.window_weights.sum(axis=1), 1.0)
+    correlation = inputs.window_correlation
+    assert correlation[0, 1] == pytest.approx(0.6)
+    assert correlation[1, 2] == pytest.approx(0.2)
+    assert np.count_nonzero(correlation) == 6 + 4
+    assert inputs.describe()["windows_sharing_years"] == 3
+
+    # BB's recorded definition differs in the other release. DD has no
+    # programme in the later release, and PR is not a state.
+    other = inputs.excluded.loc[inputs.excluded.source_id == OTHER_RELEASE]
+    assert dict(zip(other["geography_code"], other["reason"], strict=True)) == {
+        "BB": "definition changed between releases",
+        "DD": "programme not in the later release",
+        "PR": "not a state",
+    }
+    kept = shared_year_inputs(
+        StateRatioRules(other_releases=(OTHER_RELEASE,), keep_changed_definitions=True)
+    )
+    bb = kept.windows.loc[kept.windows.geography_code == "BB"]
+    assert list(bb["period_start"]) == [2012, 2016, 2018]
+    assert list(bb["outcome_group"]) == ["terminations", "fetal_deaths", "terminations"]
+    assert kept.describe()["windows_sharing_years"] == 5
+    assert kept.rules.to_dict()["other_releases"] == [OTHER_RELEASE]
+
+
+def test_other_releases_reject_bad_requests() -> None:
+    with pytest.raises(ValueError, match="twice"):
+        StateRatioRules(other_releases=(OTHER_RELEASE, OTHER_RELEASE))
+    with pytest.raises(ValueError, match="earlier or the later"):
+        StateRatioRules(other_releases=(LATER_RELEASE,))
+    comparison, profiles = synthetic_other_release()
+    rules = StateRatioRules(other_releases=(OTHER_RELEASE,))
+    # CC's total in the other release starts before the modelled years.
+    with pytest.raises(ValueError, match="cover every window"):
+        build_state_ratio_inputs(synthetic_wonder(), comparison, profiles, rules)
+    with pytest.raises(ValueError, match="no race_ethnicity totals"):
+        synthetic_inputs(StateRatioRules(other_releases=("unknown_release",)))
+    repeated, profiles = _shared_year_frames()
+    same = (repeated.source_id == OTHER_RELEASE) & (repeated.geography_code == "AA")
+    repeated.loc[same, ["period_start", "period_end"]] = [2018, 2022]
+    with pytest.raises(ValueError, match="same period"):
+        build_state_ratio_inputs(synthetic_wonder(), repeated, profiles, rules)
+
+
+def test_tracked_files_give_the_overlapping_windows() -> None:
+    inputs = load_state_ratio_inputs(
+        StateRatioRules(
+            other_releases=(
+                "nbdpn_2022_state_data_pdf",
+                "nbdpn_2024_data_directory_pdf",
+            )
+        ),
+        data_dir=REPO_ROOT,
+    )
+    described = inputs.describe()
+    assert described["programmes"] == 36
+    assert described["windows"] == 111
+    assert described["windows_sharing_years"] == 102
+    per_programme = inputs.windows.groupby("geography_code").size()
+    assert per_programme.value_counts().to_dict() == {4: 19, 2: 10, 3: 4, 1: 3}
+    correlation = inputs.window_correlation
+    assert np.linalg.eigvalsh(correlation).min() > 0.01
+    # Two five-year windows two years apart share three years.
+    new_york = inputs.windows.index[inputs.windows.geography_code == "NY"]
+    np.testing.assert_allclose(
+        correlation[np.ix_(new_york, new_york)],
+        [[1, 0.6, 0.2, 0], [0.6, 1, 0.6, 0.2], [0.2, 0.6, 1, 0.6], [0, 0.2, 0.6, 1]],
+    )
+    # Texas prints four years in two releases: 2014-2017 and 2016-2019.
+    texas = inputs.windows.index[inputs.windows.geography_code == "TX"]
+    assert correlation[texas[1], texas[2]] == pytest.approx(2 / 4)
+    assert correlation[texas[0], texas[1]] == pytest.approx(3 / np.sqrt(20))
+    reasons = inputs.excluded.loc[
+        inputs.excluded.source_id.isin(inputs.rules.other_releases), "reason"
+    ]
+    # California and Hawaii are not statewide. New Hampshire, New Mexico,
+    # Nevada and West Virginia have no total in the later release.
+    assert reasons.value_counts().to_dict() == {
+        "definition changed between releases": 9,
+        "programme not in the later release": 6,
+        "not a state": 4,
+        "not statewide": 3,
+    }

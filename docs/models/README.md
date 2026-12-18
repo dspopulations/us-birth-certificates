@@ -141,7 +141,7 @@ uv run python scripts/fit_state_ratio_model.py --help
 
 The default rules follow the design note. They keep statewide programmes that appear in the 2026 release. They drop the earlier window of a programme whose recorded outcomes or case finding differ between the two releases. On the tracked files of 17 December 2026 this gives 36 programmes and 61 windows, with two windows for 25 programmes. A window mean weights years by certificate births when the extract holds every year of the window. Otherwise it weights years equally, since the repository holds state births from 2016 only.
 
-Scenario options change one rule at a time: `--keep-changed-definitions`, `--stated-outcomes-only`, `--single-window`, `--exclude`, `--include-partial`, `--window-weighting equal`, `--likelihood poisson`, `--constant-ratio` and the two `--reference-*` options. Report scenarios side by side. Do not pool their draws.
+Scenario options change one rule at a time: `--keep-changed-definitions`, `--stated-outcomes-only`, `--single-window`, `--exclude`, `--include-partial`, `--window-weighting equal`, `--likelihood poisson`, `--constant-ratio` and the two `--reference-*` options. Report scenarios side by side. Do not pool their draws. The [scenario command](#scenarios) fits the design's scenarios in one run and compares them.
 
 Each run writes to `output/state_ratio/SSR001/<timestamp>/`:
 
@@ -211,8 +211,54 @@ Windows from one state share that state's errors, and so do its yearly counts. T
 
 These checks test prediction. A forward check that favours the trend model shows that the ratio changed. It cannot show whether recording changed or the programmes did. If the leave-one-state-out check fails, report results for states with programmes and do not extend them to the country.
 
+### Scenarios
+
+`scripts/fit_state_ratio_scenarios.py` refits the model under the scenarios of check 12 of the design note. A scenario changes one rule or one part of the model. The script sets the fits side by side and compares each with the main fit. It never pools draws across scenarios.
+
+```bash
+uv run python scripts/fit_state_ratio_scenarios.py --draws 4000 --tune 2000 --target-accept 0.99
+uv run python scripts/fit_state_ratio_scenarios.py --scenario without-ma overlapping-windows
+```
+
+`--scenario` takes one or more names. The main fit always runs, because every comparison needs it.
+
+| Scenario | Change from the main fit |
+| --- | --- |
+| `main` | None |
+| `stated-outcomes` | Uses only windows whose source states the outcomes counted. The directory supplies the outcomes of the rest. |
+| `without-ma`, `without-fl`, `without-wi` | Leaves out the surveillance windows of one programme. The state keeps its certificate counts. |
+| `without-ma-fl-wi` | Leaves out all three programmes. |
+| `with-california` | Adds California's programme, which covers part of the state. The fit then assumes that prevalence in the covered counties equals the state's. |
+| `keep-changed-definitions` | Keeps the earlier window of a programme whose recorded definition changed. The design names this scenario in its rules, not in check 12. |
+| `normal-approximation` | Fits the main windows with the normal distribution described below. |
+| `overlapping-windows` | Adds the 2022 and 2024 releases, whose periods share years with the two windows. |
+
+Windows that share years count some of the same cases, so their totals are not independent. The count model treats every total as independent. The last two scenarios therefore give each surveillance total a normal distribution with the mean and variance of the count model. Two totals of one programme are correlated by the number of years they share, divided by the geometric mean of their lengths. Two five-year totals that start two years apart share three years and correlate at 0.6. The certificate counts keep the count model.
+
+`normal-approximation` shows the effect of the approximation alone. Compare `overlapping-windows` with it to see the effect of the added windows. The correlation assumes that two releases print the same cases for a year they share. A release that revises its counts breaks that assumption.
+
+The added releases follow the rules of the main fit. A total enters when its programme is in the fit and its recorded definition matches the 2026 release.
+
+The design also lists other values of `f`, the false-positive rate of the certificate checkbox. Stage 1 has no such term, so that scenario waits for stage 2.
+
+The run writes to `output/state_ratio/scenarios/<timestamp>/`. Every table has a `scenario` column:
+
+| File | Content |
+| --- | --- |
+| `scenarios.csv` | Each scenario's change, the counts in its fit and its numerical validation |
+| `headline.csv` | One row per scenario: the national ratio in the first and last years, and the main shared quantities |
+| `parameters.csv` | Shared quantities beside the main fit's, with the difference and whether the scenario's mean lies inside the main fit's interval |
+| `national_ratio.csv` | National ratio by year, and relative to the main fit |
+| `state_ratios.csv` | Each state's ratio beside the main fit's, with the log of the change |
+| `state_shifts.csv` | How far the state ratios move: for every state, for states with the same windows as the main fit, and for states whose windows changed |
+| `ratio_by_programme_type.csv`, `surveillance_fit.csv`, `fit_checks.csv` | The fit tables of each scenario |
+| `windows.csv`, `excluded_totals.csv` | The surveillance totals each scenario used and left out |
+| `config.json`, `status.json`, `manifest.json` | Rules and model of each scenario, validation status and provenance |
+
+A scenario shows how far a result depends on a choice. It does not show which choice is right. A scenario that fails numerical validation stays in the tables and is named in `status.json`. The command then returns a non-zero status.
+
 ### Status
 
-The name `SSR001`, the reference programme type and the equal weights before 2016 are working defaults. The design note lists them as open decisions. The simulation-based calibration and stages 2 and 3 are not built. No fit of this model has been reviewed, so do not report its estimates yet. A [dated note](../../notes/20261218-state-ratio-heldout-checks.md) records one run of the four checks.
+The name `SSR001`, the reference programme type and the equal weights before 2016 are working defaults. The design note lists them as open decisions. The simulation-based calibration, the scenario for `f` and stages 2 and 3 are not built. No fit of this model has been reviewed, so do not report its estimates yet. A [dated note](../../notes/20261218-state-ratio-heldout-checks.md) records one run of the four held-out checks and of the scenarios.
 
-`tests/test_state_ratio_data.py`, `tests/test_state_ratio_model.py` and `tests/test_state_ratio_checks.py` cover the input rules, the hidden-cell likelihood, the tables and the held-out scores. `uv run pytest -m slow tests/test_state_ratio_recovery.py` fits counts simulated from known values on the real design and checks that the model recovers them.
+`tests/test_state_ratio_data.py`, `tests/test_state_ratio_model.py`, `tests/test_state_ratio_checks.py` and `tests/test_state_ratio_scenarios.py` cover the input rules, the hidden-cell likelihood, the correlation for shared years, the tables, the held-out scores and the scenario comparisons. `uv run pytest -m slow tests/test_state_ratio_recovery.py` fits counts simulated from known values on the real design and checks that the model recovers them. It does so once for the main design and once for windows that share years, where each simulated total is a sum of yearly counts.

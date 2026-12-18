@@ -139,6 +139,13 @@ uv run python scripts/check_state_ratio_heldout.py --help
 
 The held-out command refits the model once for each state with a programme, and twice for the years after 2020. It then fits every count once and compares that fit with the annual registries and with the totals of other releases. `--check` selects one or more of the four checks. The command accepts `--output-root` and `--output-dir` as the fit command does. Read `status.json` first. Then read the summaries as the [inventory](models/README.md#held-out-checks) describes.
 
+```bash
+uv run python scripts/fit_state_ratio_scenarios.py --draws 4000 --tune 2000 --target-accept 0.99
+uv run python scripts/fit_state_ratio_scenarios.py --help
+```
+
+The scenario command refits the model under each scenario of the design and sets the fits side by side. `--scenario` selects one or more scenarios, and the main fit always runs. Read `status.json` and `scenarios.csv` first. Then read `headline.csv` and `state_shifts.csv` as the [inventory](models/README.md#scenarios) describes. Do not pool draws across scenarios.
+
 ## Descriptive and classifier comparisons
 
 For the reviewed 2018–2025 trends in confirmed and pending Down syndrome

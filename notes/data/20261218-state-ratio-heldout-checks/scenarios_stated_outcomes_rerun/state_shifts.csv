@@ -1,0 +1,4 @@
+scenario,states,count,outside_main_interval,median_abs_log_change,max_abs_log_change,state_of_max,log_change_of_max
+stated-outcomes,all,51,6,0.09454740690872614,0.5569911858836343,MS,0.5569911858836343
+stated-outcomes,same windows as main,17,0,0.06091891081996011,0.16890933477183012,SD,-0.16890933477183012
+stated-outcomes,windows changed,34,6,0.13940495040426,0.5569911858836343,MS,0.5569911858836343

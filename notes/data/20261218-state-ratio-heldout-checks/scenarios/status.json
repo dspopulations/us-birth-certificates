@@ -1,0 +1,8 @@
+{
+  "status": "failed",
+  "scope": "numerical validation of each fit",
+  "fits": 10,
+  "fits_failed_validation": [
+    "stated-outcomes"
+  ]
+}

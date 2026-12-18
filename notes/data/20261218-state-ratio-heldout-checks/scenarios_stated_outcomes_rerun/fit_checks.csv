@@ -1,0 +1,13 @@
+scenario,check,value,meaning
+main,certificate_interval_coverage,0.9544235924932976,Share of visible state-years inside the 89% predictive interval
+main,surveillance_interval_coverage,0.9836065573770492,Share of windows inside the 89% predictive interval
+main,hidden_probability_hidden_cells,0.7576313767550088,"Mean predicted chance of a count from 1 to 9, hidden cells"
+main,hidden_probability_visible_cells,0.06239811890680308,"Mean predicted chance of a count from 1 to 9, visible cells"
+main,expected_hidden_cells,88.43079675316831,Predicted number of hidden cells; the data hold 86
+main,hidden_total_years_covered,8.0,Years of 9 whose hidden-cell total is inside the 89% interval
+stated-outcomes,certificate_interval_coverage,0.9517426273458445,Share of visible state-years inside the 89% predictive interval
+stated-outcomes,surveillance_interval_coverage,1.0,Share of windows inside the 89% predictive interval
+stated-outcomes,hidden_probability_hidden_cells,0.7652894558322619,"Mean predicted chance of a count from 1 to 9, hidden cells"
+stated-outcomes,hidden_probability_visible_cells,0.06299778107428596,"Mean predicted chance of a count from 1 to 9, visible cells"
+stated-outcomes,expected_hidden_cells,89.31306554228318,Predicted number of hidden cells; the data hold 86
+stated-outcomes,hidden_total_years_covered,8.0,Years of 9 whose hidden-cell total is inside the 89% interval

@@ -1,0 +1,95 @@
+scenario,geography_code,source_id,period_start,period_end,reason
+main,AZ,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+main,CA,nbdpn_2019_supplement_pdf,2012,2016,not statewide
+main,CO,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+main,GA-MACDP,nbdpn_2019_supplement_pdf,2012,2016,not a state
+main,HI,nbdpn_2019_supplement_pdf,2012,2012,not statewide
+main,KS,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+main,LA,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+main,ME,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+main,MI,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+main,MS,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+main,NJ,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+main,NM,nbdpn_2019_supplement_pdf,2012,2016,programme not in the later release
+main,NV,nbdpn_2019_supplement_pdf,2012,2016,programme not in the later release
+main,PR,nbdpn_2019_supplement_pdf,2012,2016,not a state
+main,WA,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+main,WV,nbdpn_2019_supplement_pdf,2012,2016,programme not in the later release
+main,CA,nbdpn_2026_all_states_pdf,2018,2022,not statewide
+main,GA-MACDP,nbdpn_2026_all_states_pdf,2018,2022,not a state
+main,HI,nbdpn_2026_all_states_pdf,2018,2019,not statewide
+main,PR,nbdpn_2026_all_states_pdf,2018,2022,not a state
+stated-outcomes,AK,nbdpn_2019_supplement_pdf,2012,2015,outcomes taken from the directory
+stated-outcomes,AR,nbdpn_2019_supplement_pdf,2012,2015,outcomes taken from the directory
+stated-outcomes,AZ,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+stated-outcomes,CA,nbdpn_2019_supplement_pdf,2012,2016,not statewide
+stated-outcomes,CO,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+stated-outcomes,DE,nbdpn_2019_supplement_pdf,2012,2016,outcomes taken from the directory
+stated-outcomes,FL,nbdpn_2019_supplement_pdf,2012,2016,outcomes taken from the directory
+stated-outcomes,GA-MACDP,nbdpn_2019_supplement_pdf,2012,2016,not a state
+stated-outcomes,HI,nbdpn_2019_supplement_pdf,2012,2012,not statewide
+stated-outcomes,IA,nbdpn_2019_supplement_pdf,2012,2016,outcomes taken from the directory
+stated-outcomes,IL,nbdpn_2019_supplement_pdf,2012,2016,outcomes taken from the directory
+stated-outcomes,IN,nbdpn_2019_supplement_pdf,2012,2016,outcomes taken from the directory
+stated-outcomes,KS,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+stated-outcomes,KY,nbdpn_2019_supplement_pdf,2012,2016,outcomes taken from the directory
+stated-outcomes,LA,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+stated-outcomes,MA,nbdpn_2019_supplement_pdf,2012,2016,outcomes taken from the directory
+stated-outcomes,MD,nbdpn_2019_supplement_pdf,2012,2016,outcomes taken from the directory
+stated-outcomes,ME,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+stated-outcomes,MI,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+stated-outcomes,MN,nbdpn_2019_supplement_pdf,2012,2016,outcomes taken from the directory
+stated-outcomes,MO,nbdpn_2019_supplement_pdf,2012,2016,outcomes taken from the directory
+stated-outcomes,MS,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+stated-outcomes,NC,nbdpn_2019_supplement_pdf,2012,2016,outcomes taken from the directory
+stated-outcomes,NE,nbdpn_2019_supplement_pdf,2012,2016,outcomes taken from the directory
+stated-outcomes,NJ,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+stated-outcomes,NM,nbdpn_2019_supplement_pdf,2012,2016,programme not in the later release
+stated-outcomes,NV,nbdpn_2019_supplement_pdf,2012,2016,programme not in the later release
+stated-outcomes,NY,nbdpn_2019_supplement_pdf,2012,2016,outcomes taken from the directory
+stated-outcomes,OH,nbdpn_2019_supplement_pdf,2012,2016,outcomes taken from the directory
+stated-outcomes,OK,nbdpn_2019_supplement_pdf,2012,2016,outcomes taken from the directory
+stated-outcomes,OR,nbdpn_2019_supplement_pdf,2012,2016,outcomes taken from the directory
+stated-outcomes,PR,nbdpn_2019_supplement_pdf,2012,2016,not a state
+stated-outcomes,RI,nbdpn_2019_supplement_pdf,2012,2016,outcomes taken from the directory
+stated-outcomes,SC,nbdpn_2019_supplement_pdf,2012,2016,outcomes taken from the directory
+stated-outcomes,TN,nbdpn_2019_supplement_pdf,2012,2016,outcomes taken from the directory
+stated-outcomes,TX,nbdpn_2019_supplement_pdf,2012,2016,outcomes taken from the directory
+stated-outcomes,UT,nbdpn_2019_supplement_pdf,2012,2016,outcomes taken from the directory
+stated-outcomes,VT,nbdpn_2019_supplement_pdf,2012,2016,outcomes taken from the directory
+stated-outcomes,WA,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+stated-outcomes,WI,nbdpn_2019_supplement_pdf,2012,2016,outcomes taken from the directory
+stated-outcomes,WV,nbdpn_2019_supplement_pdf,2012,2016,programme not in the later release
+stated-outcomes,AK,nbdpn_2026_all_states_pdf,2018,2022,outcomes taken from the directory
+stated-outcomes,AR,nbdpn_2026_all_states_pdf,2018,2022,outcomes taken from the directory
+stated-outcomes,CA,nbdpn_2026_all_states_pdf,2018,2022,not statewide
+stated-outcomes,CO,nbdpn_2026_all_states_pdf,2018,2022,outcomes taken from the directory
+stated-outcomes,DE,nbdpn_2026_all_states_pdf,2018,2022,outcomes taken from the directory
+stated-outcomes,GA,nbdpn_2026_all_states_pdf,2018,2022,outcomes taken from the directory
+stated-outcomes,GA-MACDP,nbdpn_2026_all_states_pdf,2018,2022,not a state
+stated-outcomes,HI,nbdpn_2026_all_states_pdf,2018,2019,not statewide
+stated-outcomes,IA,nbdpn_2026_all_states_pdf,2018,2021,outcomes taken from the directory
+stated-outcomes,IN,nbdpn_2026_all_states_pdf,2018,2022,outcomes taken from the directory
+stated-outcomes,KS,nbdpn_2026_all_states_pdf,2018,2022,outcomes taken from the directory
+stated-outcomes,KY,nbdpn_2026_all_states_pdf,2018,2022,outcomes taken from the directory
+stated-outcomes,LA,nbdpn_2026_all_states_pdf,2018,2022,outcomes taken from the directory
+stated-outcomes,MD,nbdpn_2026_all_states_pdf,2018,2022,outcomes taken from the directory
+stated-outcomes,MI,nbdpn_2026_all_states_pdf,2018,2022,outcomes taken from the directory
+stated-outcomes,MN,nbdpn_2026_all_states_pdf,2018,2022,outcomes taken from the directory
+stated-outcomes,MO,nbdpn_2026_all_states_pdf,2018,2022,outcomes taken from the directory
+stated-outcomes,MS,nbdpn_2026_all_states_pdf,2018,2022,outcomes taken from the directory
+stated-outcomes,NC,nbdpn_2026_all_states_pdf,2018,2022,outcomes taken from the directory
+stated-outcomes,NE,nbdpn_2026_all_states_pdf,2018,2022,outcomes taken from the directory
+stated-outcomes,NJ,nbdpn_2026_all_states_pdf,2018,2022,outcomes taken from the directory
+stated-outcomes,NY,nbdpn_2026_all_states_pdf,2018,2022,outcomes taken from the directory
+stated-outcomes,OH,nbdpn_2026_all_states_pdf,2018,2022,outcomes taken from the directory
+stated-outcomes,OK,nbdpn_2026_all_states_pdf,2018,2022,outcomes taken from the directory
+stated-outcomes,OR,nbdpn_2026_all_states_pdf,2018,2022,outcomes taken from the directory
+stated-outcomes,PR,nbdpn_2026_all_states_pdf,2018,2022,not a state
+stated-outcomes,SC,nbdpn_2026_all_states_pdf,2018,2022,outcomes taken from the directory
+stated-outcomes,TN,nbdpn_2026_all_states_pdf,2018,2022,outcomes taken from the directory
+stated-outcomes,UT,nbdpn_2026_all_states_pdf,2018,2022,outcomes taken from the directory
+stated-outcomes,VA,nbdpn_2026_all_states_pdf,2018,2022,outcomes taken from the directory
+stated-outcomes,VT,nbdpn_2026_all_states_pdf,2018,2022,outcomes taken from the directory
+stated-outcomes,WA,nbdpn_2026_all_states_pdf,2018,2022,outcomes taken from the directory
+stated-outcomes,WI,nbdpn_2026_all_states_pdf,2018,2022,outcomes taken from the directory

@@ -26,6 +26,9 @@ The rules follow ``notes/20261217-state-surveillance-model-design.md``:
 - **Window weights.** A window mean weights each year by the state's
   certificate births when the extract holds every year of the window, and
   weights years equally otherwise.
+- **Other releases.** A scenario adds the totals of releases whose periods
+  share years with the two windows. Those totals count some of the same
+  cases, so a fit needs the correlation that ``window_correlation`` gives.
 
 Every total that is not used is listed with its reason in ``excluded``.
 
@@ -110,6 +113,8 @@ class StateRatioRules:
 
     earlier_release: str | None = EARLIER_RELEASE
     later_release: str = LATER_RELEASE
+    # Releases whose totals are added and may share years with other windows.
+    other_releases: tuple[str, ...] = ()
     keep_changed_definitions: bool = False
     stated_outcomes_only: bool = False
     exclude: tuple[str, ...] = ()
@@ -128,12 +133,18 @@ class StateRatioRules:
             raise ValueError("window_weighting must be 'births' or 'equal'")
         if self.earlier_release == self.later_release:
             raise ValueError("earlier_release and later_release must differ")
+        if len(set(self.other_releases)) != len(self.other_releases):
+            raise ValueError("other_releases names a release twice")
+        if set(self.other_releases) & {self.earlier_release, self.later_release}:
+            raise ValueError(
+                "other_releases must not name the earlier or the later release"
+            )
         if both := set(self.exclude) & set(self.include_partial):
             raise ValueError(f"programmes both excluded and included: {sorted(both)}")
 
     def to_dict(self) -> dict[str, Any]:
         out = asdict(self)
-        for key in ("exclude", "include_partial", "latent_years"):
+        for key in ("other_releases", "exclude", "include_partial", "latent_years"):
             out[key] = list(out[key])
         return out
 
@@ -153,6 +164,9 @@ class StateRatioInputs:
 
     ``window_weights`` has one row per window and one column per latent year.
     Each row sums to one over the window's years.
+
+    ``window_correlation`` is the correlation between window totals that
+    share years. It is the identity matrix under the main rules.
     """
 
     cells: pd.DataFrame
@@ -176,6 +190,11 @@ class StateRatioInputs:
         ).reindex(index=range(len(self.states)), columns=self.certificate_years)
         return table.to_numpy(dtype=float)
 
+    @property
+    def window_correlation(self) -> np.ndarray:
+        """Correlation between the totals of windows that share years."""
+        return window_correlation(self.windows)
+
     def describe(self) -> dict[str, Any]:
         """Counts for the run log and the manifest."""
         windows = self.windows
@@ -196,6 +215,9 @@ class StateRatioInputs:
             "programmes_with_two_windows": int(np.sum(per_state.to_numpy() >= 2)),
             "windows": len(windows),
             "windows_weighted_by_births": int((windows["weighting"] == "births").sum()),
+            "windows_sharing_years": int(
+                (off_diagonal(self.window_correlation) > 0).any(axis=1).sum()
+            ),
             "surveillance_cases": int(windows["cases"].sum()),
             "outcome_groups": windows["outcome_group"].value_counts().to_dict(),
             "case_finding": windows["case_finding"].value_counts().to_dict(),
@@ -410,9 +432,10 @@ def _surveillance_windows(
             continue
         kept.append(_window_row(total, lookup.get((source, code)), source))
 
-    if rules.earlier_release is not None:
-        source = rules.earlier_release
-        later_rows = {row["geography_code"]: row for row in kept}
+    later_rows = {row["geography_code"]: row for row in kept}
+
+    def add_release(source: str, *, may_share_years: bool) -> None:
+        """Add a release's totals for the programmes of the later release."""
         for total in iter_rows(_release_totals(comparison, source), index=False):
             code = str(total.geography_code)
             if code not in later_rows:
@@ -424,10 +447,10 @@ def _surveillance_windows(
                 excluded.append(_excluded_row(total, source, reason))
                 continue
             row = _window_row(total, lookup.get((source, code)), source)
-            earlier_profile = lookup[(source, code)]
+            profile = lookup[(source, code)]
             later_profile = lookup[(rules.later_release, code)]
             changed = any(
-                str(getattr(earlier_profile, name)) != str(getattr(later_profile, name))
+                str(getattr(profile, name)) != str(getattr(later_profile, name))
                 for name in DEFINITION_FIELDS
             )
             if changed and not rules.keep_changed_definitions:
@@ -435,12 +458,20 @@ def _surveillance_windows(
                     _excluded_row(total, source, "definition changed between releases")
                 )
                 continue
-            if row["period_end"] >= later_rows[code]["period_start"]:
+            if (
+                not may_share_years
+                and row["period_end"] >= later_rows[code]["period_start"]
+            ):
                 raise ValueError(
                     f"{code}: the two windows share years; "
-                    "overlapping windows are not supported"
+                    "name the release in other_releases to allow that"
                 )
             kept.append(row)
+
+    if rules.earlier_release is not None:
+        add_release(rules.earlier_release, may_share_years=False)
+    for source in rules.other_releases:
+        add_release(source, may_share_years=True)
 
     if rules.stated_outcomes_only:
         stated = [row for row in kept if row["outcomes_basis"] == "report"]
@@ -466,6 +497,8 @@ def _surveillance_windows(
         )
     if (windows.period_end < windows.period_start).any():
         raise ValueError("a window ends before it starts")
+    if windows.duplicated(["geography_code", "period_start", "period_end"]).any():
+        raise ValueError("two totals of one programme cover the same period")
     windows["state_idx"] = windows["geography_code"].map(
         {code: index for index, code in enumerate(states)}
     )
@@ -506,6 +539,37 @@ def window_weights(
             used.append("equal")
         weights[index, columns] = values / values.sum()
     return weights, used
+
+
+def off_diagonal(matrix: np.ndarray) -> np.ndarray:
+    """A copy of a square matrix with zeros on its diagonal."""
+    out = np.array(matrix, dtype=float)
+    np.fill_diagonal(out, 0.0)
+    return out
+
+
+def window_correlation(windows: pd.DataFrame) -> np.ndarray:
+    """Correlation between window totals that share years.
+
+    Two totals of one programme count the same cases in the years they share.
+    If every year adds the same variance to a total, the correlation of two
+    totals is the number of years they share, divided by the geometric mean
+    of their lengths. Totals of different programmes are uncorrelated.
+
+    This ignores revised counts. A release that revises a shared year's count
+    makes the totals less alike than the correlation implies.
+    """
+    start = windows["period_start"].to_numpy(dtype=int)
+    end = windows["period_end"].to_numpy(dtype=int)
+    code = windows["geography_code"].to_numpy(dtype=str)
+    length = end - start + 1
+    shared = (
+        np.minimum(end[:, None], end[None, :])
+        - np.maximum(start[:, None], start[None, :])
+        + 1
+    )
+    shared = np.where(code[:, None] == code[None, :], np.clip(shared, 0, None), 0)
+    return shared / np.sqrt(length[:, None] * length[None, :])
 
 
 def build_state_ratio_inputs(
@@ -882,9 +946,11 @@ __all__ = [
     "input_paths",
     "load_state_ratio_inputs",
     "load_surveillance_frames",
+    "off_diagonal",
     "outcome_group",
     "registry_window_overlap",
     "registry_years",
     "release_windows",
+    "window_correlation",
     "window_weights",
 ]

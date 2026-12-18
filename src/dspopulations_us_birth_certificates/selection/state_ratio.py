@@ -25,6 +25,13 @@ Each state term comes from a shared normal distribution, so a state with few
 cases borrows information from the others. A hidden certificate count
 contributes the probability that the count lies between 1 and 9.
 
+A scenario adds windows that share years with other windows of the same
+programme. Their totals count some of the same cases, so they are not
+independent. ``surveillance_likelihood="normal"`` then replaces the count
+model for the surveillance totals with a normal distribution that has the
+same mean and variance. Two totals of one programme are correlated by the
+share of years they have in common.
+
 The ratio is not recording sensitivity. It also reflects the pregnancy
 outcomes a programme counts, its case finding, later diagnoses and wrong
 entries. For a state with no programme, the certificate counts fix only the
@@ -52,6 +59,7 @@ from dspopulations_us_birth_certificates.selection.state_ratio_data import (
     OUTCOME_GROUPS,
     WONDER_SUPPRESSED_RANGE,
     StateRatioInputs,
+    off_diagonal,
 )
 
 STATE_RATIO_MODEL_ID = "state_ratio"
@@ -59,6 +67,7 @@ STATE_RATIO_MODEL_NAME = "SSR001"
 STATE_RATIO_TITLE = "State ratio of certificate to surveillance prevalence, stage 1"
 
 Likelihood = Literal["negative_binomial", "poisson"]
+SurveillanceLikelihood = Literal["count", "normal"]
 
 DEFAULT_REFERENCE_OUTCOME = "fetal_deaths"
 DEFAULT_REFERENCE_CASE_FINDING = "active"
@@ -74,6 +83,10 @@ STATE_RATIO_FOCAL_NAMES: tuple[str, ...] = (
 
 # Keeps the negative binomial size finite when the extra spread is near zero.
 _EXTRA_VARIANCE_FLOOR = 1e-10
+# Smallest eigenvalue allowed for the correlation between window totals.
+_CORRELATION_FLOOR = 1e-8
+# Length of the window whose total has the extra spread the model estimates.
+_USUAL_WINDOW_YEARS = 5
 
 
 @dataclass(frozen=True)
@@ -115,9 +128,15 @@ class StateRatioSpecification:
 
     ``ratio_trend=False`` holds each state's ratio constant over the years.
     The forward-in-time check compares that model with the default.
+
+    ``surveillance_likelihood="normal"`` gives the surveillance totals a
+    normal distribution with the mean and variance of the count model, and
+    correlates totals of one programme that share years. Windows that share
+    years need it. The certificate counts keep the count model.
     """
 
     likelihood: Likelihood = "negative_binomial"
+    surveillance_likelihood: SurveillanceLikelihood = "count"
     reference_outcome: str = DEFAULT_REFERENCE_OUTCOME
     reference_case_finding: str = DEFAULT_REFERENCE_CASE_FINDING
     ratio_trend: bool = True
@@ -126,6 +145,8 @@ class StateRatioSpecification:
     def __post_init__(self) -> None:
         if self.likelihood not in ("negative_binomial", "poisson"):
             raise ValueError("likelihood must be 'negative_binomial' or 'poisson'")
+        if self.surveillance_likelihood not in ("count", "normal"):
+            raise ValueError("surveillance_likelihood must be 'count' or 'normal'")
         if self.reference_outcome not in OUTCOME_GROUPS:
             raise ValueError(f"reference_outcome must be one of {OUTCOME_GROUPS}")
         if self.reference_case_finding not in CASE_FINDING:
@@ -136,6 +157,7 @@ class StateRatioSpecification:
             "model_id": STATE_RATIO_MODEL_ID,
             "model_name": STATE_RATIO_MODEL_NAME,
             "likelihood": self.likelihood,
+            "surveillance_likelihood": self.surveillance_likelihood,
             "reference_outcome": self.reference_outcome,
             "reference_case_finding": self.reference_case_finding,
             "ratio_trend": self.ratio_trend,
@@ -164,6 +186,7 @@ class StateRatioDesign:
     outcome_contrasts: tuple[str, ...]
     case_finding_contrasts: tuple[str, ...]
     births: np.ndarray
+    window_correlation: np.ndarray
 
 
 def state_ratio_design(
@@ -197,6 +220,18 @@ def state_ratio_design(
                 f"no window has the reference {name} {reference!r}; "
                 "choose a reference that the fitted programmes include"
             )
+    correlation = inputs.window_correlation
+    if specification.surveillance_likelihood == "count":
+        if np.any(off_diagonal(correlation) > 0):
+            raise ValueError(
+                "windows of one programme share years, so their totals are not "
+                "independent; use surveillance_likelihood='normal'"
+            )
+    elif np.linalg.eigvalsh(correlation).min() < _CORRELATION_FLOOR:
+        raise ValueError(
+            "the windows of one programme repeat the same years, so the "
+            "correlation between their totals is not positive definite"
+        )
     # Each state's own programme type is that of its latest window. A state
     # with no window takes the reference type.
     latest = windows.sort_values("period_start").groupby("state_idx").tail(1)
@@ -248,6 +283,7 @@ def state_ratio_design(
             and value in set(windows["case_finding"])
         ),
         births=inputs.births_by_state_year,
+        window_correlation=correlation,
     )
 
 
@@ -449,6 +485,20 @@ def build_state_ratio_model(
         observed_cases = cells.loc[~cells["hidden"], "cases"].to_numpy(dtype=int)
         surveillance_cases = inputs.windows["cases"].to_numpy(dtype=int)
         expected_hidden = certificate_expected[np.flatnonzero(hidden)]
+
+        def normal_surveillance(variance) -> None:
+            # A normal distribution with the count model's mean and variance.
+            # The fixed correlation carries the cases that totals share.
+            correlation_chol = np.linalg.cholesky(design.window_correlation)
+            pm.MvNormal(
+                "surveillance_cases",
+                mu=surveillance_expected,
+                chol=pt.sqrt(variance)[:, None] * correlation_chol,
+                observed=surveillance_cases.astype(float),
+                dims="window",
+            )
+
+        normal = spec.surveillance_likelihood == "normal"
         if spec.likelihood == "negative_binomial":
             surveillance_cv = pm.HalfNormal(
                 "surveillance_extra_cv", sigma=priors.surveillance_extra_cv_sigma
@@ -457,13 +507,20 @@ def build_state_ratio_model(
                 "certificate_extra_cv", sigma=priors.certificate_extra_cv_sigma
             )
             certificate_size = 1.0 / (certificate_cv**2 + _EXTRA_VARIANCE_FLOOR)
-            pm.NegativeBinomial(
-                "surveillance_cases",
-                mu=surveillance_expected,
-                alpha=1.0 / (surveillance_cv**2 + _EXTRA_VARIANCE_FLOOR),
-                observed=surveillance_cases,
-                dims="window",
-            )
+            if normal:
+                normal_surveillance(
+                    surveillance_expected
+                    + (surveillance_cv**2 + _EXTRA_VARIANCE_FLOOR)
+                    * surveillance_expected**2
+                )
+            else:
+                pm.NegativeBinomial(
+                    "surveillance_cases",
+                    mu=surveillance_expected,
+                    alpha=1.0 / (surveillance_cv**2 + _EXTRA_VARIANCE_FLOOR),
+                    observed=surveillance_cases,
+                    dims="window",
+                )
             pm.NegativeBinomial(
                 "certificate_cases",
                 mu=certificate_expected[np.flatnonzero(~hidden)],
@@ -475,12 +532,15 @@ def build_state_ratio_model(
                 mu=expected_hidden[:, None], alpha=certificate_size
             )
         else:
-            pm.Poisson(
-                "surveillance_cases",
-                mu=surveillance_expected,
-                observed=surveillance_cases,
-                dims="window",
-            )
+            if normal:
+                normal_surveillance(surveillance_expected)
+            else:
+                pm.Poisson(
+                    "surveillance_cases",
+                    mu=surveillance_expected,
+                    observed=surveillance_cases,
+                    dims="window",
+                )
             pm.Poisson(
                 "certificate_cases",
                 mu=certificate_expected[np.flatnonzero(~hidden)],
@@ -740,6 +800,76 @@ def simulate_state_ratio(
         cells=cells,
         windows=inputs.windows.assign(cases=surveillance.astype(int)),
         national=national,
+    )
+
+
+def simulate_shared_year_windows(
+    inputs: StateRatioInputs,
+    truth: StateRatioTruth,
+    specification: StateRatioSpecification | None = None,
+    *,
+    seed: int,
+) -> StateRatioInputs:
+    """Simulate counts for a design whose windows share years.
+
+    Each programme gets one surveillance count per year. A window total is the
+    sum over the window's years, so two totals that share years share those
+    cases. The model's correlation between totals approximates this.
+
+    The simulated design gives each programme the same surveillance births in
+    every year: the mean annual births of its windows. Window births and
+    weights are rebuilt to match. Every window of a programme must have the
+    same programme type.
+
+    The extra spread enters each year. ``truth.surveillance_extra_cv`` is the
+    extra spread of a five-year total, so one year has ``sqrt(5)`` times as
+    much. Certificate counts are drawn as in ``simulate_state_ratio``.
+    """
+    spec = specification or StateRatioSpecification(surveillance_likelihood="normal")
+    design = state_ratio_design(inputs, spec)
+    simulated = simulate_state_ratio(inputs, truth, spec, seed=seed)
+    prevalence = expected_counts(inputs, truth, spec)["surveillance_prevalence"]
+    outcome = np.array([truth.outcome_effect.get(v, 0.0) for v in OUTCOME_GROUPS])
+    method = np.array([truth.case_finding_effect.get(v, 0.0) for v in CASE_FINDING])
+    effect = outcome[design.window_outcome] + method[design.window_case_finding]
+    windows = inputs.windows.reset_index(drop=True)
+    start = windows["period_start"].to_numpy(dtype=int) - inputs.years[0]
+    stop = windows["period_end"].to_numpy(dtype=int) - inputs.years[0] + 1
+    live_births = windows["live_births"].to_numpy(dtype=float)
+    annual_cv = truth.surveillance_extra_cv * np.sqrt(_USUAL_WINDOW_YEARS)
+    # A separate stream, so the certificate counts match the other simulator.
+    rng = np.random.default_rng([seed, 1])
+    cases = np.zeros(len(windows), dtype=int)
+    births = np.zeros(len(windows), dtype=int)
+    weights = np.zeros((len(windows), len(inputs.years)))
+    for state in np.unique(design.window_state):
+        index = np.flatnonzero(design.window_state == state)
+        types = {
+            (design.window_outcome[i], design.window_case_finding[i]) for i in index
+        }
+        if len(types) > 1:
+            raise ValueError(
+                f"{inputs.states[state]}: the windows have different programme types"
+            )
+        annual_births = float(
+            np.mean(live_births[index] / (stop[index] - start[index]))
+        )
+        mean = annual_births * prevalence[state] * np.exp(effect[index[0]])
+        annual = (
+            rng.poisson(mean)
+            if spec.likelihood == "poisson"
+            else _count_draws(rng, mean, annual_cv)
+        )
+        for position in index:
+            span = slice(start[position], stop[position])
+            length = stop[position] - start[position]
+            cases[position] = annual[span].sum()
+            births[position] = round(annual_births * length)
+            weights[position, span] = 1.0 / length
+    return replace(
+        simulated,
+        windows=windows.assign(cases=cases, live_births=births, weighting="equal"),
+        window_weights=weights,
     )
 
 
@@ -1214,12 +1344,14 @@ __all__ = [
     "StateRatioPriors",
     "StateRatioSpecification",
     "StateRatioTruth",
+    "SurveillanceLikelihood",
     "build_state_ratio_model",
     "draw_state_ratio_truth",
     "expected_counts",
     "parameter_table",
     "prior_range_table",
     "ratio_trend_draws",
+    "simulate_shared_year_windows",
     "simulate_state_ratio",
     "state_ratio_design",
     "state_ratio_point",

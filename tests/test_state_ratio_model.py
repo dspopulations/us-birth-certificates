@@ -11,6 +11,7 @@ from __future__ import annotations
 import importlib.util
 import json
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -39,16 +40,20 @@ from dspopulations_us_birth_certificates.selection.state_ratio import (  # noqa:
     expected_counts,
     parameter_table,
     prior_range_table,
+    simulate_shared_year_windows,
     simulate_state_ratio,
     state_ratio_point,
     state_ratio_tables,
 )
 from dspopulations_us_birth_certificates.selection.state_ratio_data import (  # noqa: E402
     StateRatioRules,
+    window_weights,
 )
 
 from .test_state_ratio_data import (  # noqa: E402
+    OTHER_RELEASE,
     STATES,
+    shared_year_inputs,
     synthetic_inputs,
     synthetic_profiles,
 )
@@ -79,6 +84,17 @@ def _evaluate(model, point: dict, names) -> list[np.ndarray]:
         on_unused_input="ignore",
     )
     return function(*[np.asarray(point[name], dtype=float) for name in point])
+
+
+def _surveillance_logp(model, point: dict) -> float:
+    """Log likelihood of the surveillance totals at natural-scale values."""
+    transformed = model.initial_point()
+    for name, value in point.items():
+        key = name if name in transformed else f"{name}_log__"
+        transformed[key] = np.asarray(
+            np.log(value) if key.endswith("_log__") else value, dtype=float
+        )
+    return float(model.compile_logp(vars=[model["surveillance_cases"]])(transformed))
 
 
 def _posterior_from_prior(model, draws: int = 40) -> xr.DataTree:
@@ -156,6 +172,114 @@ def test_hidden_cell_contributes_the_chance_of_one_to_nine(likelihood: str) -> N
         )
     logp = model.compile_logp(vars=[model["certificate_hidden"]])(transformed)
     np.testing.assert_allclose(logp, np.log(reference).sum(), rtol=1e-8)
+
+
+@pytest.mark.parametrize("likelihood", ["negative_binomial", "poisson"])
+def test_normal_likelihood_correlates_totals_that_share_years(likelihood: str) -> None:
+    inputs = shared_year_inputs()
+    spec = StateRatioSpecification(
+        likelihood=likelihood,  # ty: ignore[invalid-argument-type]
+        # ``likelihood`` is one of the two valid literals; parametrize types it as str.
+        surveillance_likelihood="normal",
+    )
+    truth = _truth(inputs, surveillance_extra_cv=0.08)
+    model = build_state_ratio_model(inputs, spec)
+    assert not model.potentials
+    mean = expected_counts(inputs, truth, spec)["surveillance_expected"]
+    extra = (0.08**2 + 1e-10) * mean**2 if likelihood == "negative_binomial" else 0.0
+    spread = np.sqrt(mean + extra)
+    cases = inputs.windows["cases"].to_numpy(dtype=float)
+    reference = stats.multivariate_normal(
+        mean, np.outer(spread, spread) * inputs.window_correlation
+    ).logpdf(cases)
+    logp = _surveillance_logp(model, state_ratio_point(inputs, truth, spec))
+    np.testing.assert_allclose(logp, reference, rtol=1e-9)
+    # The correlation matters: independent totals give another value.
+    independent = stats.norm(mean, spread).logpdf(cases).sum()
+    assert abs(reference - independent) > 0.01
+
+
+def test_normal_likelihood_without_shared_years_treats_totals_as_independent() -> None:
+    inputs = synthetic_inputs()
+    spec = StateRatioSpecification(surveillance_likelihood="normal")
+    truth = _truth(inputs, surveillance_extra_cv=0.05)
+    mean = expected_counts(inputs, truth, spec)["surveillance_expected"]
+    spread = np.sqrt(mean + (0.05**2 + 1e-10) * mean**2)
+    reference = stats.norm(mean, spread).logpdf(inputs.windows["cases"]).sum()
+    logp = _surveillance_logp(
+        build_state_ratio_model(inputs, spec), state_ratio_point(inputs, truth, spec)
+    )
+    np.testing.assert_allclose(logp, reference, rtol=1e-9)
+    assert spec.to_dict()["surveillance_likelihood"] == "normal"
+    assert StateRatioSpecification().to_dict()["surveillance_likelihood"] == "count"
+
+
+def test_windows_that_share_years_need_the_normal_likelihood() -> None:
+    inputs = shared_year_inputs()
+    with pytest.raises(ValueError, match="share years"):
+        build_state_ratio_model(inputs)
+    with pytest.raises(ValueError, match="surveillance_likelihood"):
+        StateRatioSpecification(surveillance_likelihood="lognormal")  # ty: ignore[invalid-argument-type]
+        # The invalid value is the point of this test.
+
+    # Three windows of which one covers the years of the other two: their
+    # totals are tied exactly, so no correlation matrix describes them.
+    windows = inputs.windows.loc[inputs.windows.geography_code == "AA"].copy()
+    windows["period_start"] = [2012, 2012, 2015]
+    windows["period_end"] = [2016, 2014, 2016]
+    weights, _ = window_weights(windows, inputs.cells, inputs.years, "equal")
+    tied = replace(inputs, windows=windows, window_weights=weights)
+    with pytest.raises(ValueError, match="not positive definite"):
+        build_state_ratio_model(
+            tied, StateRatioSpecification(surveillance_likelihood="normal")
+        )
+
+
+def test_shared_year_simulation_sums_one_count_per_year() -> None:
+    inputs = shared_year_inputs()
+    spec = StateRatioSpecification(surveillance_likelihood="normal")
+    truth = _truth(inputs, surveillance_extra_cv=0.05)
+    simulated = simulate_shared_year_windows(inputs, truth, spec, seed=4)
+    again = simulate_shared_year_windows(inputs, truth, seed=4)
+    pd.testing.assert_frame_equal(simulated.windows, again.windows)
+    # The certificate counts are those of the independent simulator.
+    pd.testing.assert_frame_equal(
+        simulated.cells, simulate_state_ratio(inputs, truth, spec, seed=4).cells
+    )
+    # AA's windows hold 200,000 births over five years in the source, so the
+    # simulated design gives every year 40,000.
+    aa = simulated.windows.loc[simulated.windows.geography_code == "AA"]
+    assert list(aa["live_births"]) == [200_000, 200_000, 200_000]
+    assert set(simulated.windows["weighting"]) == {"equal"}
+    np.testing.assert_allclose(simulated.window_weights.sum(axis=1), 1.0)
+    np.testing.assert_allclose(simulated.window_weights[0, :5], 0.2)
+    assert list(simulated.windows[["period_start", "period_end"]].iloc[1]) == [
+        2014,
+        2018,
+    ]
+
+    # Totals that share three of five years correlate at about 0.6. Totals
+    # that share none do not.
+    totals = np.array(
+        [
+            simulate_shared_year_windows(inputs, truth, spec, seed=seed)
+            .windows["cases"]
+            .to_numpy()[:3]
+            for seed in range(400)
+        ]
+    )
+    correlation = np.corrcoef(totals.T)
+    assert correlation[0, 1] == pytest.approx(0.6, abs=0.12)
+    assert correlation[1, 2] == pytest.approx(0.2, abs=0.15)
+    assert abs(correlation[0, 2]) < 0.15
+    expected = expected_counts(simulated, truth, spec)["surveillance_expected"][:3]
+    np.testing.assert_allclose(totals.mean(axis=0), expected, rtol=0.02)
+
+    mixed = shared_year_inputs(
+        StateRatioRules(other_releases=(OTHER_RELEASE,), keep_changed_definitions=True)
+    )
+    with pytest.raises(ValueError, match="different programme types"):
+        simulate_shared_year_windows(mixed, _truth(mixed), spec, seed=1)
 
 
 def test_reference_type_must_be_among_the_windows() -> None:

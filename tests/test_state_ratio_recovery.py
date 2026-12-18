@@ -11,6 +11,12 @@ hides certificate counts from 1 to 9 and fits the model. One simulated data
 set cannot measure calibration. It can show that the model recovers values it
 generated itself, which every later result depends on.
 
+A second fit covers the scenario with windows that share years. Its counts
+come from one simulated count per programme and year, so totals that share
+years share cases. The model does not generate counts that way. It uses a
+normal distribution with a correlation for shared years, so this fit also
+tests that approximation.
+
 Marked ``slow`` because it runs MCMC. Run with ``uv run pytest -m slow``.
 """
 
@@ -36,9 +42,12 @@ from dspopulations_us_birth_certificates.selection.state_ratio import (  # noqa:
     build_state_ratio_model,
     draw_state_ratio_truth,
     expected_counts,
+    simulate_shared_year_windows,
     simulate_state_ratio,
 )
 from dspopulations_us_birth_certificates.selection.state_ratio_data import (  # noqa: E402
+    OTHER_RELEASES,
+    StateRatioRules,
     load_state_ratio_inputs,
 )
 
@@ -46,14 +55,9 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 SEED = 20261217
 
 
-@pytest.fixture(scope="module")
-def recovery():
+def _fit(inputs, spec):
     import pymc as pm
 
-    design = load_state_ratio_inputs(data_dir=REPO_ROOT)
-    spec = StateRatioSpecification()
-    truth = draw_state_ratio_truth(design, seed=SEED)
-    inputs = simulate_state_ratio(design, truth, spec, seed=SEED + 1)
     model = build_state_ratio_model(inputs, spec)
     with model:
         idata = pm.sample(
@@ -67,6 +71,28 @@ def recovery():
             progressbar=False,
             nuts_sampler="nutpie",
         )
+    return model, idata
+
+
+@pytest.fixture(scope="module")
+def recovery():
+    design = load_state_ratio_inputs(data_dir=REPO_ROOT)
+    spec = StateRatioSpecification()
+    truth = draw_state_ratio_truth(design, seed=SEED)
+    inputs = simulate_state_ratio(design, truth, spec, seed=SEED + 1)
+    model, idata = _fit(inputs, spec)
+    return inputs, truth, expected_counts(inputs, truth, spec), model, idata
+
+
+@pytest.fixture(scope="module")
+def shared_year_recovery():
+    design = load_state_ratio_inputs(
+        StateRatioRules(other_releases=OTHER_RELEASES), data_dir=REPO_ROOT
+    )
+    spec = StateRatioSpecification(surveillance_likelihood="normal")
+    truth = draw_state_ratio_truth(design, seed=SEED)
+    inputs = simulate_shared_year_windows(design, truth, spec, seed=SEED + 2)
+    model, idata = _fit(inputs, spec)
     return inputs, truth, expected_counts(inputs, truth, spec), model, idata
 
 
@@ -120,6 +146,44 @@ def test_national_ratio_and_population_values_are_recovered(recovery) -> None:
         ("ratio_log_level_state_sd", 0.35),
         ("ratio_trend", -0.02),
         ("prevalence_log_level", np.log(14.0 / 10_000)),
+        ("prevalence_log_level_state_sd", 0.15),
+        ("certificate_extra_cv", truth.certificate_extra_cv),
+    ):
+        assert _inside(_draws(idata, name), value, 0.99), name
+
+
+@pytest.mark.slow
+def test_shared_year_fit_passes_numerical_validation(shared_year_recovery) -> None:
+    inputs, _, _, model, idata = shared_year_recovery
+    assert inputs.describe()["windows_sharing_years"] == 102
+    _, result = validate_fit(idata, model, focal_names=STATE_RATIO_FOCAL_NAMES)
+    assert result["status"] == "passed", (result["failures"], result["convergence"])
+
+
+@pytest.mark.slow
+def test_shared_year_windows_recover_levels_and_trends(shared_year_recovery) -> None:
+    inputs, truth, expected, _, idata = shared_year_recovery
+    has_programme = np.isin(inputs.states, inputs.windows["geography_code"].unique())
+    # 89% intervals over 36 programme states. As above, the thresholds sit
+    # about three standard errors below 0.89.
+    ratio = _inside(_draws(idata, "ratio"), expected["ratio"], 0.89)
+    assert ratio[has_programme].mean() >= 0.75
+    prevalence = _inside(
+        _draws(idata, "surveillance_prevalence"),
+        expected["surveillance_prevalence"],
+        0.89,
+    )
+    assert prevalence[has_programme].mean() >= 0.75
+    trend = _inside(_draws(idata, "ratio_state_trend"), truth.ratio_trend, 0.89)
+    assert trend[has_programme].mean() >= 0.75
+    assert _inside(
+        _draws(idata, "national_ratio"), expected["national_ratio"], 0.99
+    ).all()
+    for name, value in (
+        ("ratio_log_level", np.log(0.4)),
+        ("ratio_trend", -0.02),
+        ("prevalence_log_level", np.log(14.0 / 10_000)),
+        ("prevalence_trend", 0.01),
         ("prevalence_log_level_state_sd", 0.15),
         ("certificate_extra_cv", truth.certificate_extra_cv),
     ):

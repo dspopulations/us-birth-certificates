@@ -1,0 +1,6 @@
+{
+  "status": "passed",
+  "scope": "numerical validation of each fit",
+  "fits": 2,
+  "fits_failed_validation": []
+}
