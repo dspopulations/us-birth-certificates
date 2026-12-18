@@ -201,7 +201,7 @@ uv run python scripts/fit_state_ratio_model.py
 uv run python scripts/check_state_ratio_heldout.py --draws 4000 --tune 2000 --target-accept 0.99
 ```
 
-The fit took under a minute and the held-out checks took 19 minutes. The runs used uncommitted code on base revision `ecf3b11`. Each manifest records the hash of every input and source file.
+The fit took under a minute and the held-out checks took 19 minutes. The runs used uncommitted code on base revision `ecf3b11`. Each manifest records the hash of every input and source file. Those hashes match the files in commit `8037ad7`. A later fix changed only how the two scripts write file paths in a manifest on Windows.
 
 Repeats of the fit and of shorter held-out runs gave identical tables while the compiled model stayed in the local compile cache. With an empty cache the model was compiled again and the draws differed, as they would with another seed. Expect small differences from the figures here on another machine.
 

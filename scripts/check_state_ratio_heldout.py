@@ -376,8 +376,9 @@ def _manifest(
         "lockfile_sha256": sha256_file("uv.lock")
         if Path("uv.lock").is_file()
         else None,
+        # Forward slashes, so a manifest names files the same way on Windows.
         "artefact_sha256": {
-            str(path.relative_to(out)): sha256_file(path)
+            path.relative_to(out).as_posix(): sha256_file(path)
             for path in sorted(out.rglob("*"))
             if path.is_file() and path.name != "manifest.json"
         },
