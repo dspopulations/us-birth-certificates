@@ -1,4 +1,7 @@
 > [!NOTE]
+> AI-assisted revision by Claude Code (Fable 5.2).
+
+> [!NOTE]
 > AI-assisted revision by Claude Code (Opus 5.5).
 
 > [!NOTE]
@@ -9,7 +12,7 @@
 
 # Bayesian accounting model inventory
 
-DSP identifiers record the order of model development. A larger number does not mean a preferred model. These aggregate models are separate from the [three-stage selection model](../../src/dspopulations_us_birth_certificates/selection/README.md).
+DSP identifiers record the order of model development. A larger number does not mean a preferred model. These aggregate models are separate from the [three-stage selection model](../../src/dspopulations_us_birth_certificates/selection/README.md). The [state ratio model](#state-ratio-model) `SSR001` is a further family with its own inputs and command.
 
 For true Down syndrome probability `q`, recording sensitivity `s` and false-positive probability `f`, the recorded probability is `q*s + (1-q)*f`. Certificate counts constrain this recorded probability. External information and structural assumptions constrain its components.
 
@@ -108,3 +111,94 @@ This reproduces the historical specification's settings with the current code, n
 The [race-surveillance audit](../../notes/20260803-dsp004-race-surveillance-audit.md) has one complete aligned window, centred on 2018. The estimate centred on 2016 needs years outside its frozen fit. The source pools numerator and denominator counts across each window; an equal-year mean of rates is not the same quantity.
 
 Category mapping, denominator differences, source covariance and overlap with national evidence remain unresolved. The audit records `calibration_eligible=false`. Its comparisons do not establish temporal replication or authorise a race-specific calibration.
+
+## State ratio model
+
+`SSR001` is stage 1 of the [state-level design](../../notes/20261217-state-surveillance-model-design.md). It is not a DSP model. It reads state counts from tracked aggregate files and no record-level data:
+
+- CDC WONDER certificate counts by state and year for 2016–2024. The source hides counts from 1 to 9.
+- NBDPN surveillance counts by programme and multi-year window, from the 2019 and 2026 releases in the [surveillance database](../surveillance-data.md).
+
+For state `s` and year `t`, the model estimates surveillance-scale prevalence `m` and the ratio `r` of certificate prevalence to `m`:
+
+```text
+log m[s,t] = a[s] + b[s]*(t-2020)
+log r[s,t] = c[s] + d[s]*(t-2020)
+surveillance cases ~ NegativeBinomial(live births * window mean of m * exp(u[programme type]))
+certificate cases  ~ NegativeBinomial(births * m * r)
+```
+
+`m` is the number of cases a programme of the reference type would count per live birth. `u` adds one term for the outcomes a programme counts and one for its case finding. Both terms are zero for the reference type. The default reference counts live births and fetal deaths and uses active case finding. The state terms `a`, `b`, `c` and `d` each come from a shared normal distribution, so a state with few cases borrows from the others. A hidden certificate count contributes the probability of a count from 1 to 9.
+
+The ratio is not recording sensitivity. It also reflects the outcomes a programme counts, its case finding, later diagnoses and wrong entries. For a state with no fitted programme, the certificate counts fix only the product `m*r`. Its ratio then rests on the assumption that it resembles the states with a programme.
+
+```bash
+uv run python scripts/fit_state_ratio_model.py
+uv run python scripts/fit_state_ratio_model.py --prior-only
+uv run python scripts/fit_state_ratio_model.py --keep-changed-definitions
+uv run python scripts/fit_state_ratio_model.py --help
+```
+
+The default rules follow the design note. They keep statewide programmes that appear in the 2026 release. They drop the earlier window of a programme whose recorded outcomes or case finding differ between the two releases. On the tracked files of 17 December 2026 this gives 36 programmes and 61 windows, with two windows for 25 programmes. A window mean weights years by certificate births when the extract holds every year of the window. Otherwise it weights years equally, since the repository holds state births from 2016 only.
+
+Scenario options change one rule at a time: `--keep-changed-definitions`, `--stated-outcomes-only`, `--single-window`, `--exclude`, `--include-partial`, `--window-weighting equal`, `--likelihood poisson`, `--constant-ratio` and the two `--reference-*` options. Report scenarios side by side. Do not pool their draws.
+
+Each run writes to `output/state_ratio/SSR001/<timestamp>/`:
+
+| File | Content |
+| --- | --- |
+| `cells.csv`, `windows.csv`, `excluded_totals.csv` | The counts that entered the fit, and each surveillance total left out with its reason |
+| `config.json`, `run_config.json`, `manifest.json` | Rules, priors, sampler settings, input hashes and the code version |
+| `validation.json` | Numerical validation of free parameters and reported ratios |
+| `prior_ranges.csv`, `prior_parameters.csv` | Prior ranges beside the observed ranges they should cover, and prior summaries of the shared parameters |
+| `idata.nc`, `summary.csv` | Posterior draws and their diagnostics |
+| `tables/national_ratio.csv` | Births-weighted national ratio and surveillance-scale prevalence by year |
+| `tables/ratio_by_programme_type.csv` | Relative counts by programme type, and the national ratio against each type |
+| `tables/state_ratios.csv` | Each state's ratio, its trend, its surveillance-scale prevalence and its ratio against its own programme type |
+| `tables/parameters.csv` | Shared levels, spreads, trends and extra variation |
+| `tables/certificate_fit.csv`, `tables/surveillance_fit.csv` | Each count beside its expected value and predictive interval |
+| `tables/hidden_totals.csv` | The modelled sum of hidden counts by year beside the sum implied by the national total |
+| `tables/fit_checks.csv` | Interval coverage and hidden-cell checks |
+
+Intervals are 89% equal-tailed. The command returns a non-zero status when numerical validation fails. A pass is numerical only.
+
+### Held-out checks
+
+`scripts/check_state_ratio_heldout.py` runs two checks from the design note. Each fits the model without some counts and then predicts them.
+
+```bash
+uv run python scripts/check_state_ratio_heldout.py --draws 4000 --tune 2000 --target-accept 0.99
+uv run python scripts/check_state_ratio_heldout.py --check leave-one-state-out --states TX MN
+uv run python scripts/check_state_ratio_heldout.py --check forward --last-year 2020
+```
+
+Use more draws and a higher target acceptance than the profile default, as the first command does. The spread terms mix slowly when a state's windows are withheld. With fewer draws a fit can fail numerical validation by a narrow margin.
+
+- **Leave one state out.** For each state with a fitted programme, the check withholds its surveillance windows and fits the rest. The fit still sees the state's certificate counts. It then treats the state as it treats a state with no programme. The check predicts the withheld surveillance counts. It tests the step from states with a programme to the rest.
+- **Forward in time.** The check fits certificate counts to 2020 and predicts the state counts for 2021–2024. It uses the 2018 and 2024 NBDPN releases, whose windows end by 2020. The main fit's later windows run to 2022 and would show the fit later cases. The check fits a model with a trend in each state's ratio and one with a constant ratio.
+
+Each prediction has three scores. Coverage is the share of counts inside the 89% predictive interval. The log error is the log of predicted over observed, so 0.1 means a prediction about 10% too high. The log score is the log of the predicted probability of the observed count. A higher log score is better. A hidden certificate count scores the predicted probability of a count from 1 to 9.
+
+Each withheld surveillance window also has a reference prediction that uses no model. It is the pooled rate of the other states' fitted windows, applied to the window's live births. It ignores the state's certificate counts and its programme type. If the model's errors are no smaller than the reference errors, those two inputs add nothing to the prediction for a state without a programme.
+
+The run writes to `output/state_ratio/heldout/<timestamp>/`:
+
+| File | Content |
+| --- | --- |
+| `leave_one_state_out/windows.csv` | Each withheld window beside its prediction, its scores and the reference prediction |
+| `leave_one_state_out/summary.csv` | Coverage and errors overall, by case finding and by outcomes counted, with the reference error |
+| `forward/cells.csv` | Each withheld state-year count beside both models' predictions |
+| `forward/summary.csv` | Coverage and errors by model and year |
+| `forward/year_totals.csv` | Each model's national total by year beside the published total |
+| `forward/comparison.csv` | Difference in summed log score between the two models, with its standard error |
+| `*/fits.csv`, `status.json`, `manifest.json` | Numerical validation of each fit, and provenance |
+
+Windows from one state share that state's errors, and so do its yearly counts. The standard error in `forward/comparison.csv` therefore treats states as the independent units. A fit that fails numerical validation stays in the tables and is named in `status.json`. The command then returns a non-zero status.
+
+These checks test prediction. A forward check that favours the trend model shows that the ratio changed. It cannot show whether recording changed or the programmes did. If the leave-one-state-out check fails, report results for states with programmes and do not extend them to the country.
+
+### Status
+
+The name `SSR001`, the reference programme type and the equal weights before 2016 are working defaults. The design note lists them as open decisions. The simulation-based calibration, the comparisons with annual registries and other releases, and stages 2 and 3 are not built. No fit of this model has been reviewed, so do not report its estimates yet. A [dated note](../../notes/20261218-state-ratio-heldout-checks.md) records one run of the held-out checks.
+
+`tests/test_state_ratio_data.py`, `tests/test_state_ratio_model.py` and `tests/test_state_ratio_checks.py` cover the input rules, the hidden-cell likelihood, the tables and the held-out scores. `uv run pytest -m slow tests/test_state_ratio_recovery.py` fits counts simulated from known values on the real design and checks that the model recovers them.

@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "ai_assisted": "Claude Code (Fable 5.2)",
+  "model_id": "state_ratio",
+  "model_name": "SSR001",
+  "started_at": "2026-12-18T09:11:08.603471+00:00",
+  "finished_at": "2026-12-18T09:11:26.009489+00:00",
+  "git_commit": "ecf3b1184ff44be5a6bc611ff41e486cac7706b4",
+  "git_dirty": true,
+  "python": "3.14.10",
+  "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "packages": {
+    "pymc": "6.5.0",
+    "pytensor": "3.4.1",
+    "nutpie": "0.16.11",
+    "arviz": "1.3.0",
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "pandas": "3.1.2",
+    "dse-research-utils": "0.19.5"
+  },
+  "actual_sampler": "nutpie",
+  "prior_sampling": {
+    "dsp_prior_sampling": "forward_exact"
+  },
+  "input_sha256": {
+    "certificate_state_year": "ce4fe320527d35c933a67fc3af498eb214c3454877e93bda376bbec37f9e358e",
+    "certificate_national_year": "6b7322e79c5efe2faa4335729a0c3c85370a74d519546107c00ef3d159529866",
+    "comparison": "5261dfe9466e883a4759692e4b114d70379c9e8f1609c68c09069b994a788dab",
+    "profiles": "d00825633ff8a12403d0d5c48b2c1cdc1148ae6f0a1d7fa82ded05ff19e5602a"
+  },
+  "source_sha256": {
+    "scripts/fit_state_ratio_model.py": "2fc120570d533ea853864ccfe6fe771ce478bf7d41e28dde37a5c03a462e681a",
+    "src/dspopulations_us_birth_certificates/selection/state_ratio.py": "696bae6f00c36bbec196b52df350acdf2db79727afe4a0ad66368b0a1e5ef198",
+    "src/dspopulations_us_birth_certificates/selection/state_ratio_data.py": "e911505e7ea8f96d0f8aaa4ed786e5e82f60a730bed4a8e1dc663d8c65ffa854",
+    "src/dspopulations_us_birth_certificates/surveillance/compare.py": "3c985b35c45969a9317db881e21a0f305c30c70df7ac170df71500c2643183e3"
+  },
+  "lockfile_sha256": "8215100838d73658912f2a3993b3adf4e58fcb3a68bc4e529cb72119c07d52af",
+  "artefact_sha256": {
+    "cells.csv": "b059ca992450e425f95fd72ae2c13f8f6ad001a5887ce962e3e7d347ead4aef4",
+    "config.json": "551440329b9f680c34f95ea2858dea927b7ea9abf8c5593b816ab7dca9956064",
+    "excluded_totals.csv": "9fd7832b01a6d59468a5b8531d3b2392ba98a419ba1b76fcb0a23818af16df31",
+    "idata.nc": "4701322d2dc014b39e4a501b1a47b402b9dc4a03f9101ff3abdddc4275246291",
+    "prior_parameters.csv": "16ede57e2113ed581bc4973b3790b3f90ee608948dcf596ed812bc5aeb6b8fd3",
+    "prior_ranges.csv": "e72b52680dab099f40d7fb6ca58d60b50ddc9381ca4cbe4d8e85cc36c3664d5e",
+    "run_config.json": "490bce6988f010e932d47b3db7f0d3ae717ce25b7536d3102834d0028e2a70e8",
+    "summary.csv": "ad88c83ec80105d325cce37f0c48f420f7945d3e394c8a5ec5850444afada21e",
+    "tables/certificate_fit.csv": "270205b99a5a60692ea68fe0b96e0034b8d554d50b1e7ce1e906a5de99e43a4c",
+    "tables/fit_checks.csv": "5426ba8d8827dbe2491c518636fd513c31176795c80ce80a4d69d9ce72a9ab70",
+    "tables/hidden_totals.csv": "59f645f5080687494f348cb3a9cdca4231d52242f278bfcfc40919f48ff9e2d6",
+    "tables/national_ratio.csv": "1c5b2092e98a12fe08bf336a9233a80075d206931b22153ca376dfb4c84788d0",
+    "tables/parameters.csv": "d05b480ae7569f9aeb1d060ec4f3989af34fa75fdc485f4dfa14b62f9c1ba580",
+    "tables/ratio_by_programme_type.csv": "58a9c53fe21097eebb5db1e9f57cf1837347fb0ed5c2d528448cb4ca17c925e7",
+    "tables/state_ratios.csv": "0cf05f2738d41a679fbd3638aff32e715215f0dee98efda99aeba3704e44b299",
+    "tables/surveillance_fit.csv": "122a525c027f6b336bdd3692d9b7533e0e9652625ee88af451e05745cb89a6cb",
+    "validation.json": "1fbc661544ce4be2aedaef31c73f644fb33d9a11ababdaa93a894250b6821691",
+    "windows.csv": "13be9db550a4535b5cfde9f9c8ae1542dd78c37492281e0ea507ff6ca2801d6d"
+  },
+  "certificate": "Confirmed or pending Down syndrome checkbox among live births by state of residence, CDC WONDER. Counts from 1 to 9 are hidden.",
+  "ratio": "Certificate prevalence divided by surveillance-scale prevalence for the reference programme type. Not recording sensitivity.",
+  "validation_file": "validation.json",
+  "validation_status": "passed"
+}

@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "ai_assisted": "Claude Code (Fable 5.2)",
+  "model_id": "state_ratio",
+  "model_name": "SSR001",
+  "started_at": "2026-12-18T09:23:05.972005+00:00",
+  "finished_at": "2026-12-18T09:42:22.905519+00:00",
+  "git_commit": "ecf3b1184ff44be5a6bc611ff41e486cac7706b4",
+  "git_dirty": true,
+  "python": "3.14.10",
+  "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "packages": {
+    "pymc": "6.5.0",
+    "pytensor": "3.4.1",
+    "nutpie": "0.16.11",
+    "arviz": "1.3.0",
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "pandas": "3.1.2",
+    "dse-research-utils": "0.19.5"
+  },
+  "input_sha256": {
+    "certificate_state_year": "ce4fe320527d35c933a67fc3af498eb214c3454877e93bda376bbec37f9e358e",
+    "certificate_national_year": "6b7322e79c5efe2faa4335729a0c3c85370a74d519546107c00ef3d159529866",
+    "comparison": "5261dfe9466e883a4759692e4b114d70379c9e8f1609c68c09069b994a788dab",
+    "profiles": "d00825633ff8a12403d0d5c48b2c1cdc1148ae6f0a1d7fa82ded05ff19e5602a"
+  },
+  "source_sha256": {
+    "scripts/check_state_ratio_heldout.py": "228d66d51b8bbadb059aeaafdb00aaf9f0f209c878e5451dcad0570245989110",
+    "src/dspopulations_us_birth_certificates/selection/state_ratio.py": "696bae6f00c36bbec196b52df350acdf2db79727afe4a0ad66368b0a1e5ef198",
+    "src/dspopulations_us_birth_certificates/selection/state_ratio_checks.py": "86df76e248151becf5f54ab34b84d565fb693eb68d17a78fbe8b79e42932a595",
+    "src/dspopulations_us_birth_certificates/selection/state_ratio_data.py": "e911505e7ea8f96d0f8aaa4ed786e5e82f60a730bed4a8e1dc663d8c65ffa854",
+    "src/dspopulations_us_birth_certificates/surveillance/compare.py": "3c985b35c45969a9317db881e21a0f305c30c70df7ac170df71500c2643183e3"
+  },
+  "lockfile_sha256": "8215100838d73658912f2a3993b3adf4e58fcb3a68bc4e529cb72119c07d52af",
+  "artefact_sha256": {
+    "config.json": "5420975b56be8dc9280fceefeb98c6001c85687921af356e2f5ae9a6342f4ab4",
+    "forward/cells.csv": "8d8ec28962ef131866818ae97d392d7ee97762cce5230fa8e3c6d5190d5336ce",
+    "forward/comparison.csv": "f61da0ab2d368eca01edeb4b69ca92cd86d8f9cf6358e38020a627343942ef5e",
+    "forward/excluded_totals.csv": "ee4f0a460334a5704ca016e28d8c13a3b3fd0cb3fb36e02e78e88e79e5c97cfa",
+    "forward/fits.csv": "ce88b7451061c4c6f833265a839f52ee218cfa2a15e59fe35e36955b59df7a40",
+    "forward/rules.json": "c07b354fffbe940f917dfb5c5809c51f4c711336b4158dc1d3d2420ae1a09c43",
+    "forward/summary.csv": "17fe73c9170d41046ffd8e49e6ae8a41cbd448d2031c4dabc406053431c3b26e",
+    "forward/windows.csv": "0924fb701907a3cea2ca676ada008d42ea77453ccaa776c8148bc2317ddf88a8",
+    "forward/year_totals.csv": "7b0efa85317680694b0f38efa18c0a7111f275b082b03cb21df7abdd1281e592",
+    "leave_one_state_out/fits.csv": "d70fd0c5b40da0001c59bceeaffba91a0123d9a3b0a52a5ee67086c7c5f7faaf",
+    "leave_one_state_out/summary.csv": "08a7429a1e79e9746d1702341094ee670a5fdd6b6cc9d61c44e125d44a86bea5",
+    "leave_one_state_out/windows.csv": "6d8750fad580f6cba77e24bce8d39d62f95e091cb773e6fd92426c1ef3043838",
+    "status.json": "c229d0f6e8e569dce48665e54661a37e0e742f962adeb5efd80bd27328df0398"
+  },
+  "scope": "Tests of prediction for counts left out of a fit. A pass does not show that the ratio measures recording.",
+  "status": "passed"
+}

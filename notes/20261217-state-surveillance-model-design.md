@@ -3,7 +3,9 @@
 
 # Design for a state-level model of certificate and surveillance counts
 
-Design dated 17 December 2026. Nothing in this note has been built or fitted. It proposes a model and the checks to run on it. Counts quoted here come from the tracked files on that date.
+Design dated 17 December 2026. It proposes a model and the checks to run on it. Counts quoted here come from the tracked files on that date.
+
+Status on 17 December 2026: stage 1 is built as `SSR001`, with steps 1 to 3 of the [outline](#implementation-outline), a parameter-recovery test and checks 6 and 7. The [model inventory](../docs/models/README.md#state-ratio-model) describes it. No fit has been reviewed. The remaining checks and stages 2 and 3 are not built. A [results note](20261218-state-ratio-heldout-checks.md) of 18 December 2026 records one run of checks 6 and 7.
 
 ## Summary
 
@@ -191,7 +193,7 @@ Checks 6, 7 and 8 matter most. If check 7 fails, report results for states with 
 6. Decide on stage 2 after reviewing stage 1 and sourcing the added priors.
 7. For stage 3, add annual observations and a supplied covariance to the anchor interface. Then compare the anchors before any DSP refit.
 
-Add the model to the [inventory](../docs/models/README.md) and the [workflow](../docs/modelling-workflow.md) when it is built.
+Stage 1 is in the [inventory](../docs/models/README.md#state-ratio-model) and the [workflow](../docs/modelling-workflow.md#state-ratio-model). Add later stages there when they are built.
 
 ## Open decisions
 

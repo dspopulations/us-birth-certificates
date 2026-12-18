@@ -1,0 +1,17 @@
+{
+  "rules": {
+    "earlier_release": "nbdpn_2018_supplement_pdf",
+    "later_release": "nbdpn_2024_data_directory_pdf",
+    "keep_changed_definitions": false,
+    "stated_outcomes_only": false,
+    "exclude": [],
+    "include_partial": [],
+    "window_weighting": "births",
+    "latent_years": [
+      2011,
+      2024
+    ],
+    "reference_year": 2020
+  },
+  "last_year": 2020
+}

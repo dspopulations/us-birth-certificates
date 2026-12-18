@@ -1,0 +1,12 @@
+{
+  "status": "passed",
+  "scope": "numerical validation of each fit",
+  "fits": {
+    "leave_one_state_out": 36,
+    "forward": 2
+  },
+  "fits_failed_validation": {
+    "leave_one_state_out": [],
+    "forward": []
+  }
+}

@@ -1,4 +1,7 @@
 > [!NOTE]
+> AI-assisted revision by Claude Code (Fable 5.2).
+
+> [!NOTE]
 > AI-assisted revision by Codex (GPT-6).
 
 # Three-stage Bayesian selection model
@@ -18,6 +21,8 @@ eta(X) = 1-eta_detect(X)*eta_term(X)
 The likelihood does not identify these components separately. The model's age and recording anchors constrain the decomposition. A low posterior correlation between components does not prove identification when a tight prior already constrains one component.
 
 The simpler DSP001–DSP010 accounting models share this package but use a different builder and CLI. See the [DSP inventory](../../../docs/models/README.md).
+
+The state ratio model `SSR001` also lives here, in `state_ratio_data.py`, `state_ratio.py` and `state_ratio_checks.py`. It models state counts, not the national cells described below. Its commands are `scripts/fit_state_ratio_model.py` and `scripts/check_state_ratio_heldout.py`. See its [inventory section](../../../docs/models/README.md#state-ratio-model).
 
 ## API and commands
 
