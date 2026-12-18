@@ -28,10 +28,19 @@ The rules follow ``notes/20261217-state-surveillance-model-design.md``:
   weights years equally otherwise.
 
 Every total that is not used is listed with its reason in ``excluded``.
+
+Two sets of counts stay out of the fit and serve as checks. Both come from
+programmes whose totals are in the fit, so neither is independent of it.
+
+- **Annual registries.** Texas, New York and Michigan publish a count for each
+  year. ``registry_years`` reads the years that have a certificate count.
+- **Other releases.** ``release_windows`` reads the totals of releases whose
+  periods share years with the fitted windows.
 """
 
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Literal
@@ -42,6 +51,7 @@ import pandas as pd
 from dspopulations_us_birth_certificates.data_utils import iter_rows
 from dspopulations_us_birth_certificates.surveillance.compare import (
     DEFAULT_WONDER_STATE_YEAR,
+    STATEWIDE_COVERAGE_BAND,
     WONDER_SUPPRESSED_RANGE,
     load_wonder_state_year,
 )
@@ -54,6 +64,19 @@ EARLIER_RELEASE = "nbdpn_2019_supplement_pdf"
 LATER_RELEASE = "nbdpn_2026_all_states_pdf"
 # The comparison file takes each programme's total from this table.
 TOTALS_TABLE = "race_ethnicity"
+# Releases whose totals share years with the windows of the main fit.
+OTHER_RELEASES: tuple[str, ...] = (
+    "nbdpn_2022_state_data_pdf",
+    "nbdpn_2024_data_directory_pdf",
+)
+# Annual series from state registries, by state. They come from the same
+# programmes as the release totals, so they stay out of the fit.
+REGISTRY_SOURCES: dict[str, str] = {
+    "TX": "tx_tbdr_table_2a_1999_2023",
+    "NY": "ny_bdr_prevalence_trisomy21",
+    "MI": "mi_mbdr_counts_by_year",
+}
+ANNUAL_TABLE = "annual"
 
 OUTCOME_GROUPS: tuple[str, ...] = ("live_births", "fetal_deaths", "terminations")
 CASE_FINDING: tuple[str, ...] = (
@@ -285,18 +308,10 @@ def _profile_lookup(profiles: pd.DataFrame) -> dict[tuple[str, str], Any]:
     }
 
 
-def _window_row(total: Any, profile: Any, source_id: str) -> dict[str, Any]:
-    code = str(total.geography_code)
-    label = f"{source_id} {code}"
+def _programme_type(profile: Any, label: str) -> dict[str, str]:
+    """The outcomes a programme counts and how it finds cases."""
     if profile is None:
         raise ValueError(f"{label}: no programme profile")
-    if _is_true(total.surveillance_cases_suppressed):
-        raise ValueError(f"{label}: the surveillance count is hidden")
-    cases, births = total.surveillance_cases, total.surveillance_live_births
-    if pd.isna(cases) or pd.isna(births) or cases < 0 or births <= 0:
-        raise ValueError(f"{label}: cases and live births must be present")
-    if float(cases) != int(cases) or float(births) != int(births):
-        raise ValueError(f"{label}: cases and live births must be whole numbers")
     method = profile.ascertainment
     if pd.isna(method) or str(method) not in CASE_FINDING:
         raise ValueError(f"{label}: unknown case finding {method!r}")
@@ -307,15 +322,30 @@ def _window_row(total: Any, profile: Any, source_id: str) -> dict[str, Any]:
     except ValueError as exc:
         raise ValueError(f"{label}: {exc}") from exc
     return {
+        "outcome_group": outcomes,
+        "case_finding": str(method),
+        "outcomes_basis": str(profile.outcomes_basis),
+    }
+
+
+def _window_row(total: Any, profile: Any, source_id: str) -> dict[str, Any]:
+    code = str(total.geography_code)
+    label = f"{source_id} {code}"
+    if _is_true(total.surveillance_cases_suppressed):
+        raise ValueError(f"{label}: the surveillance count is hidden")
+    cases, births = total.surveillance_cases, total.surveillance_live_births
+    if pd.isna(cases) or pd.isna(births) or cases < 0 or births <= 0:
+        raise ValueError(f"{label}: cases and live births must be present")
+    if float(cases) != int(cases) or float(births) != int(births):
+        raise ValueError(f"{label}: cases and live births must be whole numbers")
+    return {
         "geography_code": code,
         "source_id": source_id,
         "period_start": int(total.period_start),
         "period_end": int(total.period_end),
         "cases": int(cases),
         "live_births": int(births),
-        "outcome_group": outcomes,
-        "case_finding": str(method),
-        "outcomes_basis": str(profile.outcomes_basis),
+        **_programme_type(profile, label),
     }
 
 
@@ -537,30 +567,312 @@ def input_paths(data_dir: Path | str = ".") -> dict[str, Path]:
     }
 
 
+def load_surveillance_frames(
+    data_dir: Path | str = ".",
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Read the comparison file and the programme profiles under ``data_dir``."""
+    paths = input_paths(data_dir)
+    comparison = pd.read_csv(paths["comparison"], low_memory=False)
+    comparison["statewide"] = comparison["statewide"].astype("boolean")
+    return comparison, pd.read_csv(paths["profiles"], low_memory=False)
+
+
 def load_state_ratio_inputs(
     rules: StateRatioRules | None = None, *, data_dir: Path | str = "."
 ) -> StateRatioInputs:
     """Read the tracked files under ``data_dir`` and apply the fit rules."""
     paths = input_paths(data_dir)
-    comparison = pd.read_csv(paths["comparison"], low_memory=False)
-    comparison["statewide"] = comparison["statewide"].astype("boolean")
+    comparison, profiles = load_surveillance_frames(data_dir)
     return build_state_ratio_inputs(
         load_wonder_state_year(paths["certificate_state_year"]),
         comparison,
-        pd.read_csv(paths["profiles"], low_memory=False),
+        profiles,
         rules,
         national=pd.read_csv(paths["certificate_national_year"]),
     )
 
 
+# --------------------------------------------------------------------------- #
+# Counts that stay out of the fit and serve as checks
+# --------------------------------------------------------------------------- #
+
+
+def _fitted_years(inputs: StateRatioInputs) -> dict[str, set[int]]:
+    """The years each state's fitted windows cover."""
+    covered: dict[str, set[int]] = {}
+    for row in iter_rows(inputs.windows, index=False):
+        covered.setdefault(str(row.geography_code), set()).update(
+            range(int(row.period_start), int(row.period_end) + 1)
+        )
+    return covered
+
+
+def release_windows(
+    inputs: StateRatioInputs,
+    comparison: pd.DataFrame,
+    profiles: pd.DataFrame,
+    source_ids: Sequence[str] = OTHER_RELEASES,
+) -> tuple[pd.DataFrame, np.ndarray, pd.DataFrame]:
+    """Totals of other releases, as windows on the state and year axes of a fit.
+
+    Returns the windows, their year weights and the totals left out with a
+    reason. A window has the columns of ``inputs.windows`` and five more:
+
+    - ``in_fit`` and ``fitted_windows``: whether the programme has a window in
+      the fit, and how many. With one window, the fit has no surveillance
+      trend of the programme's own;
+    - ``period_years`` and ``shared_years``: the years in the period, and how
+      many of them a fitted window of the same state covers;
+    - ``definition_differs``: the profile for this release records other
+      outcomes or case finding than the profile for the programme's latest
+      fitted window. It is missing when the programme is not in the fit.
+
+    A programme in the fit is statewide by the rule of the fit. Any other
+    programme enters only when this release marks it statewide.
+    """
+    if not source_ids:
+        raise ValueError("name at least one release")
+    if used := set(source_ids) & set(inputs.windows["source_id"]):
+        raise ValueError(f"releases already in the fit: {sorted(used)}")
+    lookup = _profile_lookup(profiles)
+    fitted = _fitted_years(inputs)
+    fitted_windows = inputs.windows.groupby("geography_code").size().to_dict()
+    latest = (
+        inputs.windows.sort_values("period_end")
+        .groupby("geography_code")["source_id"]
+        .last()
+        .to_dict()
+    )
+    first, last = inputs.years[0], inputs.years[-1]
+    kept: list[dict[str, Any]] = []
+    excluded: list[dict[str, Any]] = []
+    for source in source_ids:
+        for total in iter_rows(_release_totals(comparison, source), index=False):
+            code = str(total.geography_code)
+            in_fit = code in fitted
+            reason = None
+            if code not in inputs.states:
+                reason = "not a state"
+            elif int(total.period_start) < first or int(total.period_end) > last:
+                reason = "outside the modelled years"
+            elif not in_fit and pd.isna(total.statewide):
+                reason = "statewide status unknown"
+            elif not in_fit and not _is_true(total.statewide):
+                reason = "not statewide"
+            if reason is not None:
+                excluded.append(_excluded_row(total, source, reason))
+                continue
+            row = _window_row(total, lookup.get((source, code)), source)
+            span = set(range(row["period_start"], row["period_end"] + 1))
+            differs: bool | None = None
+            if in_fit:
+                profile, fitted_profile = (
+                    lookup[(source, code)],
+                    lookup[(latest[code], code)],
+                )
+                differs = any(
+                    str(getattr(profile, name)) != str(getattr(fitted_profile, name))
+                    for name in DEFINITION_FIELDS
+                )
+            kept.append(
+                {
+                    **row,
+                    "in_fit": in_fit,
+                    "fitted_windows": int(fitted_windows.get(code, 0)),
+                    "period_years": len(span),
+                    "shared_years": len(span & fitted.get(code, set())),
+                    "definition_differs": differs,
+                }
+            )
+    if not kept:
+        raise ValueError("no total of the named releases can be predicted")
+    windows = pd.DataFrame(kept)
+    windows["definition_differs"] = windows["definition_differs"].astype("boolean")
+    windows["state_idx"] = windows["geography_code"].map(
+        {code: index for index, code in enumerate(inputs.states)}
+    )
+    windows = windows.sort_values(
+        ["source_id", "state_idx"], ignore_index=True, kind="stable"
+    )
+    weights, used_weighting = window_weights(
+        windows, inputs.cells, inputs.years, inputs.rules.window_weighting
+    )
+    windows["weighting"] = used_weighting
+    columns = [
+        "geography_code",
+        "state_idx",
+        "source_id",
+        "period_start",
+        "period_end",
+        "cases",
+        "live_births",
+        "outcome_group",
+        "case_finding",
+        "outcomes_basis",
+        "weighting",
+        "in_fit",
+        "fitted_windows",
+        "period_years",
+        "shared_years",
+        "definition_differs",
+    ]
+    excluded_frame = pd.DataFrame(excluded, columns=_EXCLUDED_COLUMNS).sort_values(
+        ["source_id", "geography_code"], ignore_index=True
+    )
+    return windows[columns], weights, excluded_frame
+
+
+def _registry_rows(comparison: pd.DataFrame, code: str, source: str) -> pd.DataFrame:
+    """One registry's annual rows, checked and sorted by year."""
+    rows = comparison.loc[
+        (comparison["source_id"] == source)
+        & (comparison["table_id"] == ANNUAL_TABLE)
+        & (comparison["geography_code"] == code)
+    ]
+    if rows.empty:
+        raise ValueError(f"{source} {code}: no annual series")
+    if not (rows["period_start"] == rows["period_end"]).all():
+        raise ValueError(f"{source} {code}: an annual row spans more than one year")
+    if rows["period_start"].duplicated().any():
+        raise ValueError(f"{source} {code}: a year appears more than once")
+    return rows.sort_values("period_start")
+
+
+def registry_years(
+    inputs: StateRatioInputs,
+    comparison: pd.DataFrame,
+    profiles: pd.DataFrame,
+    sources: Mapping[str, str] | None = None,
+) -> pd.DataFrame:
+    """Annual registry counts for the years that have a certificate count.
+
+    One row per registry and year. ``cases`` is the registry count and
+    ``live_births`` is its denominator. A registry that prints no live births
+    takes the state's certificate births, and ``births_basis`` says so. The
+    programme type comes from the registry's own profile, which can differ
+    from the profile of the release totals. ``in_fitted_window`` marks a year
+    that a fitted window of the same state covers.
+    """
+    sources = REGISTRY_SOURCES if sources is None else sources
+    if not sources:
+        raise ValueError("name at least one registry")
+    lookup = _profile_lookup(profiles)
+    fitted = _fitted_years(inputs)
+    cells = inputs.cells.set_index(["geography_code", "year"])
+    certificate_years = set(inputs.certificate_years)
+    rows: list[dict[str, Any]] = []
+    for code, source in sources.items():
+        if code not in inputs.states:
+            raise ValueError(f"{source} {code}: not a state in the fit")
+        label = f"{source} {code}"
+        series = _registry_rows(comparison, code, source)
+        programme = _programme_type(lookup.get((source, code)), label)
+        series = series.loc[series["period_start"].isin(certificate_years)]
+        if series.empty:
+            raise ValueError(f"{label}: no year with a certificate count")
+        for row in iter_rows(series, index=False):
+            year = int(row.period_start)
+            cell = cells.loc[(code, year)]
+            cases = row.surveillance_cases
+            if _is_true(row.surveillance_cases_suppressed) or pd.isna(cases):
+                raise ValueError(f"{label} {year}: the registry count is missing")
+            if cases < 0 or float(cases) != int(cases):
+                raise ValueError(f"{label} {year}: the count must be a whole number")
+            births, basis = row.surveillance_live_births, "registry"
+            low, high = STATEWIDE_COVERAGE_BAND
+            if pd.isna(births):
+                births, basis = cell["births"], "certificate"
+            elif not low <= births / cell["births"] <= high:
+                raise ValueError(
+                    f"{label} {year}: registry live births are outside the "
+                    "statewide band around certificate births"
+                )
+            rows.append(
+                {
+                    "geography_code": code,
+                    "state_idx": inputs.states.index(code),
+                    "source_id": source,
+                    "year": year,
+                    "period_start": year,
+                    "period_end": year,
+                    "cases": int(cases),
+                    "live_births": int(births),
+                    "births_basis": basis,
+                    **programme,
+                    "certificate_cases": cell["cases"],
+                    "certificate_births": int(cell["births"]),
+                    "certificate_hidden": bool(cell["hidden"]),
+                    "in_fitted_window": year in fitted.get(code, set()),
+                }
+            )
+    frame = pd.DataFrame(rows)
+    frame["certificate_cases"] = frame["certificate_cases"].astype("Int64")
+    return frame
+
+
+def registry_window_overlap(
+    inputs: StateRatioInputs,
+    comparison: pd.DataFrame,
+    sources: Mapping[str, str] | None = None,
+) -> pd.DataFrame:
+    """Registry cases summed over each fitted window of the registry's state.
+
+    The registries and the release totals come from the same programmes.
+    ``registry_to_window`` shows how far their counts differ for the same
+    years. It is missing when the registry lacks a year of the window.
+    """
+    sources = REGISTRY_SOURCES if sources is None else sources
+    rows: list[dict[str, Any]] = []
+    for code, source in sources.items():
+        series = _registry_rows(comparison, code, source).set_index("period_start")[
+            "surveillance_cases"
+        ]
+        windows = inputs.windows.loc[inputs.windows["geography_code"] == code]
+        for window in iter_rows(windows, index=False):
+            span = list(range(int(window.period_start), int(window.period_end) + 1))
+            counts = series.reindex(span)
+            complete = bool(counts.notna().all())
+            summed = float(counts.sum()) if complete else np.nan
+            rows.append(
+                {
+                    "geography_code": code,
+                    "source_id": source,
+                    "window_source_id": str(window.source_id),
+                    "period_start": span[0],
+                    "period_end": span[-1],
+                    "window_cases": int(window.cases),
+                    "registry_cases": summed,
+                    "registry_to_window": summed / int(window.cases)
+                    if complete and window.cases > 0
+                    else np.nan,
+                }
+            )
+    return pd.DataFrame(
+        rows,
+        columns=[
+            "geography_code",
+            "source_id",
+            "window_source_id",
+            "period_start",
+            "period_end",
+            "window_cases",
+            "registry_cases",
+            "registry_to_window",
+        ],
+    )
+
+
 __all__ = [
+    "ANNUAL_TABLE",
     "CASE_FINDING",
     "DEFINITION_FIELDS",
     "EARLIER_RELEASE",
     "LATENT_YEARS",
     "LATER_RELEASE",
+    "OTHER_RELEASES",
     "OUTCOME_GROUPS",
     "REFERENCE_YEAR",
+    "REGISTRY_SOURCES",
     "TOTALS_TABLE",
     "WONDER_SUPPRESSED_RANGE",
     "StateRatioInputs",
@@ -569,6 +881,10 @@ __all__ = [
     "build_state_ratio_inputs",
     "input_paths",
     "load_state_ratio_inputs",
+    "load_surveillance_frames",
     "outcome_group",
+    "registry_window_overlap",
+    "registry_years",
+    "release_windows",
     "window_weights",
 ]

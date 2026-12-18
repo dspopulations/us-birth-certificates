@@ -5,7 +5,7 @@
 
 AI-assisted module by Claude Code (Fable 5.2).
 
-Design: checks 6 and 7 of
+Design: checks 6 to 9 of
 ``notes/20261217-state-surveillance-model-design.md``.
 
 Leave one state out
@@ -28,6 +28,20 @@ A withheld surveillance window also gets a reference prediction that uses no
 model: the pooled rate of the other states' windows. The model's error beside
 the reference error shows what a state's certificate counts and programme
 type add.
+
+Two more checks compare a fit of every count with counts it did not read.
+These counts come from programmes whose totals are in the fit, and they share
+years with those totals. So they are not independent of the fit. A large
+error points to revised counts, changed methods or a wrong trend. A small
+error is weak evidence.
+
+Annual registries
+    Texas, New York and Michigan publish a count for each year. Predict each
+    count, and the ratio of certificate prevalence to registry prevalence.
+    Compare the annual change of each series with the change the fit implies.
+
+Other releases
+    Predict the totals of releases whose periods overlap the fitted windows.
 
 A check that passes shows that the model predicts counts it did not see. It
 does not show what the ratio means.
@@ -68,6 +82,15 @@ FORWARD_EARLIER_RELEASE = "nbdpn_2018_supplement_pdf"
 FORWARD_LATER_RELEASE = "nbdpn_2024_data_directory_pdf"
 FORWARD_LAST_YEAR = 2020
 FORWARD_LATENT_START = 2011
+# Columns of ``release_windows`` that describe a total's link to the fit.
+RELEASE_FLAGS: tuple[str, ...] = (
+    "weighting",
+    "in_fit",
+    "fitted_windows",
+    "period_years",
+    "shared_years",
+    "definition_differs",
+)
 
 
 @dataclass(frozen=True)
@@ -225,17 +248,13 @@ def _log_error(predicted: np.ndarray, count: np.ndarray) -> np.ndarray:
     return np.log(predicted / safe)
 
 
-def predict_windows(
+def _window_draws(
     idata: Any,
     withheld: WithheldWindows,
-    specification: StateRatioSpecification | None = None,
-    *,
-    prob: float = DEFAULT_INTERVAL_PROB,
-    seed: int = 47,
-) -> pd.DataFrame:
-    """Predict withheld surveillance counts from a fit that left them out."""
-    spec = specification or StateRatioSpecification()
-    rng = np.random.default_rng(seed)
+    spec: StateRatioSpecification,
+    rng: np.random.Generator,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Expected count draws for windows, and their programme-type effects."""
     windows = withheld.windows
     prevalence = _draws(idata, "surveillance_prevalence")
     n_draw = len(prevalence)
@@ -261,7 +280,22 @@ def predict_windows(
         + method[:, [CASE_FINDING.index(v) for v in windows["case_finding"]]]
     )
     births = windows["live_births"].to_numpy(dtype=float)
-    expected = births * window_mean * np.exp(effect)
+    return births * window_mean * np.exp(effect), effect
+
+
+def predict_windows(
+    idata: Any,
+    withheld: WithheldWindows,
+    specification: StateRatioSpecification | None = None,
+    *,
+    prob: float = DEFAULT_INTERVAL_PROB,
+    seed: int = 47,
+) -> pd.DataFrame:
+    """Predict withheld surveillance counts from a fit that left them out."""
+    spec = specification or StateRatioSpecification()
+    rng = np.random.default_rng(seed)
+    windows = withheld.windows
+    expected, _ = _window_draws(idata, withheld, spec, rng)
     extra_cv = _extra_cv(idata, "surveillance_extra_cv", spec)
     replicated = _replicate(rng, expected, extra_cv)
     lower, upper = equal_tail_interval(replicated, prob=prob, axis=0)
@@ -405,6 +439,222 @@ def predict_year_totals(
     return pd.DataFrame(rows)
 
 
+def predict_release_totals(
+    idata: Any,
+    release: WithheldWindows,
+    specification: StateRatioSpecification | None = None,
+    *,
+    prob: float = DEFAULT_INTERVAL_PROB,
+    seed: int = 47,
+) -> pd.DataFrame:
+    """Predict the totals of releases that a fit did not read.
+
+    ``release`` holds the windows and weights that ``release_windows``
+    returns. Most of these totals share years, and so cases, with a fitted
+    window of the same programme. The flags from ``release_windows`` are kept
+    so that the errors can be read by overlap, by the number of fitted windows
+    and by changed definition.
+    """
+    out = predict_windows(idata, release, specification, prob=prob, seed=seed)
+    for name in RELEASE_FLAGS:
+        out[name] = release.windows[name]
+    return out
+
+
+def _annual_change(values: np.ndarray, years: np.ndarray) -> np.ndarray:
+    """Annual change of each series, from a straight line through its logs.
+
+    ``values`` holds one series per row. A series needs two or more years and
+    only positive, finite values. Otherwise its change is missing.
+    """
+    values = np.atleast_2d(np.asarray(values, dtype=float))
+    centred = np.asarray(years, dtype=float) - np.mean(years)
+    spread = float(centred @ centred)
+    usable = np.isfinite(values).all(axis=1) & (values > 0).all(axis=1)
+    if spread == 0.0:
+        return np.full(len(values), np.nan)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        slope = np.log(values) @ centred / spread
+    return np.where(usable, np.expm1(slope), np.nan)
+
+
+def predict_registry_years(
+    idata: Any,
+    inputs: StateRatioInputs,
+    registry: pd.DataFrame,
+    specification: StateRatioSpecification | None = None,
+    *,
+    prob: float = DEFAULT_INTERVAL_PROB,
+    seed: int = 47,
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Compare annual registry counts with a fit that did not read them.
+
+    ``registry`` is the frame ``registry_years`` returns. The first table has
+    one row per registry and year. It predicts the registry count for a
+    programme of the registry's own type. It also gives the ratio of
+    certificate prevalence to registry prevalence three ways: as observed, as
+    fitted, and as an interval for the observed ratio that allows for chance
+    in both counts.
+
+    The second table gives the annual change of three series for each
+    registry: the ratio, registry prevalence and certificate prevalence. The
+    observed change comes from a straight line through the logs of the
+    series. The predicted interval applies the same line to replicated
+    counts, so the two are compared like for like.
+
+    The certificate counts are in the fit. So are release totals from the
+    same programmes for most of these years. These comparisons are therefore
+    not independent of the fit.
+    """
+    spec = specification or StateRatioSpecification()
+    rng = np.random.default_rng(seed)
+    state = registry["state_idx"].to_numpy(dtype=int)
+    year = registry["year"].to_numpy(dtype=int)
+    first, last = inputs.certificate_years[0], inputs.certificate_years[-1]
+    if year.min() < first or year.max() > last:
+        raise ValueError("every registry year needs a certificate count in the fit")
+    weights = np.zeros((len(registry), len(inputs.years)))
+    weights[np.arange(len(registry)), year - inputs.years[0]] = 1.0
+    registry_expected, effect = _window_draws(
+        idata, WithheldWindows(registry, weights), spec, rng
+    )
+    registry_replicated = _replicate(
+        rng, registry_expected, _extra_cv(idata, "surveillance_extra_cv", spec)
+    )
+    prevalence = _draws(idata, "surveillance_prevalence")[
+        :, state, year - inputs.years[0]
+    ]
+    ratio = _draws(idata, "ratio")[:, state, year - first]
+    certificate_births = registry["certificate_births"].to_numpy(dtype=float)
+    certificate_expected = certificate_births * prevalence * ratio
+    certificate_replicated = _replicate(
+        rng, certificate_expected, _extra_cv(idata, "certificate_extra_cv", spec)
+    )
+    # Certificate prevalence over the prevalence this registry would count.
+    fitted_ratio = ratio / np.exp(effect)
+    registry_births = registry["live_births"].to_numpy(dtype=float)
+    registry_cases = registry["cases"].to_numpy(dtype=float)
+    certificate_cases = (
+        registry["certificate_cases"]
+        .astype("Float64")
+        .to_numpy(dtype=float, na_value=np.nan)
+    )
+    with np.errstate(divide="ignore", invalid="ignore"):
+        observed_ratio = (certificate_cases / certificate_births) / (
+            registry_cases / registry_births
+        )
+        replicated_ratio = (certificate_replicated / certificate_births) / (
+            registry_replicated / registry_births
+        )
+    observed_ratio = np.where(np.isfinite(observed_ratio), observed_ratio, np.nan)
+
+    percent = interval_percent(prob)
+    lower, upper = equal_tail_interval(registry_replicated, prob=prob, axis=0)
+    fitted_lower, fitted_upper = equal_tail_interval(fitted_ratio, prob=prob, axis=0)
+    ratio_lower, ratio_upper = equal_tail_interval(
+        replicated_ratio, prob=prob, axis=0, nan=True
+    )
+    has_ratio = np.isfinite(observed_ratio)
+    years = registry[
+        [
+            "geography_code",
+            "source_id",
+            "year",
+            "outcome_group",
+            "case_finding",
+            "in_fitted_window",
+            "live_births",
+            "births_basis",
+            "certificate_births",
+            "certificate_cases",
+        ]
+    ].copy()
+    years.insert(6, "registry_cases", registry["cases"])
+    years["registry_predicted_mean"] = registry_expected.mean(axis=0)
+    years[f"registry_predicted_lower_{percent}"] = lower
+    years[f"registry_predicted_upper_{percent}"] = upper
+    years["registry_covered"] = (registry_cases >= lower) & (registry_cases <= upper)
+    years["registry_position"] = _position(registry_replicated, registry_cases)
+    years["registry_log_error"] = _log_error(
+        registry_expected.mean(axis=0), registry_cases
+    )
+    years["observed_ratio"] = observed_ratio
+    years["fitted_ratio"] = fitted_ratio.mean(axis=0)
+    years[f"fitted_ratio_lower_{percent}"] = fitted_lower
+    years[f"fitted_ratio_upper_{percent}"] = fitted_upper
+    years[f"predicted_ratio_lower_{percent}"] = ratio_lower
+    years[f"predicted_ratio_upper_{percent}"] = ratio_upper
+    years["ratio_covered"] = pd.array(
+        np.where(
+            has_ratio,
+            (observed_ratio >= ratio_lower) & (observed_ratio <= ratio_upper),
+            np.nan,
+        ),
+        dtype="boolean",
+    )
+    with np.errstate(divide="ignore", invalid="ignore"):
+        years["ratio_log_error"] = np.log(fitted_ratio.mean(axis=0) / observed_ratio)
+
+    series = {
+        "ratio": (observed_ratio, fitted_ratio, replicated_ratio),
+        "registry_prevalence": (
+            registry_cases / registry_births,
+            registry_expected / registry_births,
+            registry_replicated / registry_births,
+        ),
+        "certificate_prevalence": (
+            certificate_cases / certificate_births,
+            certificate_expected / certificate_births,
+            certificate_replicated / certificate_births,
+        ),
+    }
+    codes = registry["geography_code"].to_numpy()
+    rows = []
+    for code in dict.fromkeys(codes):
+        index = np.flatnonzero(codes == code)
+        index = index[np.argsort(year[index])]
+        span = year[index]
+        for measure, (observed, fitted, replicated) in series.items():
+            actual = float(_annual_change(observed[index], span)[0])
+            latent = _annual_change(fitted[:, index], span)
+            predicted = _annual_change(replicated[:, index], span)
+            predicted = predicted[np.isfinite(predicted)]
+            low, high = (
+                equal_tail_interval(predicted, prob=prob)
+                if len(predicted)
+                else (np.nan, np.nan)
+            )
+            latent_low, latent_high = equal_tail_interval(latent, prob=prob, nan=True)
+            known = np.isfinite(actual) and len(predicted) > 0
+            rows.append(
+                {
+                    "geography_code": code,
+                    "source_id": registry["source_id"].iloc[index[0]],
+                    "measure": measure,
+                    "first_year": int(span[0]),
+                    "last_year": int(span[-1]),
+                    "years": len(span),
+                    "observed_annual_change": actual,
+                    "fitted_annual_change": float(np.nanmean(latent))
+                    if np.isfinite(latent).any()
+                    else np.nan,
+                    f"fitted_lower_{percent}": float(latent_low),
+                    f"fitted_upper_{percent}": float(latent_high),
+                    f"predicted_lower_{percent}": float(low),
+                    f"predicted_upper_{percent}": float(high),
+                    "covered": bool(low <= actual <= high) if known else None,
+                    "position": float(
+                        _position(predicted[:, None], np.array([actual]))[0]
+                    )
+                    if known
+                    else np.nan,
+                }
+            )
+    trends = pd.DataFrame(rows)
+    trends["covered"] = trends["covered"].astype("boolean")
+    return years, trends
+
+
 def add_pooled_rate_reference(
     predictions: pd.DataFrame, windows: pd.DataFrame
 ) -> pd.DataFrame:
@@ -453,15 +703,20 @@ def _score_row(frame: pd.DataFrame) -> dict[str, Any]:
 
 
 def summarise_windows(
-    predictions: pd.DataFrame, *, prob: float = DEFAULT_INTERVAL_PROB
+    predictions: pd.DataFrame,
+    *,
+    prob: float = DEFAULT_INTERVAL_PROB,
+    groupings: Sequence[str] = ("case_finding", "outcome_group"),
 ) -> pd.DataFrame:
-    """Coverage and errors overall, by case finding and by outcomes counted.
+    """Coverage and errors overall and within each level of ``groupings``.
 
-    The summary also gives the error of the pooled-rate reference when
+    The default groups by case finding and by outcomes counted. A row with a
+    missing level is left out of that grouping. The summary also gives the
+    error of the pooled-rate reference when
     :func:`add_pooled_rate_reference` has added it.
     """
     groups: list[tuple[str, str, pd.DataFrame]] = [("all", "all", predictions)]
-    for column in ("case_finding", "outcome_group"):
+    for column in groupings:
         groups.extend(
             (column, str(level), frame)
             for level, frame in predictions.groupby(column, sort=True)
@@ -477,6 +732,44 @@ def summarise_windows(
         }
         for grouping, level, frame in groups
     ]
+    return pd.DataFrame(rows)
+
+
+def summarise_registry_years(
+    years: pd.DataFrame, *, prob: float = DEFAULT_INTERVAL_PROB
+) -> pd.DataFrame:
+    """Coverage and errors of the registry comparison.
+
+    Rows cover every year, each registry, and years inside and outside the
+    fitted windows of the registry's state.
+    """
+    groups: list[tuple[str, str, pd.DataFrame]] = [("all", "all", years)]
+    for column in ("geography_code", "in_fitted_window"):
+        groups.extend(
+            (column, str(level), frame)
+            for level, frame in years.groupby(column, sort=True)
+        )
+    rows = []
+    for grouping, level, frame in groups:
+        row: dict[str, Any] = {
+            "grouping": grouping,
+            "level": level,
+            "years": len(frame),
+            "nominal_coverage": prob,
+        }
+        for name in ("registry", "ratio"):
+            covered = frame[f"{name}_covered"].dropna()
+            errors = frame[f"{name}_log_error"].dropna()
+            row[f"{name}_coverage"] = (
+                float(covered.astype(float).mean()) if len(covered) else np.nan
+            )
+            row[f"{name}_mean_log_error"] = (
+                float(errors.mean()) if len(errors) else np.nan
+            )
+            row[f"{name}_mean_abs_log_error"] = (
+                float(errors.abs().mean()) if len(errors) else np.nan
+            )
+        rows.append(row)
     return pd.DataFrame(rows)
 
 
@@ -555,14 +848,19 @@ __all__ = [
     "FORWARD_LAST_YEAR",
     "FORWARD_LATENT_START",
     "FORWARD_LATER_RELEASE",
+    "RELEASE_FLAGS",
     "WithheldWindows",
+    "add_pooled_rate_reference",
     "compare_log_scores",
     "forward_rules",
     "predict_cells",
+    "predict_registry_years",
+    "predict_release_totals",
     "predict_windows",
     "predict_year_totals",
     "sample_posterior",
     "summarise_cells",
+    "summarise_registry_years",
     "summarise_windows",
     "withhold_certificate_years",
     "withhold_surveillance",

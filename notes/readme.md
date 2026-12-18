@@ -45,6 +45,6 @@ The October documentation review removed completed task lists, duplicate instruc
 - [Anomaly panel](20260804-dsp010-anomaly-panel-recording-factor.md) and [Texas trend inputs](20260804-dsp010-control-prevalence-trend-pins.md).
 - [September implementation fixes and required refits](20260905-dsp-code-review-fixes.md).
 - [Design for a state-level model of certificate and surveillance counts](20261217-state-surveillance-model-design.md). It proposes a model and its checks. Stage 1 is built as `SSR001`; no fit has been reviewed, and the later stages are not built.
-- [Held-out checks of the stage 1 state ratio model](20261218-state-ratio-heldout-checks.md). It records one unreviewed run of the leave-one-state-out and forward checks of `SSR001`, and what they imply under the design note's rules.
+- [Held-out checks of the stage 1 state ratio model](20261218-state-ratio-heldout-checks.md). It records one unreviewed run of four checks of `SSR001`: leave one state out, forward in time, annual registries and other releases. It also records what they imply under the design note's rules.
 
 Earlier monthly models and selection-model totals remain as history. The filenames preserve links from code and past reviews. They do not designate the preferred current model.

@@ -1,0 +1,12 @@
+geography_code,source_id,period_start,period_end,reason
+CA,nbdpn_2022_state_data_pdf,2014,2018,statewide status unknown
+GA-MACDP,nbdpn_2022_state_data_pdf,2014,2018,not a state
+NM,nbdpn_2022_state_data_pdf,2014,2018,statewide status unknown
+PR,nbdpn_2022_state_data_pdf,2014,2018,not a state
+WV,nbdpn_2022_state_data_pdf,2014,2018,statewide status unknown
+CA,nbdpn_2024_data_directory_pdf,2016,2020,not statewide
+GA-MACDP,nbdpn_2024_data_directory_pdf,2016,2020,not a state
+HI,nbdpn_2024_data_directory_pdf,2016,2017,not statewide
+NM,nbdpn_2024_data_directory_pdf,2016,2020,not statewide
+PR,nbdpn_2024_data_directory_pdf,2016,2020,not a state
+WV,nbdpn_2024_data_directory_pdf,2016,2020,not statewide

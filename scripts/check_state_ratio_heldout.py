@@ -15,6 +15,12 @@ Forward in time (check 6)
     by it. Predict the later state-year counts. Fit once with a trend in each
     state's ratio and once with a constant ratio.
 
+Annual registries (check 8) and other releases (check 9)
+    Fit every count once. Predict the annual counts of the Texas, New York and
+    Michigan registries, and the totals of releases whose periods overlap the
+    fitted windows. These counts come from programmes in the fit and share
+    years with it, so they are not independent of the fit.
+
 Each fit is validated numerically. A failed validation stays in the outputs
 and gives a non-zero exit status after every fit has run. These checks test
 prediction. They do not show what the ratio means.
@@ -67,25 +73,34 @@ from dspopulations_us_birth_certificates.selection.state_ratio_checks import (
     FORWARD_LAST_YEAR,
     FORWARD_LATENT_START,
     FORWARD_LATER_RELEASE,
+    WithheldWindows,
     add_pooled_rate_reference,
     compare_log_scores,
     forward_rules,
     predict_cells,
+    predict_registry_years,
+    predict_release_totals,
     predict_windows,
     predict_year_totals,
     sample_posterior,
     summarise_cells,
+    summarise_registry_years,
     summarise_windows,
     withhold_certificate_years,
     withhold_surveillance,
 )
 from dspopulations_us_birth_certificates.selection.state_ratio_data import (
     CASE_FINDING,
+    OTHER_RELEASES,
     OUTCOME_GROUPS,
     StateRatioInputs,
     StateRatioRules,
     input_paths,
     load_state_ratio_inputs,
+    load_surveillance_frames,
+    registry_window_overlap,
+    registry_years,
+    release_windows,
 )
 
 SOURCE_FILES = (
@@ -95,7 +110,9 @@ SOURCE_FILES = (
     "src/dspopulations_us_birth_certificates/selection/state_ratio_data.py",
     "src/dspopulations_us_birth_certificates/surveillance/compare.py",
 )
-CHECKS = ("leave-one-state-out", "forward")
+CHECKS = ("leave-one-state-out", "forward", "registries", "other-releases")
+# These two checks share one fit of every count.
+FULL_FIT_CHECKS = ("registries", "other-releases")
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -103,7 +120,13 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         description="Run the held-out checks for the stage 1 state ratio model.",
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
-    p.add_argument("--check", choices=(*CHECKS, "all"), default="all")
+    p.add_argument(
+        "--check",
+        nargs="+",
+        choices=(*CHECKS, "all"),
+        default=["all"],
+        help="One or more checks to run.",
+    )
     p.add_argument(
         "--states",
         nargs="+",
@@ -132,6 +155,13 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         type=int,
         default=FORWARD_LATENT_START,
         help="Forward check: first modelled year. It must cover every window.",
+    )
+    p.add_argument(
+        "--other-releases",
+        nargs="+",
+        default=list(OTHER_RELEASES),
+        metavar="SOURCE",
+        help="Other-releases check: releases whose totals are predicted.",
     )
     p.add_argument("--profile", choices=preset_names(), default="reporting")
     p.add_argument("--draws", type=int)
@@ -164,6 +194,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--output-root", type=Path)
     p.add_argument("--output-dir", type=Path)
     ns = p.parse_args(argv)
+    ns.checks = tuple(name for name in CHECKS if "all" in ns.check or name in ns.check)
     ns.output_dir = ns.output_dir or (
         resolve_output_root(ns.output_root)
         / STATE_RATIO_MODEL_ID
@@ -192,6 +223,12 @@ def save_csv(frame: pd.DataFrame, path: Path) -> None:
 def save_json(payload: dict, path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     write_text_atomically(path, json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+
+
+def show(frame: pd.DataFrame, *, digits: int = 3) -> None:
+    """Print a table in full width."""
+    with pd.option_context("display.width", 200, "display.max_columns", 20):
+        print(frame.round(digits).to_string(index=False), flush=True)
 
 
 def fit_and_validate(
@@ -342,6 +379,66 @@ def run_forward(
     return fits
 
 
+def run_full_fit_checks(
+    ns: argparse.Namespace,
+    specification: StateRatioSpecification,
+    run_config: Any,
+    out: Path,
+) -> list[dict[str, Any]]:
+    """Fit every count once and compare the fit with counts it did not read."""
+    cli_output.section("Annual registries and other releases")
+    inputs = load_state_ratio_inputs(StateRatioRules(), data_dir=ns.data_dir)
+    comparison, profiles = load_surveillance_frames(ns.data_dir)
+    idata, row = fit_and_validate(inputs, specification, run_config, "full")
+    save_csv(pd.DataFrame([row]), out / "full_fit" / "fits.csv")
+    cli_output.info(f"full fit: validation {row['validation']}, {row['seconds']} s")
+    seed = run_config.random_seed
+
+    if "registries" in ns.checks:
+        target = out / "registries"
+        years, trends = predict_registry_years(
+            idata,
+            inputs,
+            registry_years(inputs, comparison, profiles),
+            specification,
+            seed=seed,
+        )
+        summary = summarise_registry_years(years)
+        save_csv(years.assign(fit_validation=row["validation"]), target / "years.csv")
+        save_csv(trends.assign(fit_validation=row["validation"]), target / "trends.csv")
+        save_csv(
+            summary.assign(fit_validation=row["validation"]), target / "summary.csv"
+        )
+        save_csv(
+            registry_window_overlap(inputs, comparison),
+            target / "window_overlap.csv",
+        )
+        show(summary)
+        show(trends, digits=4)
+
+    if "other-releases" in ns.checks:
+        target = out / "other_releases"
+        windows, weights, excluded = release_windows(
+            inputs, comparison, profiles, ns.other_releases
+        )
+        totals = predict_release_totals(
+            idata, WithheldWindows(windows, weights), specification, seed=seed
+        )
+        summary = summarise_windows(
+            totals,
+            groupings=("source_id", "in_fit", "fitted_windows", "definition_differs"),
+        )
+        save_csv(
+            totals.assign(fit_validation=row["validation"]), target / "windows.csv"
+        )
+        save_csv(
+            summary.assign(fit_validation=row["validation"]), target / "summary.csv"
+        )
+        save_csv(excluded, target / "excluded_totals.csv")
+        show(summary)
+    return [row]
+
+
 def _manifest(
     out: Path, hashes: dict[str, str], status: dict, started: datetime
 ) -> dict:
@@ -384,7 +481,9 @@ def _manifest(
         },
         "scope": (
             "Tests of prediction for counts left out of a fit. A pass does not "
-            "show that the ratio measures recording."
+            "show that the ratio measures recording. Registry counts and the "
+            "totals of other releases share years with the fitted windows, so "
+            "they are not independent of the fit."
         ),
         "status": status["status"],
     }
@@ -398,7 +497,8 @@ def main(argv: list[str] | None = None) -> int:
     out.mkdir(parents=True, exist_ok=True)
     cli_output.banner(
         "check_state_ratio_heldout",
-        f"model={STATE_RATIO_MODEL_NAME}  check={ns.check}  profile={ns.profile}",
+        f"model={STATE_RATIO_MODEL_NAME}  checks={','.join(ns.checks)}  "
+        f"profile={ns.profile}",
     )
 
     run_config = selection_run_config(ns.profile, random_seed=ns.random_seed)
@@ -412,12 +512,13 @@ def main(argv: list[str] | None = None) -> int:
     )
     paths = input_paths(ns.data_dir)
     hashes = {name: sha256_file(path) for name, path in paths.items()}
-    checks = CHECKS if ns.check == "all" else (ns.check,)
+    checks = ns.checks
     save_json(
         {
             **specification.to_dict(),
             "checks": list(checks),
             "states": [code.upper() for code in ns.states],
+            "other_releases": list(ns.other_releases),
             "run_config": asdict(run_config),
             "inputs_from": {name: str(path) for name, path in paths.items()},
         },
@@ -431,6 +532,8 @@ def main(argv: list[str] | None = None) -> int:
         )
     if "forward" in checks:
         fits["forward"] = run_forward(ns, specification, run_config, out)
+    if set(checks) & set(FULL_FIT_CHECKS):
+        fits["full_fit"] = run_full_fit_checks(ns, specification, run_config, out)
     if {name: sha256_file(path) for name, path in paths.items()} != hashes:
         raise RuntimeError("An input file changed during the checks")
 

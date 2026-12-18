@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "ai_assisted": "Claude Code (Fable 5.2)",
+  "model_id": "state_ratio",
+  "model_name": "SSR001",
+  "started_at": "2026-12-18T12:34:08.346130+00:00",
+  "finished_at": "2026-12-18T12:34:40.931122+00:00",
+  "git_commit": "0172012a80620605ae7369063d22bb3d327704ff",
+  "git_dirty": true,
+  "python": "3.14.10",
+  "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "packages": {
+    "pymc": "6.5.0",
+    "pytensor": "3.4.1",
+    "nutpie": "0.16.11",
+    "arviz": "1.3.0",
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "pandas": "3.1.2",
+    "dse-research-utils": "0.19.5"
+  },
+  "input_sha256": {
+    "certificate_state_year": "ce4fe320527d35c933a67fc3af498eb214c3454877e93bda376bbec37f9e358e",
+    "certificate_national_year": "6b7322e79c5efe2faa4335729a0c3c85370a74d519546107c00ef3d159529866",
+    "comparison": "5261dfe9466e883a4759692e4b114d70379c9e8f1609c68c09069b994a788dab",
+    "profiles": "d00825633ff8a12403d0d5c48b2c1cdc1148ae6f0a1d7fa82ded05ff19e5602a"
+  },
+  "source_sha256": {
+    "scripts/check_state_ratio_heldout.py": "4d6649fb81c2d72a2bf10dc3437ba00eee90c0e0364a23858a35be4c4c4ecf24",
+    "src/dspopulations_us_birth_certificates/selection/state_ratio.py": "696bae6f00c36bbec196b52df350acdf2db79727afe4a0ad66368b0a1e5ef198",
+    "src/dspopulations_us_birth_certificates/selection/state_ratio_checks.py": "9dca4f644938a0cfcfda4b25be1965b401d6da5861f4396831c45bc692b896bb",
+    "src/dspopulations_us_birth_certificates/selection/state_ratio_data.py": "01cd1b05315076d0b777ca0e4a30ca965b7e0bcdf19f2aa14ca954aac227daf8",
+    "src/dspopulations_us_birth_certificates/surveillance/compare.py": "3c985b35c45969a9317db881e21a0f305c30c70df7ac170df71500c2643183e3"
+  },
+  "lockfile_sha256": "8215100838d73658912f2a3993b3adf4e58fcb3a68bc4e529cb72119c07d52af",
+  "artefact_sha256": {
+    "config.json": "2d21edc12d69a7b3e658787d903101a802c06052cf04a4d3573511a40f42bade",
+    "full_fit/fits.csv": "678685b5e0dada3d9b013d69609a0a74b84366fb0d7a2a28b742085acdd9fe16",
+    "other_releases/excluded_totals.csv": "0b9b4d475fa4bc0a8ef5b4dd24545158ac60a26679e10857410e85d6c7eb9ac7",
+    "other_releases/summary.csv": "0cb5dc1e7fe1ca2b7e27179e188a16fa4766690c53f9cc63cca74d49e4b37c32",
+    "other_releases/windows.csv": "4fa16855e20b7f3461f19f3e138288461ef5d9c36607d6e1a4400317c7d32886",
+    "registries/summary.csv": "4659326095659657ecb3b4ea9e3db0fa2bbe84afb95f0a57861f8b8166579f72",
+    "registries/trends.csv": "6ab111336f7b52389b37f94d49aaf17154df09abf77ddd4a634f56040bbbc628",
+    "registries/window_overlap.csv": "e37bff2e6d75b998166cefc77ddf8dce41f30c37b51bb830e4fe6faee4a936f9",
+    "registries/years.csv": "0b5c9514036c43f612045b4e01613804d72d9e1274a45cbb282dd0d1391ad202",
+    "status.json": "f32bb345d40004e88be789b8f14f204374595aa2ae709e8b27adfe5497aadcfe"
+  },
+  "scope": "Tests of prediction for counts left out of a fit. A pass does not show that the ratio measures recording. Registry counts and the totals of other releases share years with the fitted windows, so they are not independent of the fit.",
+  "status": "passed"
+}

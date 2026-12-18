@@ -3,18 +3,20 @@
 
 # Held-out checks of the stage 1 state ratio model
 
-Results dated 18 December 2026, from one run of the two checks on the working defaults of `SSR001`. No fit of this model has been reviewed. Do not report its estimates from this note.
+Results dated 18 December 2026, from one run of each of four checks on the working defaults of `SSR001`. No fit of this model has been reviewed. Do not report its estimates from this note.
 
 ## Summary
 
-The [design note](20261217-state-surveillance-model-design.md) lists twelve checks for the state-level model. This note records checks 6 and 7. Each withholds counts from the fit and compares them with the model's predictions. The [model inventory](../docs/models/README.md#state-ratio-model) describes the model and both checks.
+The [design note](20261217-state-surveillance-model-design.md) lists twelve checks for the state-level model. This note records checks 6 to 9. Checks 6 and 7 withhold counts from the fit and compare them with the model's predictions. Checks 8 and 9 fit every count and compare the fit with counts it did not read. Those counts come from programmes in the fit, so they are not independent of it. The [model inventory](../docs/models/README.md#state-ratio-model) describes the model and the four checks.
 
-- **Every fit used for these results passed numerical validation.** That covers 36 leave-one-state-out fits, two forward fits and the full fit. Validation tests the sampler, not the model's assumptions.
+- **Every fit used for these results passed numerical validation.** That covers 36 leave-one-state-out fits, two forward fits, the full fit and the fit for checks 8 and 9. Validation tests the sampler, not the model's assumptions.
 - **Withheld surveillance counts fell inside the predictive interval at the stated rate.** The 89% interval held 55 of 61 withheld counts (90%). The intervals are wide. The upper limit is about twice the lower.
 - **The predictions were no closer than a pooled rate.** The model's mean absolute log error was 0.18. A pooled rate from the other states gave 0.17. A state's certificate counts and programme type did not improve the prediction of its surveillance count.
 - **Four states fell outside their intervals.** Massachusetts lay far above its prediction in both periods and Wisconsin lay below in both. Maryland and Mississippi each missed in 2018–2022.
 - **A trend in the ratio predicted 2021–2024 certificate counts slightly better than a constant ratio.** The summed log score differed by 7.8 with a standard error of 4.0. Five states account for almost all of the difference.
 - **Both models predicted more recorded cases in 2021–2024 than certificates held.** The predicted national totals were 5% to 8% above the published totals. National certificate prevalence was 5% lower in 2021–2024 than in 2016–2020.
+- **The fit agrees with the annual registries, which is weak evidence.** All 22 yearly counts from the Texas, New York and Michigan registries lay inside their intervals. So did 21 of 22 observed ratios. The fit holds a release total from the same programme for 17 of the 22 years. The observed changes in the ratio lay inside ranges too wide to test a trend closely.
+- **Totals from other releases often lie outside the fit's intervals where a programme has one fitted window.** For programmes with two fitted windows, 39 of 42 totals lay inside their intervals. For programmes with one, 11 of 17 did. Colorado, Kansas, Michigan and Mississippi hold six of the nine misses. The main fit already drops the earlier window of each of the four, because its recorded definition changed.
 - **The design note's rules point to two actions, both on weak evidence.** Check 7 did not fail, so results can extend to states without a programme, with wide intervals. Check 6 favours a trend, so the DSP009 drift scenarios belong beside the constant-recording fits. The design note set no pass marks in advance, so both readings need review.
 
 The ratio is certificate prevalence divided by surveillance prevalence. It is not recording sensitivity, the share of affected live births that certificates record. These checks test prediction. They do not show what the ratio means, and they cannot show which births were missed.
@@ -26,6 +28,7 @@ The ratio is certificate prevalence divided by surveillance prevalence. It is no
 - **Log score.** The log of the probability that the model gave to the observed count. A higher score is better.
 - **Hidden count.** A certificate count from 1 to 9, which CDC WONDER does not show. It has no interval and no log error. Its log score is the log of the predicted chance of a count from 1 to 9.
 - **Reference prediction.** A prediction that uses no model. It applies the pooled rate of the other states' fitted windows to the live births of the withheld window.
+- **Annual change.** The slope of a straight line through the logs of a yearly series, given as a percentage per year.
 - **Numerical validation.** A test of the sampler. It needs an R-hat below 1.01, an effective sample size of at least 400, no divergences and an energy diagnostic of at least 0.3. R-hat compares the chains with each other. The effective sample size is the number of independent draws that the chains are worth. A divergence is a sampler step that failed and can bias a fit.
 
 ## The runs
@@ -34,10 +37,13 @@ The ratio is certificate prevalence divided by surveillance prevalence. It is no
 | --- | --- | --- | --- | --- | --- |
 | Full fit | 1 | 1,500 | 1,500 | 0.95 | Passed |
 | Held-out checks | 36 leave-one-state-out fits and 2 forward fits | 4,000 | 2,000 | 0.99 | All 38 passed |
+| Checks 8 and 9 | 1 fit of every count | 4,000 | 2,000 | 0.99 | Passed |
 
 Every fit used four chains, the nutpie sampler and seed 47. Target acceptance is a sampler setting. A higher value makes the sampler take smaller steps, which usually removes divergences.
 
-Across the 36 leave-one-state-out fits, the largest R-hat was 1.007 and the smallest effective sample size was 1,283. The two forward fits had R-hat values of 1.004 and 1.003 and effective sample sizes of 1,592 and 1,368. No fit had a divergence.
+Across the 36 leave-one-state-out fits, the largest R-hat was 1.007 and the smallest effective sample size was 1,283. The two forward fits had R-hat values of 1.004 and 1.003 and effective sample sizes of 1,592 and 1,368. The fit for checks 8 and 9 had an R-hat of 1.001 and an effective sample size of 1,686. No fit had a divergence.
+
+The fit for checks 8 and 9 uses the same model and counts as the full fit, with more draws. It keeps posterior draws only.
 
 ### Earlier runs with fewer draws
 
@@ -149,6 +155,117 @@ The trend model's interval missed 19 of the 163 visible counts. Nine lay above i
 - **Indiana** was below in 2023 and 2024, with 38 cases in each year against about 60 predicted.
 - **New Mexico** was above in 2022 and 2023, with 19 and 13 cases against about 7 predicted. Its 2024 count is zero among 21,328 births. The model predicted about 7, with an interval of 2 to 12. Check that zero against the source before reading it as a change in recording.
 
+## Annual registries
+
+Texas, New York and Michigan publish a count of cases for each year. The main fit does not read these series, because they come from the same programmes as the release totals. This check fits every count once. It compares the fit with each series for the years that have a certificate count. Those are 2016 to 2023 for Texas and 2016 to 2022 for New York and Michigan, which gives 22 registry-years.
+
+The comparison is not independent of the fit. The fit holds the certificate count for all 22 years. For 17 of them it also holds a release total from the same programme. The other five are 2017 in each state, 2023 in Texas and 2016 in Michigan. The main fit drops Michigan's earlier window.
+
+Each prediction uses the registry's own programme type. The profiles record the Texas registry as active and as counting terminations. They record the New York and Michigan registries as counting live births only. Texas prints no live births, so its rates use certificate births.
+
+The ratio in this section is certificate prevalence divided by the registry's prevalence. The fitted ratio is the model's ratio for a programme of the registry's type. The interval for an observed ratio allows for chance in both counts.
+
+| Registry | Years | Counts inside the 89% interval | Mean log error of the count | Observed ratio, first and last year | Fitted ratio, first and last year | Observed ratios inside the 89% interval |
+| --- | --- | --- | --- | --- | --- | --- |
+| Texas | 2016–2023 | 8 of 8 | −0.019 | 0.270 and 0.194 | 0.285 and 0.220 | 8 of 8 |
+| New York | 2016–2022 | 7 of 7 | −0.062 | 0.411 and 0.335 | 0.439 and 0.377 | 7 of 7 |
+| Michigan | 2016–2022 | 7 of 7 | −0.006 | 0.358 and 0.324 | 0.319 and 0.295 | 6 of 7 |
+
+### The counts agree, as expected for years the fit has largely seen
+
+All 22 registry counts lay inside their intervals. Sixteen lay in the middle half of the predicted counts, where a calibrated prediction of independent counts would put about eleven. The observed counts are closer to the predictions than the stated uncertainty implies. That is expected when the fit holds totals for the same years.
+
+The five years outside the fitted windows also lay inside their intervals, for the count and for the ratio. Five years are too few to carry a conclusion.
+
+One observed ratio missed. In Michigan in 2020 it was 0.200 against an interval of 0.203 to 0.432. Michigan's certificates held 29 cases that year, against 41 to 55 in each of the other six years.
+
+### The registries and the release totals count nearly the same cases
+
+| Registry | Fitted window | Registry cases | Release total | Registry over release |
+| --- | --- | --- | --- | --- |
+| Texas | 2012–2016 | 2,796 | 2,738 | 1.021 |
+| Texas | 2018–2022 | 2,835 | 2,824 | 1.004 |
+| New York | 2012–2016 | 1,527 | 1,573 | 0.971 |
+| New York | 2018–2022 | 1,415 | 1,418 | 0.998 |
+| Michigan | 2018–2022 | 727 | 794 | 0.916 |
+
+The predictions for New York were 6% below the registry counts on average. The profiles record the New York registry as counting live births only and its release totals as including fetal deaths. The model lowers a prediction for a programme that counts live births only. In the full fit above the factor is 0.93 (89% interval 0.80 to 1.07). Yet the New York registry holds 0.998 of the release total for 2018–2022. The recorded difference in definition has little effect on these two series. Michigan's registry holds 0.916 of the release total, close to the model's factor.
+
+### The observed changes lie inside wide ranges
+
+The table gives the annual change of three series for each registry, as a percentage per year. The last column is the range the model predicts for the observed change. It applies the same straight line to replicated counts.
+
+| Registry | Series | Observed | Fitted (89% interval) | Predicted range for the observed change |
+| --- | --- | --- | --- | --- |
+| Texas, 2016–2023 | Ratio | −5.2 | −3.6 (−5.7 to −1.5) | −7.4 to +0.3 |
+| Texas, 2016–2023 | Registry prevalence | +0.3 | +0.6 (−0.4 to +1.7) | −1.4 to +2.7 |
+| Texas, 2016–2023 | Certificate prevalence | −4.9 | −3.0 (−5.0 to −1.0) | −6.3 to +0.4 |
+| New York, 2016–2022 | Ratio | −0.6 | −2.5 (−4.7 to −0.3) | −7.2 to +2.5 |
+| New York, 2016–2022 | Registry prevalence | +0.3 | +0.5 (−0.5 to +1.6) | −2.2 to +3.3 |
+| New York, 2016–2022 | Certificate prevalence | −0.3 | −2.0 (−4.0 to +0.1) | −6.0 to +2.2 |
+| Michigan, 2016–2022 | Ratio | −2.2 | −1.3 (−3.9 to +1.4) | −7.7 to +5.4 |
+| Michigan, 2016–2022 | Registry prevalence | −0.1 | +0.7 (−0.7 to +2.1) | −2.8 to +4.0 |
+| Michigan, 2016–2022 | Certificate prevalence | −2.3 | −0.6 (−3.2 to +2.0) | −6.1 to +5.2 |
+
+All nine observed changes lay inside their predicted ranges. The ranges are wide, because seven or eight yearly counts fix a trend poorly. For the Texas ratio the range runs from −7.4% to +0.3% a year. The check can therefore show only a large error in a trend.
+
+- **Registry prevalence was close to flat in all three states.** The observed changes run from −0.1% to +0.3% a year and the fitted changes from +0.5% to +0.7%. Each observed change lies inside the fitted interval.
+- **The fitted ratio falls in all three states, though Michigan's interval includes no change.** The design note records that the Texas registry ratio fell from 0.27 in 2016 to 0.19 in 2023. The fitted ratio for Texas fell from 0.285 to 0.220.
+- **The fit uses more years than the registry series.** The fit uses certificate counts to 2024, and the registry series end in 2022 or 2023. In each state the fitted change in certificate prevalence is closer to the observed change over 2016–2024 than to the change over the registry's years. The model also draws each state's trend toward a shared value. In New York, certificate prevalence changed by −0.3% a year over 2016–2022 and by −2.6% over 2016–2024. The fit gives −2.0%. In Texas the figures are −4.9% to 2023 and −4.0% to 2024, against a fitted −3.0%. In Michigan they are −2.3% to 2022 and −0.5% to 2024, against a fitted −0.6%.
+
+The design note says that checks 6, 7 and 8 matter most. Check 8 found no conflict between the fit and the registries. It could not have found a small one. Three registries, with most of their years inside fitted windows, give little independent evidence on the ratio's trend.
+
+## Other releases
+
+The main fit reads the 2019 and 2026 NBDPN releases. This check predicts the totals of two releases between them, from the same fit as check 8. The 2022 release mostly covers 2014–2018 and the 2024 release mostly covers 2016–2020. Each prediction uses the programme type that the profiles record for that release.
+
+The check predicted 61 totals. Of these, 59 come from 33 programmes in the fit and two come from programmes outside it. Eleven other totals were left out. Four are for areas that are not states. Four are from programmes outside the fit that are not statewide in the 2024 release. Three are from programmes outside the fit in the 2022 release, which has no statewide status. Its periods start before 2016, the first year of state births in the repository.
+
+Most of these totals share cases with the fit. A typical total shares four of its five years with fitted windows of the same programme. If no count had been revised and no method had changed, coverage should be above 89%.
+
+| Group | Programmes | Totals | Inside the 89% interval | Mean log error | Mean absolute log error |
+| --- | --- | --- | --- | --- | --- |
+| Programmes in the fit | 33 | 59 | 50 (85%) | −0.019 | 0.107 |
+| Two fitted windows | 23 | 42 | 39 (93%) | −0.027 | 0.071 |
+| One fitted window | 10 | 17 | 11 (65%) | +0.002 | 0.195 |
+| Same recorded definition as the fitted window | 30 | 50 | 44 (88%) | −0.008 | 0.090 |
+| Different recorded definition | 7 | 9 | 6 (67%) | −0.079 | 0.201 |
+| 2022 release | 29 | 29 | 24 (83%) | −0.014 | 0.130 |
+| 2024 release, programmes in the fit | 30 | 30 | 26 (87%) | −0.024 | 0.085 |
+| Programmes outside the fit | 2 | 2 | 1 | +0.866 | 1.070 |
+
+The two rows for the recorded definition cover programmes in the fit. A programme can appear in both, once for each release.
+
+### Programmes with two fitted windows agree with the fit
+
+A programme has two fitted windows when the 2019 and 2026 releases both hold a total for it and record the same definition. For these 23 programmes, 39 of 42 totals lay inside their intervals. The typical error was 7%. The totals between the two fitted windows are close to the straight line that the model draws between them.
+
+The three misses were Ohio in 2014–2018, Wisconsin in 2015–2018 and Rhode Island in 2016–2020. Ohio reported 19.0 per 10,000 in 2014–2018, against 14.5 in 2012–2016 and 13.8 in 2018–2022. The profile for the 2022 release records a different case-finding method for Ohio.
+
+### Programmes with one fitted window do not
+
+Ten programmes have one fitted window. For nine of them the main fit drops the earlier window, because the profiles record a changed definition. Virginia has no total in the 2019 release. For these ten, 11 of 17 totals lay inside their intervals, and the typical error was 20%.
+
+| State | Period | Observed per 10,000 | Predicted per 10,000 (89% interval) | Fitted window, 2018–2022 |
+| --- | --- | --- | --- | --- |
+| Colorado | 2014–2018 | 21.5 | 12.2 (9.7 to 15.0) | 13.6 |
+| Colorado | 2016–2020 | 19.0 | 13.8 (11.6 to 16.2) | 13.6 |
+| Kansas | 2014–2018 | 11.6 | 17.4 (13.6 to 21.7) | 16.3 |
+| Kansas | 2016–2020 | 12.7 | 15.6 (12.8 to 18.6) | 16.3 |
+| Michigan | 2016–2020 | 18.7 | 14.6 (12.5 to 16.9) | 15.1 |
+| Mississippi | 2014–2018 | 8.3 | 17.1 (14.0 to 20.4) | 18.8 |
+
+In each of these four states the reported prevalence moved by a large step between releases. Mississippi reported 8.3 per 10,000 for 2014–2018 and 18.8 for 2018–2022. Colorado reported 19.0 for 2016–2020 and 13.6 for 2018–2022, though the two periods share three years. Steps of this size over so few years are unlikely to be changes in prevalence alone. They point to revised counts or changed methods, as the design note expected.
+
+Two readings follow, and neither has been tested.
+
+- The rule that drops the earlier window of these programmes has support. A straight line through both windows would have read a change of method as a trend in prevalence.
+- The scenario that keeps those windows relies on the programme-type terms to absorb the change. For Colorado in 2014–2018 the prediction used the type recorded for that release and was still 43% below the count. The recorded types do not capture these steps.
+
+### Programmes outside the fit
+
+Nevada and New Hampshire have no window in the main fit. Both are statewide in the 2024 release, by the rule of surveillance births within 5% of certificate births. Their totals are held out in full. Nevada reported 268 cases in 2016–2020, inside the interval of 147 to 308. New Hampshire reported 8 cases in 2018–2020, against an interval of 35 to 80. That is 2.2 per 10,000, far below every other total in these checks. A count that low may mean that the programme found few of its cases in those years. Two totals are too few to add to check 7.
+
 ## What the results mean under the design note's rules
 
 The design note says that checks 6, 7 and 8 matter most, and it gives two rules.
@@ -156,14 +273,18 @@ The design note says that checks 6, 7 and 8 matter most, and it gives two rules.
 - **If check 7 fails, do not extend results to the country.** Coverage was 90% against a stated 89%, so the check did not fail. Under the rule, stage 1 results can extend to states without a programme. The reference comparison limits what that means. For those states the model supplies a typical prevalence with a wide interval, not a value specific to the state. The check also cannot test whether states without a programme differ from states with one.
 - **If check 6 favours a trend, report the DSP009 drift scenarios beside the constant-recording fits.** The log score favours the trend by 1.9 standard errors, on the strength of five states. The published national totals fall short of both models. Together these give modest evidence that certificate prevalence fell after 2020 by more than a constant ratio allows. Under the rule, the drift scenarios belong beside the constant-recording fits. A ratio trend alone does not show that recording changed.
 
-The design note set no pass marks before the runs. Treat both readings as proposals for review.
+The design note gives no rule for checks 8 and 9. Check 8 found no conflict between the fit and the registries, on little independent evidence. Check 9 supports the rule that drops the earlier window of a programme whose recorded definition changed.
 
-The results also raise four points to follow up. None has been tested.
+The design note set no pass marks before the runs. Treat these readings as proposals for review.
+
+The results also raise six points to follow up. None has been tested.
 
 - A straight-line trend may not suit a fall that came mostly between 2020 and 2021. A scenario with a step in the ratio would test this.
 - The model links a state's certificate prevalence to its surveillance prevalence by treating prevalence and the ratio as independent. The withheld counts gave that link no support. A scenario that lets the two state terms correlate would test it.
 - Massachusetts lies outside the shared distribution of prevalence. The design note's scenario without Massachusetts would show how much it moves the results.
 - New Mexico's zero count in 2024 needs a check against CDC WONDER.
+- The steps in Colorado, Kansas, Michigan and Mississippi need a check against each programme's own account of its methods. The design note records that for six of the nine programmes with a dropped window, the profiles in both releases come from the directory.
+- The profiles record the New York registry and its release totals as counting different outcomes, yet their counts nearly match. The New York profile needs review.
 
 ## Status of the design note's checks
 
@@ -176,7 +297,9 @@ The results also raise four points to follow up. None has been tested.
 | 5. National totals | In-sample result above. |
 | 6. Forward in time | Recorded here. |
 | 7. Leave one state out | Recorded here. |
-| 8 to 12 | Not built. |
+| 8. Annual registries | Recorded here. |
+| 9. Other releases | Recorded here. |
+| 10 to 12 | Not built. |
 
 ## Limits
 
@@ -187,6 +310,9 @@ The results also raise four points to follow up. None has been tested.
 - The standard error of the log score difference assumes that the sum over states is roughly normal. Five states dominate the sum, so the approximation is rough.
 - A hidden count enters the scores only through the chance of a count from 1 to 9.
 - The log score of a count far outside its interval is unstable between runs. For Massachusetts in 2018–2022 it was −25, −39 and −18 in three runs. This note therefore gives no summed log score for the leave-one-state-out check.
+- Checks 8 and 9 are not independent of the fit. The registries and the other releases come from programmes whose totals are in the fit, and most of their years lie inside a fitted window. Agreement is weak evidence. Only a large error is informative.
+- Check 8 rests on three registries. Their definitions differ from one another and from the release totals.
+- The split of check 9 by number of fitted windows was chosen after seeing the misses, so it is exploratory.
 - Numerical validation does not establish the model's assumptions. The model describes states, not births, and it does not validate the `ds_pred_missing*` flags.
 
 ## Reproduction and outputs
@@ -198,10 +324,16 @@ uv run python scripts/fit_state_ratio_model.py
 ```
 
 ```bash
-uv run python scripts/check_state_ratio_heldout.py --draws 4000 --tune 2000 --target-accept 0.99
+uv run python scripts/check_state_ratio_heldout.py --check leave-one-state-out forward --draws 4000 --tune 2000 --target-accept 0.99
 ```
 
-The fit took under a minute and the held-out checks took 19 minutes. The runs used uncommitted code on base revision `ecf3b11`. Each manifest records the hash of every input and source file. Those hashes match the files in commit `8037ad7`. A later fix changed only how the two scripts write file paths in a manifest on Windows.
+```bash
+uv run python scripts/check_state_ratio_heldout.py --check registries other-releases --draws 4000 --tune 2000 --target-accept 0.99
+```
+
+The fit took under a minute, the held-out checks took 19 minutes and checks 8 and 9 took under a minute. Without `--check`, the command runs all four checks.
+
+The first two runs used uncommitted code on base revision `ecf3b11`. Each manifest records the hash of every input and source file. Those hashes match the files in commit `8037ad7`. A later fix changed only how the two scripts write file paths in a manifest on Windows. The run of checks 8 and 9 used uncommitted code on base revision `0172012`. That code added the two checks to the script and its two modules. It left the model and the predictions for checks 6 and 7 unchanged. The hashes in its manifest match the files committed with this section.
 
 Repeats of the fit and of shorter held-out runs gave identical tables while the compiled model stayed in the local compile cache. With an empty cache the model was compiled again and the draws differed, as they would with another seed. Expect small differences from the figures here on another machine.
 
@@ -213,5 +345,8 @@ The [retained outputs](data/20261218-state-ratio-heldout-checks/) are:
 | `heldout/` | Settings, status and manifest of the held-out run |
 | `heldout/leave_one_state_out/` | `windows.csv` holds each withheld window beside its prediction, scores and reference prediction. `summary.csv` and `fits.csv` hold the scores by group and the validation of each fit. |
 | `heldout/forward/` | `cells.csv` holds each withheld state-year count beside both models' predictions. `summary.csv`, `year_totals.csv`, `comparison.csv` and `fits.csv` hold the scores, the national totals, the log score difference and the validation of each fit. `windows.csv`, `excluded_totals.csv` and `rules.json` record the surveillance counts that the forward fits used. |
+| `comparisons/` | Settings, status and manifest of the run of checks 8 and 9, with the validation of its fit in `full_fit/fits.csv` |
+| `comparisons/registries/` | `years.csv` holds each registry count beside its prediction, and the observed ratio beside the fitted ratio. `trends.csv` holds the annual changes. `summary.csv` holds the scores by registry. `window_overlap.csv` holds the registry cases summed over each fitted window. |
+| `comparisons/other_releases/` | `windows.csv` holds each total beside its prediction, with its overlap with the fit. `summary.csv` holds the scores by group. `excluded_totals.csv` lists the totals left out. |
 
-The manifest of the full fit lists every file that the run wrote, including files not retained here. Figures that are not in a summary table are counts and sums over the rows of `windows.csv` and `cells.csv`. These include the list of misses, the width of the intervals and the log score difference by state. National and state certificate prevalence come from the tracked CDC WONDER files in `data/`.
+The manifest of the full fit lists every file that the run wrote, including files not retained here. Figures that are not in a summary table are counts and sums over the rows of `windows.csv` and `cells.csv`. These include the list of misses, the width of the intervals and the log score difference by state. For checks 8 and 9 they include the first and last ratios, the counts in the middle half of their predictions, and the row for the 2024 release with programmes in the fit. National and state certificate prevalence, and the certificate changes over other spans of years, come from the tracked CDC WONDER files in `data/`. The prevalence of a fitted window comes from `full_fit/tables/surveillance_fit.csv`.

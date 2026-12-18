@@ -5,7 +5,7 @@
 
 Design dated 17 December 2026. It proposes a model and the checks to run on it. Counts quoted here come from the tracked files on that date.
 
-Status on 17 December 2026: stage 1 is built as `SSR001`, with steps 1 to 3 of the [outline](#implementation-outline), a parameter-recovery test and checks 6 and 7. The [model inventory](../docs/models/README.md#state-ratio-model) describes it. No fit has been reviewed. The remaining checks and stages 2 and 3 are not built. A [results note](20261218-state-ratio-heldout-checks.md) of 18 December 2026 records one run of checks 6 and 7.
+Status on 18 December 2026: stage 1 is built as `SSR001`, with steps 1 to 3 of the [outline](#implementation-outline), a parameter-recovery test and checks 6 to 9. The [model inventory](../docs/models/README.md#state-ratio-model) describes it. No fit has been reviewed. The remaining checks and stages 2 and 3 are not built. A [results note](20261218-state-ratio-heldout-checks.md) of 18 December 2026 records one run of checks 6 to 9.
 
 ## Summary
 

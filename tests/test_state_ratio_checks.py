@@ -36,15 +36,20 @@ from dspopulations_us_birth_certificates.selection.state_ratio import (  # noqa:
     state_ratio_tables,
 )
 from dspopulations_us_birth_certificates.selection.state_ratio_checks import (  # noqa: E402
+    RELEASE_FLAGS,
     WithheldWindows,
+    _annual_change,
     _type_effects,
     add_pooled_rate_reference,
     compare_log_scores,
     forward_rules,
     predict_cells,
+    predict_registry_years,
+    predict_release_totals,
     predict_windows,
     predict_year_totals,
     summarise_cells,
+    summarise_registry_years,
     summarise_windows,
     withhold_certificate_years,
     withhold_surveillance,
@@ -53,11 +58,17 @@ from dspopulations_us_birth_certificates.selection.state_ratio_data import (  # 
     CASE_FINDING,
     OUTCOME_GROUPS,
     load_state_ratio_inputs,
+    registry_years,
+    release_windows,
 )
 
 from .test_state_ratio_data import (  # noqa: E402
+    OTHER_RELEASE,
+    REGISTRIES,
     STATES,
     synthetic_inputs,
+    synthetic_other_release,
+    synthetic_registries,
     synthetic_wonder,
 )
 
@@ -269,6 +280,184 @@ def test_year_totals_compare_with_the_national_count() -> None:
     assert without["actual_total"].isna().all()
 
 
+def test_annual_change_fits_a_line_through_the_logs() -> None:
+    years = np.array([2016, 2017, 2018, 2019])
+    steady = 5.0 * 1.03 ** (years - 2016)
+    np.testing.assert_allclose(_annual_change(steady, years), [0.03])
+    both = _annual_change(np.vstack([steady, steady[::-1]]), years)
+    np.testing.assert_allclose(both, [0.03, 1 / 1.03 - 1])
+    # Three points: the line's slope is half the change in logs end to end.
+    np.testing.assert_allclose(
+        _annual_change(np.array([54.0, 55.0, 56.0]), years[:3]),
+        [np.sqrt(56 / 54) - 1],
+    )
+    assert np.isnan(_annual_change(np.array([4.0, 0.0, 5.0, 6.0]), years)).all()
+    assert np.isnan(_annual_change(np.array([4.0, np.inf, 5.0, 6.0]), years)).all()
+    assert np.isnan(_annual_change(np.array([4.0]), years[:1])).all()
+
+
+def test_registry_predictions_match_known_values() -> None:
+    inputs = synthetic_inputs()
+    comparison, profiles = synthetic_registries()
+    registry = registry_years(inputs, comparison, profiles, REGISTRIES)
+    truth = draw_state_ratio_truth(inputs, seed=5)
+    expected = expected_counts(inputs, truth)
+    idata = _known_posterior(expected, truth, certificate_years=9, draws=1000)
+    years, trends = predict_registry_years(idata, inputs, registry, seed=1)
+
+    assert list(years["geography_code"]) == ["AA"] * 3 + ["DD"] * 3
+    state = np.array([0, 0, 0, 3, 3, 3])
+    year = np.array([2016, 2017, 2018] * 2)
+    # AA counts live births with active case finding. DD counts terminations
+    # with mixed case finding.
+    effect = np.array(
+        [truth.outcome_effect["live_births"]] * 3
+        + [truth.outcome_effect["terminations"] + truth.case_finding_effect["mixed"]]
+        * 3
+    )
+    prevalence = expected["surveillance_prevalence"][state, year - 2012]
+    ratio = expected["ratio"][state, year - 2016]
+    known = registry["live_births"].to_numpy() * prevalence * np.exp(effect)
+    np.testing.assert_allclose(years["registry_predicted_mean"], known, rtol=1e-12)
+    np.testing.assert_allclose(
+        years["registry_log_error"], np.log(known / registry["cases"].to_numpy())
+    )
+    assert list(years["registry_cases"]) == list(registry["cases"])
+    assert (
+        years["registry_predicted_lower_89"] < years["registry_predicted_upper_89"]
+    ).all()
+    assert years["registry_position"].between(0, 1).all()
+
+    # Every draw is the same, so the fitted interval has no width.
+    np.testing.assert_allclose(years["fitted_ratio"], ratio / np.exp(effect))
+    np.testing.assert_allclose(years["fitted_ratio_lower_89"], years["fitted_ratio"])
+    np.testing.assert_allclose(years["fitted_ratio_upper_89"], years["fitted_ratio"])
+    assert (years["predicted_ratio_lower_89"] < years["fitted_ratio"]).all()
+    assert (years["fitted_ratio"] < years["predicted_ratio_upper_89"]).all()
+    aa = years.iloc[:3]
+    observed = (20 / np.array([40_000, 40_100, 40_200])) / (
+        np.array([54, 55, 56]) / 40_500
+    )
+    np.testing.assert_allclose(aa["observed_ratio"], observed)
+    np.testing.assert_allclose(
+        aa["ratio_log_error"], np.log(aa["fitted_ratio"] / observed)
+    )
+    assert aa["ratio_covered"].notna().all()
+    # The source hides DD's certificate count for 2017.
+    hidden = years.iloc[4]
+    assert np.isnan(hidden["observed_ratio"]) and np.isnan(hidden["ratio_log_error"])
+    assert pd.isna(hidden["ratio_covered"])
+    assert years["ratio_covered"].notna().sum() == 5
+
+    table = trends.set_index(["geography_code", "measure"])
+    assert len(trends) == 6
+    assert (trends["first_year"] == 2016).all() and (trends["years"] == 3).all()
+    for code, index in (("AA", 0), ("DD", 3)):
+        fitted = {
+            "ratio": truth.ratio_trend[index],
+            "registry_prevalence": truth.prevalence_trend[index],
+            "certificate_prevalence": truth.prevalence_trend[index]
+            + truth.ratio_trend[index],
+        }
+        for measure, slope in fitted.items():
+            row = table.loc[(code, measure)]
+            assert row["fitted_annual_change"] == pytest.approx(np.expm1(slope))
+            assert row["fitted_lower_89"] == pytest.approx(np.expm1(slope))
+            assert row["predicted_lower_89"] < row["predicted_upper_89"]
+    assert table.at[("AA", "registry_prevalence"), "observed_annual_change"] == (
+        pytest.approx(np.sqrt(56 / 54) - 1)
+    )
+    assert table.at[("AA", "ratio"), "observed_annual_change"] == pytest.approx(
+        np.sqrt(observed[2] / observed[0]) - 1
+    )
+    assert table.loc["AA", "covered"].notna().all()
+    assert table.loc["AA", "position"].between(0, 1).all()
+    # A hidden count leaves DD's ratio and certificate series incomplete.
+    for measure in ("ratio", "certificate_prevalence"):
+        assert np.isnan(table.at[("DD", measure), "observed_annual_change"])
+        assert pd.isna(table.at[("DD", measure), "covered"])
+        assert np.isnan(table.at[("DD", measure), "position"])
+    assert not pd.isna(table.at[("DD", "registry_prevalence"), "covered"])
+
+    with pytest.raises(ValueError, match="certificate count in the fit"):
+        predict_registry_years(idata, inputs, registry.assign(year=2015))
+
+
+def test_registry_summary_groups_by_registry_and_by_fitted_window() -> None:
+    years = pd.DataFrame(
+        {
+            "geography_code": ["AA", "AA", "BB", "BB"],
+            "in_fitted_window": [True, False, True, True],
+            "registry_covered": [True, True, False, True],
+            "registry_log_error": [0.1, -0.1, 0.4, 0.0],
+            "ratio_covered": pd.array([True, False, pd.NA, True], dtype="boolean"),
+            "ratio_log_error": [0.2, -0.4, np.nan, 0.0],
+        }
+    )
+    summary = summarise_registry_years(years).set_index(["grouping", "level"])
+    assert list(summary.index) == [
+        ("all", "all"),
+        ("geography_code", "AA"),
+        ("geography_code", "BB"),
+        ("in_fitted_window", "False"),
+        ("in_fitted_window", "True"),
+    ]
+    assert summary.at[("all", "all"), "years"] == 4
+    assert summary.at[("all", "all"), "registry_coverage"] == 0.75
+    assert summary.at[("all", "all"), "registry_mean_abs_log_error"] == (
+        pytest.approx(0.15)
+    )
+    # The year with no observed ratio is left out of the ratio scores.
+    assert summary.at[("all", "all"), "ratio_coverage"] == pytest.approx(2 / 3)
+    assert summary.at[("all", "all"), "ratio_mean_log_error"] == pytest.approx(-0.2 / 3)
+    assert summary.at[("geography_code", "BB"), "ratio_coverage"] == 1.0
+    assert summary.at[("in_fitted_window", "False"), "years"] == 1
+    assert summary.at[("in_fitted_window", "False"), "ratio_coverage"] == 0.0
+    assert (summary["nominal_coverage"] == 0.89).all()
+
+
+def test_release_totals_keep_their_link_to_the_fit() -> None:
+    inputs = synthetic_inputs()
+    comparison, profiles = synthetic_other_release()
+    windows, weights, _ = release_windows(inputs, comparison, profiles, [OTHER_RELEASE])
+    truth = draw_state_ratio_truth(inputs, seed=5)
+    expected = expected_counts(inputs, truth)
+    idata = _known_posterior(expected, truth, certificate_years=9)
+    totals = predict_release_totals(idata, WithheldWindows(windows, weights), seed=1)
+    assert list(totals["geography_code"]) == ["AA", "BB", "DD"]
+    # AA: fetal deaths, active. BB: fetal deaths, passive with confirmation.
+    # DD: live births, mixed.
+    effect = np.array(
+        [
+            0.0,
+            truth.case_finding_effect["passive_with_confirmation"],
+            truth.outcome_effect["live_births"] + truth.case_finding_effect["mixed"],
+        ]
+    )
+    window_mean = (expected["surveillance_prevalence"][[0, 1, 3]] * weights).sum(axis=1)
+    known = windows["live_births"].to_numpy() * window_mean * np.exp(effect)
+    np.testing.assert_allclose(totals["predicted_mean"], known, rtol=1e-12)
+    for name in RELEASE_FLAGS:
+        pd.testing.assert_series_equal(totals[name], windows[name])
+    assert list(totals["in_fit"]) == [True, True, False]
+    assert list(totals["shared_years"]) == [4, 3, 0]
+
+    summary = summarise_windows(
+        totals,
+        groupings=("source_id", "in_fit", "fitted_windows", "definition_differs"),
+    ).set_index(["grouping", "level"])
+    assert summary.at[("all", "all"), "windows"] == 3
+    assert summary.at[("source_id", OTHER_RELEASE), "windows"] == 3
+    assert summary.at[("in_fit", "True"), "windows"] == 2
+    assert summary.at[("in_fit", "False"), "programmes"] == 1
+    assert summary.at[("fitted_windows", "2"), "windows"] == 2
+    assert summary.at[("fitted_windows", "0"), "windows"] == 1
+    # DD is not in the fit, so it has no definition to compare.
+    assert summary.at[("definition_differs", "True"), "windows"] == 1
+    assert summary.at[("definition_differs", "False"), "windows"] == 1
+    assert "case_finding" not in set(summary.index.get_level_values("grouping"))
+
+
 def test_pooled_rate_reference_uses_the_other_states() -> None:
     fitted = pd.DataFrame(
         {
@@ -429,7 +618,19 @@ def _prior_as_posterior(model, config):
     )
 
 
-def test_script_writes_both_checks_and_reports_failed_validation(
+def test_script_selects_the_named_checks() -> None:
+    script = _load_script()
+    assert script.parse_args([]).checks == script.CHECKS
+    assert script.parse_args(["--check", "all"]).checks == script.CHECKS
+    assert script.parse_args(["--check", "forward"]).checks == ("forward",)
+    # The order follows the script, not the command line.
+    chosen = script.parse_args(["--check", "other-releases", "forward"]).checks
+    assert chosen == ("forward", "other-releases")
+    with pytest.raises(SystemExit):
+        script.parse_args(["--check", "unknown"])
+
+
+def test_script_writes_every_check_and_reports_failed_validation(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     script = _load_script()
@@ -442,10 +643,11 @@ def test_script_writes_both_checks_and_reports_failed_validation(
     assert code == 2
     status = json.loads((out / "status.json").read_text(encoding="utf-8"))
     assert status["status"] == "failed"
-    assert status["fits"] == {"leave_one_state_out": 1, "forward": 2}
+    assert status["fits"] == {"leave_one_state_out": 1, "forward": 2, "full_fit": 1}
     assert status["fits_failed_validation"] == {
         "leave_one_state_out": ["MN"],
         "forward": ["trend", "constant"],
+        "full_fit": ["full"],
     }
     windows = pd.read_csv(out / "leave_one_state_out" / "windows.csv")
     assert set(windows["geography_code"]) == {"MN"}
@@ -462,8 +664,36 @@ def test_script_writes_both_checks_and_reports_failed_validation(
     assert totals["actual_total"].notna().all()
     forward_windows = pd.read_csv(out / "forward" / "windows.csv")
     assert (forward_windows["period_end"] <= 2020).all()
+    registry = pd.read_csv(out / "registries" / "years.csv")
+    assert set(registry["geography_code"]) == {"TX", "NY", "MI"}
+    assert set(registry["fit_validation"]) == {"failed"}
+    assert registry["observed_ratio"].between(0.1, 0.6).all()
+    trends = pd.read_csv(out / "registries" / "trends.csv")
+    assert len(trends) == 9
+    assert trends["observed_annual_change"].notna().all()
+    assert len(pd.read_csv(out / "registries" / "summary.csv")) == 6
+    overlap = pd.read_csv(out / "registries" / "window_overlap.csv")
+    assert overlap["registry_to_window"].between(0.9, 1.1).all()
+    releases = pd.read_csv(out / "other_releases" / "windows.csv")
+    assert set(releases["source_id"]) == {
+        "nbdpn_2022_state_data_pdf",
+        "nbdpn_2024_data_directory_pdf",
+    }
+    assert set(releases["fit_validation"]) == {"failed"}
+    release_summary = pd.read_csv(out / "other_releases" / "summary.csv")
+    assert set(release_summary["grouping"]) == {
+        "all",
+        "source_id",
+        "in_fit",
+        "fitted_windows",
+        "definition_differs",
+    }
+    assert len(pd.read_csv(out / "other_releases" / "excluded_totals.csv")) == 11
+    assert len(pd.read_csv(out / "full_fit" / "fits.csv")) == 1
     manifest = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
     assert manifest["status"] == "failed"
     assert "forward/cells.csv" in manifest["artefact_sha256"]
+    assert "registries/years.csv" in manifest["artefact_sha256"]
     config = json.loads((out / "config.json").read_text(encoding="utf-8"))
     assert config["states"] == ["MN"]
+    assert config["checks"] == list(script.CHECKS)

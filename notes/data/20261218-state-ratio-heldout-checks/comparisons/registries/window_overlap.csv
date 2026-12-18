@@ -1,0 +1,6 @@
+geography_code,source_id,window_source_id,period_start,period_end,window_cases,registry_cases,registry_to_window
+TX,tx_tbdr_table_2a_1999_2023,nbdpn_2019_supplement_pdf,2012,2016,2738,2796.0,1.0211833455076698
+TX,tx_tbdr_table_2a_1999_2023,nbdpn_2026_all_states_pdf,2018,2022,2824,2835.0,1.0038951841359773
+NY,ny_bdr_prevalence_trisomy21,nbdpn_2019_supplement_pdf,2012,2016,1573,1527.0,0.9707565162110616
+NY,ny_bdr_prevalence_trisomy21,nbdpn_2026_all_states_pdf,2018,2022,1418,1415.0,0.9978843441466855
+MI,mi_mbdr_counts_by_year,nbdpn_2026_all_states_pdf,2018,2022,794,727.0,0.9156171284634761

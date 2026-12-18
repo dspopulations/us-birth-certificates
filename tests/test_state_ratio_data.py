@@ -15,6 +15,7 @@ import pandas as pd
 import pytest
 
 from dspopulations_us_birth_certificates.selection.state_ratio_data import (
+    ANNUAL_TABLE,
     EARLIER_RELEASE,
     LATER_RELEASE,
     TOTALS_TABLE,
@@ -22,12 +23,18 @@ from dspopulations_us_birth_certificates.selection.state_ratio_data import (
     StateRatioRules,
     build_state_ratio_inputs,
     load_state_ratio_inputs,
+    load_surveillance_frames,
     outcome_group,
+    registry_window_overlap,
+    registry_years,
+    release_windows,
 )
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 STATES = ("AA", "BB", "CC", "DD")
 YEARS = tuple(range(2016, 2025))
+OTHER_RELEASE = "other_release"
+REGISTRIES = {"AA": "aa_registry", "DD": "dd_registry"}
 
 
 def synthetic_wonder(hidden: tuple[tuple[str, int], ...] = (("DD", 2017),)):
@@ -99,6 +106,72 @@ def synthetic_profiles() -> pd.DataFrame:
             _profile(LATER_RELEASE, "CC", False, False, "mixed"),
             _profile(LATER_RELEASE, "PR", True, False, "active"),
         ]
+    )
+
+
+def synthetic_other_release() -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Totals of a release outside the fit, with their profiles.
+
+    AA and BB have windows in the fit. DD has none and is statewide here. CC's
+    period starts before the modelled years, and PR is not a state.
+    """
+    totals = pd.DataFrame(
+        [
+            _total(OTHER_RELEASE, "AA", 2014, 2018, 290, 200_000, statewide=None),
+            _total(OTHER_RELEASE, "BB", 2016, 2020, 500, 400_000),
+            _total(OTHER_RELEASE, "CC", 2010, 2014, 700, 600_000),
+            _total(OTHER_RELEASE, "DD", 2016, 2019, 300, 640_000),
+            _total(OTHER_RELEASE, "PR", 2016, 2020, 90, 100_000),
+        ]
+    )
+    profiles = pd.DataFrame(
+        [
+            _profile(OTHER_RELEASE, "AA", True, False, "active"),
+            # The fitted profile for BB counts terminations.
+            _profile(OTHER_RELEASE, "BB", True, False, "passive_with_confirmation"),
+            _profile(OTHER_RELEASE, "CC", False, False, "mixed"),
+            _profile(OTHER_RELEASE, "DD", False, False, "mixed"),
+        ]
+    )
+    return (
+        pd.concat([synthetic_comparison(), totals], ignore_index=True),
+        pd.concat([synthetic_profiles(), profiles], ignore_index=True),
+    )
+
+
+def _annual(source, code, year, cases, births=None):
+    return {
+        "source_id": source,
+        "table_id": ANNUAL_TABLE,
+        "geography_code": code,
+        "period_start": year,
+        "period_end": year,
+        "surveillance_cases": cases,
+        "surveillance_cases_suppressed": False,
+        "surveillance_live_births": births,
+        "statewide": None,
+    }
+
+
+def synthetic_registries() -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Annual series for AA, which prints live births, and DD, which does not."""
+    rows = [
+        _annual(REGISTRIES["AA"], "AA", year, 50 + year - 2012, 40_500)
+        for year in range(2012, 2019)
+    ]
+    rows += [
+        _annual(REGISTRIES["DD"], "DD", year, 200 + year - 2016)
+        for year in range(2016, 2019)
+    ]
+    profiles = pd.DataFrame(
+        [
+            _profile(REGISTRIES["AA"], "AA", False, False, "active", "report"),
+            _profile(REGISTRIES["DD"], "DD", True, True, "mixed", "report"),
+        ]
+    )
+    return (
+        pd.concat([synthetic_comparison(), pd.DataFrame(rows)], ignore_index=True),
+        pd.concat([synthetic_profiles(), profiles], ignore_index=True),
     )
 
 
@@ -277,6 +350,162 @@ def test_outcome_group_names_the_widest_outcome() -> None:
         outcome_group(np.nan, False)
 
 
+def test_release_windows_follow_the_fit() -> None:
+    inputs = synthetic_inputs()
+    comparison, profiles = synthetic_other_release()
+    windows, weights, excluded = release_windows(
+        inputs, comparison, profiles, [OTHER_RELEASE]
+    )
+    assert list(windows["geography_code"]) == ["AA", "BB", "DD"]
+    assert list(windows["state_idx"]) == [0, 1, 3]
+    assert list(windows["in_fit"]) == [True, True, False]
+    assert list(windows["fitted_windows"]) == [2, 2, 0]
+    assert list(windows["period_years"]) == [5, 5, 4]
+    # AA: 2014 to 2016 lie in its first window and 2018 in its second.
+    assert list(windows["shared_years"]) == [4, 3, 0]
+    assert list(windows["outcome_group"]) == [
+        "fetal_deaths",
+        "fetal_deaths",
+        "live_births",
+    ]
+    differs = windows["definition_differs"]
+    assert differs.iloc[0] is False or not differs.iloc[0]
+    assert bool(differs.iloc[1]) and pd.isna(differs.iloc[2])
+    # The extract has no births for 2014 and 2015, so AA weights years equally.
+    assert list(windows["weighting"]) == ["equal", "births", "births"]
+    assert weights.shape == (3, len(inputs.years))
+    np.testing.assert_allclose(weights.sum(axis=1), 1.0)
+    np.testing.assert_allclose(weights[0, 2:7], 0.2)
+    assert set(inputs.windows.columns) <= set(windows.columns)
+    assert dict(zip(excluded["geography_code"], excluded["reason"], strict=True)) == {
+        "CC": "outside the modelled years",
+        "PR": "not a state",
+    }
+
+
+@pytest.mark.parametrize(
+    ("statewide", "reason"),
+    [(False, "not statewide"), (None, "statewide status unknown")],
+)
+def test_release_windows_need_a_statewide_programme_outside_the_fit(
+    statewide: bool | None, reason: str
+) -> None:
+    inputs = synthetic_inputs()
+    comparison, profiles = synthetic_other_release()
+    comparison["statewide"] = comparison["statewide"].astype(object)
+    row = (comparison["source_id"] == OTHER_RELEASE) & (
+        comparison["geography_code"] == "DD"
+    )
+    comparison.loc[row, "statewide"] = statewide
+    windows, _, excluded = release_windows(
+        inputs, comparison, profiles, [OTHER_RELEASE]
+    )
+    assert "DD" not in set(windows["geography_code"])
+    assert excluded.set_index("geography_code").at["DD", "reason"] == reason
+
+
+def test_release_windows_reject_bad_requests() -> None:
+    inputs = synthetic_inputs()
+    comparison, profiles = synthetic_other_release()
+    with pytest.raises(ValueError, match="at least one release"):
+        release_windows(inputs, comparison, profiles, [])
+    with pytest.raises(ValueError, match="already in the fit"):
+        release_windows(inputs, comparison, profiles, [LATER_RELEASE])
+    with pytest.raises(ValueError, match="no race_ethnicity totals"):
+        release_windows(inputs, comparison, profiles, ["missing_release"])
+    with pytest.raises(ValueError, match="no programme profile"):
+        release_windows(
+            inputs,
+            comparison,
+            profiles.loc[profiles["source_id"] != OTHER_RELEASE],
+            [OTHER_RELEASE],
+        )
+    only_excluded = comparison.loc[
+        (comparison["source_id"] != OTHER_RELEASE)
+        | comparison["geography_code"].isin(["CC", "PR"])
+    ]
+    with pytest.raises(ValueError, match="can be predicted"):
+        release_windows(inputs, only_excluded, profiles, [OTHER_RELEASE])
+
+
+def test_registry_years_keep_years_with_a_certificate_count() -> None:
+    inputs = synthetic_inputs()
+    comparison, profiles = synthetic_registries()
+    registry = registry_years(inputs, comparison, profiles, REGISTRIES)
+    assert list(registry["geography_code"]) == ["AA"] * 3 + ["DD"] * 3
+    assert list(registry["year"]) == [2016, 2017, 2018] * 2
+    assert (registry["period_start"] == registry["year"]).all()
+    assert (registry["period_end"] == registry["year"]).all()
+    assert list(registry["cases"]) == [54, 55, 56, 200, 201, 202]
+    # AA has fitted windows for 2012 to 2016 and 2018 to 2022. DD has none.
+    assert list(registry["in_fitted_window"]) == [True, False, True] + [False] * 3
+    assert list(registry["births_basis"]) == ["registry"] * 3 + ["certificate"] * 3
+    assert list(registry["outcome_group"]) == ["live_births"] * 3 + ["terminations"] * 3
+    assert list(registry["case_finding"]) == ["active"] * 3 + ["mixed"] * 3
+    aa, dd = registry.iloc[:3], registry.iloc[3:]
+    assert (aa["live_births"] == 40_500).all()
+    assert list(aa["certificate_births"]) == [40_000, 40_100, 40_200]
+    assert list(aa["certificate_cases"]) == [20, 20, 20]
+    # DD prints no live births, and the source hides its 2017 certificate count.
+    assert list(dd["live_births"]) == list(dd["certificate_births"])
+    assert list(dd["certificate_hidden"]) == [False, True, False]
+    assert pd.isna(dd["certificate_cases"].iloc[1])
+    assert dd["certificate_cases"].iloc[0] == 80
+
+
+def test_registry_years_reject_bad_series() -> None:
+    inputs = synthetic_inputs()
+    comparison, profiles = synthetic_registries()
+    aa = {"AA": REGISTRIES["AA"]}
+
+    def changed(**values) -> pd.DataFrame:
+        frame = comparison.copy()
+        row = (frame["source_id"] == REGISTRIES["AA"]) & (frame["period_start"] == 2017)
+        for name, value in values.items():
+            frame.loc[row, name] = value
+        return frame
+
+    with pytest.raises(ValueError, match="at least one registry"):
+        registry_years(inputs, comparison, profiles, {})
+    with pytest.raises(ValueError, match="not a state in the fit"):
+        registry_years(inputs, comparison, profiles, {"PR": REGISTRIES["AA"]})
+    with pytest.raises(ValueError, match="no annual series"):
+        registry_years(inputs, comparison, profiles, {"BB": REGISTRIES["AA"]})
+    with pytest.raises(ValueError, match="no programme profile"):
+        registry_years(inputs, comparison, synthetic_profiles(), aa)
+    with pytest.raises(ValueError, match="more than one year"):
+        registry_years(inputs, changed(period_end=2018), profiles, aa)
+    with pytest.raises(ValueError, match="more than once"):
+        registry_years(
+            inputs, changed(period_start=2016, period_end=2016), profiles, aa
+        )
+    with pytest.raises(ValueError, match="count is missing"):
+        registry_years(inputs, changed(surveillance_cases=np.nan), profiles, aa)
+    with pytest.raises(ValueError, match="statewide band"):
+        registry_years(inputs, changed(surveillance_live_births=30_000), profiles, aa)
+    early = comparison.loc[
+        (comparison["source_id"] != REGISTRIES["AA"])
+        | (comparison["period_start"] < 2016)
+    ]
+    with pytest.raises(ValueError, match="no year with a certificate count"):
+        registry_years(inputs, early, profiles, aa)
+
+
+def test_registry_window_overlap_sums_complete_windows() -> None:
+    inputs = synthetic_inputs()
+    comparison, _ = synthetic_registries()
+    overlap = registry_window_overlap(inputs, comparison, REGISTRIES)
+    # DD has no fitted window, so only AA's two windows appear.
+    assert list(overlap["geography_code"]) == ["AA", "AA"]
+    assert list(overlap["period_start"]) == [2012, 2018]
+    first, second = overlap.iloc[0], overlap.iloc[1]
+    assert first["registry_cases"] == 50 + 51 + 52 + 53 + 54
+    assert first["registry_to_window"] == pytest.approx(260 / 280)
+    # The registry series stops in 2018, before the second window ends.
+    assert np.isnan(second["registry_cases"])
+    assert np.isnan(second["registry_to_window"])
+
+
 def test_tracked_files_give_the_counts_in_the_design_note() -> None:
     """The design note of 17 December 2026 states these counts.
 
@@ -302,3 +531,42 @@ def test_tracked_files_give_the_counts_in_the_design_note() -> None:
     ).describe()
     assert kept["programmes_with_two_windows"] == 34
     assert kept["windows"] == 70
+
+
+def test_tracked_files_give_the_counts_for_the_comparisons() -> None:
+    """Counts on the tracked files of 18 December 2026.
+
+    A rebuilt surveillance database can change them. Update this test and the
+    model inventory together.
+    """
+    inputs = load_state_ratio_inputs(data_dir=REPO_ROOT)
+    comparison, profiles = load_surveillance_frames(REPO_ROOT)
+    windows, weights, excluded = release_windows(inputs, comparison, profiles)
+    assert windows.groupby("source_id").size().to_dict() == {
+        "nbdpn_2022_state_data_pdf": 29,
+        "nbdpn_2024_data_directory_pdf": 32,
+    }
+    assert set(windows.loc[~windows["in_fit"], "geography_code"]) == {"NH", "NV"}
+    assert windows.groupby("fitted_windows").size().to_dict() == {0: 2, 1: 17, 2: 42}
+    assert int(windows["definition_differs"].sum()) == 9
+    assert len(excluded) == 11
+    np.testing.assert_allclose(weights.sum(axis=1), 1.0)
+
+    registry = registry_years(inputs, comparison, profiles)
+    assert registry.groupby("geography_code").size().to_dict() == {
+        "MI": 7,
+        "NY": 7,
+        "TX": 8,
+    }
+    assert int((~registry["in_fitted_window"]).sum()) == 5
+    by_state = registry.groupby("geography_code")["births_basis"].first().to_dict()
+    assert by_state == {"MI": "registry", "NY": "registry", "TX": "certificate"}
+    assert not registry["certificate_hidden"].any()
+
+    overlap = registry_window_overlap(inputs, comparison).set_index(
+        ["geography_code", "period_start"]
+    )
+    assert len(overlap) == 5
+    assert overlap.at[("TX", 2018), "registry_cases"] == 2835
+    assert overlap.at[("TX", 2018), "window_cases"] == 2824
+    assert overlap.at[("MI", 2018), "registry_to_window"] == pytest.approx(727 / 794)

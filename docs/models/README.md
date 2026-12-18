@@ -164,18 +164,25 @@ Intervals are 89% equal-tailed. The command returns a non-zero status when numer
 
 ### Held-out checks
 
-`scripts/check_state_ratio_heldout.py` runs two checks from the design note. Each fits the model without some counts and then predicts them.
+`scripts/check_state_ratio_heldout.py` runs four checks from the design note. Two fit the model without some counts and then predict them. Two fit every count and compare the fit with counts it did not read.
 
 ```bash
 uv run python scripts/check_state_ratio_heldout.py --draws 4000 --tune 2000 --target-accept 0.99
 uv run python scripts/check_state_ratio_heldout.py --check leave-one-state-out --states TX MN
 uv run python scripts/check_state_ratio_heldout.py --check forward --last-year 2020
+uv run python scripts/check_state_ratio_heldout.py --check registries other-releases --draws 4000 --tune 2000 --target-accept 0.99
 ```
+
+The first command runs all four checks. `--check` takes one or more names.
 
 Use more draws and a higher target acceptance than the profile default, as the first command does. The spread terms mix slowly when a state's windows are withheld. With fewer draws a fit can fail numerical validation by a narrow margin.
 
 - **Leave one state out.** For each state with a fitted programme, the check withholds its surveillance windows and fits the rest. The fit still sees the state's certificate counts. It then treats the state as it treats a state with no programme. The check predicts the withheld surveillance counts. It tests the step from states with a programme to the rest.
 - **Forward in time.** The check fits certificate counts to 2020 and predicts the state counts for 2021–2024. It uses the 2018 and 2024 NBDPN releases, whose windows end by 2020. The main fit's later windows run to 2022 and would show the fit later cases. The check fits a model with a trend in each state's ratio and one with a constant ratio.
+- **Annual registries.** Texas, New York and Michigan publish a count for each year. The check fits every count once. It predicts each registry count for 2016 onwards, using the registry's own programme type. It compares the observed ratio of certificate prevalence to registry prevalence with the fitted ratio. It also compares the annual change of each series with the change the fit implies. A registry that prints no live births takes the state's certificate births.
+- **Other releases.** From the same fit, the check predicts the totals of the 2022 and 2024 NBDPN releases, whose periods are mostly 2014–2018 and 2016–2020. A programme outside the fit enters only when its release marks it statewide. `--other-releases` names other releases.
+
+The last two checks are not independent of the fit. The registries and the other releases come from programmes whose totals are in the fit, and most of their years lie inside a fitted window. The fit also holds the certificate counts. A large error points to revised counts, changed methods or a wrong trend. A small error is weak evidence. Each row records how far it overlaps the fit.
 
 Each prediction has three scores. Coverage is the share of counts inside the 89% predictive interval. The log error is the log of predicted over observed, so 0.1 means a prediction about 10% too high. The log score is the log of the predicted probability of the observed count. A higher log score is better. A hidden certificate count scores the predicted probability of a count from 1 to 9.
 
@@ -191,6 +198,13 @@ The run writes to `output/state_ratio/heldout/<timestamp>/`:
 | `forward/summary.csv` | Coverage and errors by model and year |
 | `forward/year_totals.csv` | Each model's national total by year beside the published total |
 | `forward/comparison.csv` | Difference in summed log score between the two models, with its standard error |
+| `registries/years.csv` | Each registry count beside its prediction, and the observed ratio beside the fitted ratio |
+| `registries/trends.csv` | Annual change of the ratio, registry prevalence and certificate prevalence: observed, fitted and predicted |
+| `registries/summary.csv` | Coverage and errors overall, by registry, and inside and outside the fitted windows |
+| `registries/window_overlap.csv` | Registry cases summed over each fitted window beside that window's total |
+| `other_releases/windows.csv` | Each total beside its prediction, with its overlap with the fit and whether the recorded definition differs |
+| `other_releases/summary.csv` | Coverage and errors by release, by number of fitted windows and by changed definition |
+| `other_releases/excluded_totals.csv` | Each total left out, with its reason |
 | `*/fits.csv`, `status.json`, `manifest.json` | Numerical validation of each fit, and provenance |
 
 Windows from one state share that state's errors, and so do its yearly counts. The standard error in `forward/comparison.csv` therefore treats states as the independent units. A fit that fails numerical validation stays in the tables and is named in `status.json`. The command then returns a non-zero status.
@@ -199,6 +213,6 @@ These checks test prediction. A forward check that favours the trend model shows
 
 ### Status
 
-The name `SSR001`, the reference programme type and the equal weights before 2016 are working defaults. The design note lists them as open decisions. The simulation-based calibration, the comparisons with annual registries and other releases, and stages 2 and 3 are not built. No fit of this model has been reviewed, so do not report its estimates yet. A [dated note](../../notes/20261218-state-ratio-heldout-checks.md) records one run of the held-out checks.
+The name `SSR001`, the reference programme type and the equal weights before 2016 are working defaults. The design note lists them as open decisions. The simulation-based calibration and stages 2 and 3 are not built. No fit of this model has been reviewed, so do not report its estimates yet. A [dated note](../../notes/20261218-state-ratio-heldout-checks.md) records one run of the four checks.
 
 `tests/test_state_ratio_data.py`, `tests/test_state_ratio_model.py` and `tests/test_state_ratio_checks.py` cover the input rules, the hidden-cell likelihood, the tables and the held-out scores. `uv run pytest -m slow tests/test_state_ratio_recovery.py` fits counts simulated from known values on the real design and checks that the model recovers them.
