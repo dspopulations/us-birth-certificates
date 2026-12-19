@@ -121,6 +121,13 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="Scenario: hold each state's ratio constant over the years.",
     )
     p.add_argument(
+        "--level-form",
+        choices=("centred", "non_centred"),
+        default="centred",
+        help="Variables the sampler moves for the state levels. The model and "
+        "its priors are the same in both forms.",
+    )
+    p.add_argument(
         "--keep-changed-definitions",
         action="store_true",
         help=(
@@ -305,6 +312,7 @@ def main(argv: list[str] | None = None) -> int:
         reference_outcome=ns.reference_outcome,
         reference_case_finding=ns.reference_case_finding,
         ratio_trend=not ns.constant_ratio,
+        level_form=ns.level_form,
     )
     cli_output.print_kv(
         "Specification",
@@ -313,6 +321,7 @@ def main(argv: list[str] | None = None) -> int:
             ("reference outcome", specification.reference_outcome),
             ("reference case finding", specification.reference_case_finding),
             ("ratio trend", specification.ratio_trend),
+            ("level form", specification.level_form),
         ],
     )
     save_csv(inputs.cells, out / "cells.csv")

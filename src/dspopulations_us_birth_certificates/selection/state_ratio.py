@@ -68,6 +68,7 @@ STATE_RATIO_TITLE = "State ratio of certificate to surveillance prevalence, stag
 
 Likelihood = Literal["negative_binomial", "poisson"]
 SurveillanceLikelihood = Literal["count", "normal"]
+LevelForm = Literal["centred", "non_centred"]
 
 DEFAULT_REFERENCE_OUTCOME = "fetal_deaths"
 DEFAULT_REFERENCE_CASE_FINDING = "active"
@@ -133,6 +134,18 @@ class StateRatioSpecification:
     normal distribution with the mean and variance of the count model, and
     correlates totals of one programme that share years. Windows that share
     years need it. The certificate counts keep the count model.
+
+    ``level_form`` chooses the variables the sampler moves for the state
+    levels of prevalence and the ratio. The prior and the likelihood are the
+    same in both forms, so the two forms differ only in how well the sampler
+    explores the posterior.
+
+    - ``"centred"`` moves each programme's log prevalence and each state's
+      log certificate prevalence. The counts fix these closely, so the form
+      suits spreads across states that are wide beside the counts' own noise.
+    - ``"non_centred"`` moves standard normal offsets for every state, scaled
+      by the spread across states. It suits spreads that are small beside
+      that noise.
     """
 
     likelihood: Likelihood = "negative_binomial"
@@ -140,9 +153,12 @@ class StateRatioSpecification:
     reference_outcome: str = DEFAULT_REFERENCE_OUTCOME
     reference_case_finding: str = DEFAULT_REFERENCE_CASE_FINDING
     ratio_trend: bool = True
+    level_form: LevelForm = "centred"
     priors: StateRatioPriors = field(default_factory=StateRatioPriors)
 
     def __post_init__(self) -> None:
+        if self.level_form not in ("centred", "non_centred"):
+            raise ValueError("level_form must be 'centred' or 'non_centred'")
         if self.likelihood not in ("negative_binomial", "poisson"):
             raise ValueError("likelihood must be 'negative_binomial' or 'poisson'")
         if self.surveillance_likelihood not in ("count", "normal"):
@@ -161,6 +177,7 @@ class StateRatioSpecification:
             "reference_outcome": self.reference_outcome,
             "reference_case_finding": self.reference_case_finding,
             "ratio_trend": self.ratio_trend,
+            "level_form": self.level_form,
             "priors": self.priors.to_dict(),
         }
 
@@ -358,15 +375,20 @@ def build_state_ratio_model(
         )
         own_type = outcome[design.state_outcome] + method[design.state_case_finding]
 
-        # Levels. The sampler moves the quantities the counts fix well, so
-        # that one shared term does not shift many state terms at once:
+        # Levels. The joint prior is the same in both forms:
+        # ``a ~ Normal(level, sd)`` and ``c ~ Normal(level, sd)`` across states.
+        #
+        # The centred form moves the quantities the counts fix well, so that
+        # one shared term does not shift many state terms at once:
         #
         # - a programme's own log prevalence, ``a + u``, where a state has a
         #   programme, and a standard normal offset where it has none;
         # - the state's log certificate prevalence, ``a + c``.
         #
-        # ``a`` and ``c`` follow from these. The joint prior is unchanged:
-        # ``a ~ Normal(level, sd)`` and ``c ~ Normal(level, sd)`` across states.
+        # ``a`` and ``c`` follow from these. When a spread is small beside the
+        # counts' own noise, the sampler cannot move through the narrow region
+        # near a spread of zero, and it diverges. The non-centred form moves a
+        # standard normal offset for each state in both levels instead.
         prevalence_level = pm.Normal(
             "prevalence_log_level",
             mu=float(np.log(priors.prevalence_level)),
@@ -375,25 +397,36 @@ def build_state_ratio_model(
         prevalence_state_sd = pm.HalfNormal(
             "prevalence_log_level_state_sd", sigma=priors.prevalence_state_sigma
         )
-        with_programme = design.programme_states
-        without_programme = design.other_states
-        programme_log_prevalence = pm.Normal(
-            "programme_log_prevalence",
-            mu=prevalence_level + own_type[with_programme],
-            sigma=prevalence_state_sd,
-            dims="programme_state",
-        )
-        a = pt.set_subtensor(
-            pt.zeros(len(inputs.states))[with_programme],
-            programme_log_prevalence - own_type[with_programme],
-        )
-        if len(without_programme):
-            other_raw = pm.Normal(
-                "prevalence_log_level_state_raw", mu=0.0, sigma=1.0, dims="other_state"
+        non_centred = spec.level_form == "non_centred"
+        if non_centred:
+            prevalence_raw = pm.Normal(
+                "prevalence_log_level_state_raw", mu=0.0, sigma=1.0, dims="state"
+            )
+            a = prevalence_level + prevalence_state_sd * prevalence_raw
+        else:
+            with_programme = design.programme_states
+            without_programme = design.other_states
+            programme_log_prevalence = pm.Normal(
+                "programme_log_prevalence",
+                mu=prevalence_level + own_type[with_programme],
+                sigma=prevalence_state_sd,
+                dims="programme_state",
             )
             a = pt.set_subtensor(
-                a[without_programme], prevalence_level + prevalence_state_sd * other_raw
+                pt.zeros(len(inputs.states))[with_programme],
+                programme_log_prevalence - own_type[with_programme],
             )
+            if len(without_programme):
+                other_raw = pm.Normal(
+                    "prevalence_log_level_state_raw",
+                    mu=0.0,
+                    sigma=1.0,
+                    dims="other_state",
+                )
+                a = pt.set_subtensor(
+                    a[without_programme],
+                    prevalence_level + prevalence_state_sd * other_raw,
+                )
         ratio_level = pm.Normal(
             "ratio_log_level",
             mu=float(np.log(priors.ratio_level)),
@@ -402,13 +435,19 @@ def build_state_ratio_model(
         ratio_state_sd = pm.HalfNormal(
             "ratio_log_level_state_sd", sigma=priors.ratio_state_sigma
         )
-        certificate_log_prevalence = pm.Normal(
-            "certificate_log_prevalence",
-            mu=a + ratio_level,
-            sigma=ratio_state_sd,
-            dims="state",
-        )
-        c = certificate_log_prevalence - a
+        if non_centred:
+            ratio_raw = pm.Normal(
+                "ratio_log_level_state_raw", mu=0.0, sigma=1.0, dims="state"
+            )
+            c = ratio_level + ratio_state_sd * ratio_raw
+        else:
+            certificate_log_prevalence = pm.Normal(
+                "certificate_log_prevalence",
+                mu=a + ratio_level,
+                sigma=ratio_state_sd,
+                dims="state",
+            )
+            c = certificate_log_prevalence - a
 
         def trend_term(name: str, centre_sigma: float, spread: float):
             # Trends. Few states have enough counts to fix their own trend, so
@@ -699,10 +738,11 @@ def state_ratio_point(
 ) -> dict[str, Any]:
     """Values of the model's free variables that reproduce ``truth``.
 
-    The model samples programme and certificate levels, not ``a`` and ``c``.
-    This maps known state terms to those variables, on their natural scales.
-    Shared levels and spreads are set to the mean and standard deviation of
-    the state terms.
+    The centred form samples programme and certificate levels, and the
+    non-centred form samples standard normal offsets, not ``a`` and ``c``.
+    This maps known state terms to the variables of the specification's form,
+    on their natural scales. Shared levels and spreads are set to the mean and
+    standard deviation of the state terms.
     """
     spec = specification or StateRatioSpecification()
     design = state_ratio_design(inputs, spec)
@@ -718,15 +758,24 @@ def state_ratio_point(
     point: dict[str, Any] = {
         "prevalence_log_level": float(np.mean(a)),
         "prevalence_log_level_state_sd": spread(a),
-        "programme_log_prevalence": (a + own_type)[design.programme_states],
         "ratio_log_level": float(np.mean(c)),
         "ratio_log_level_state_sd": spread(c),
-        "certificate_log_prevalence": a + c,
     }
-    if len(design.other_states):
-        point["prevalence_log_level_state_raw"] = (
-            a[design.other_states] - point["prevalence_log_level"]
-        ) / point["prevalence_log_level_state_sd"]
+    prevalence_raw = (a - point["prevalence_log_level"]) / point[
+        "prevalence_log_level_state_sd"
+    ]
+    if spec.level_form == "non_centred":
+        point["prevalence_log_level_state_raw"] = prevalence_raw
+        point["ratio_log_level_state_raw"] = (c - point["ratio_log_level"]) / point[
+            "ratio_log_level_state_sd"
+        ]
+    else:
+        point["programme_log_prevalence"] = (a + own_type)[design.programme_states]
+        point["certificate_log_prevalence"] = a + c
+        if len(design.other_states):
+            point["prevalence_log_level_state_raw"] = prevalence_raw[
+                design.other_states
+            ]
     trends = [("prevalence_trend", np.asarray(truth.prevalence_trend, dtype=float))]
     if spec.ratio_trend:
         trends.append(("ratio_trend", np.asarray(truth.ratio_trend, dtype=float)))

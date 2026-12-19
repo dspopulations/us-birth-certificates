@@ -3,7 +3,7 @@
 
 """Checks for the stage 1 state ratio model.
 
-AI-assisted by Claude Code (Fable 5.2).
+AI-assisted by Claude Code (Fable 5.2), revised with Claude Code (Opus 5.5).
 """
 
 from __future__ import annotations
@@ -137,6 +137,50 @@ def test_model_means_match_numpy_at_known_parameters(keep_changed: bool) -> None
         (births * prevalence * expected["ratio"]).sum(axis=0)
         / (births * prevalence).sum(axis=0),
     )
+
+
+def test_both_level_forms_give_the_same_model() -> None:
+    # The forms change the variables the sampler moves. At the same parameter
+    # values they give the same means and the same likelihood.
+    inputs = synthetic_inputs()
+    truth = _truth(inputs, surveillance_extra_cv=0.07)
+    centred = StateRatioSpecification()
+    non_centred = StateRatioSpecification(level_form="non_centred")
+    assert centred.to_dict()["level_form"] == "centred"
+    assert non_centred.to_dict()["level_form"] == "non_centred"
+    models = {
+        spec.level_form: build_state_ratio_model(inputs, spec)
+        for spec in (centred, non_centred)
+    }
+    points = {
+        spec.level_form: state_ratio_point(inputs, truth, spec)
+        for spec in (centred, non_centred)
+    }
+    free = {name: {v.name for v in model.free_RVs} for name, model in models.items()}
+    assert {"programme_log_prevalence", "certificate_log_prevalence"} <= free["centred"]
+    assert (
+        not {"programme_log_prevalence", "certificate_log_prevalence"}
+        & free["non_centred"]
+    )
+    assert "ratio_log_level_state_raw" in free["non_centred"]
+    assert models["non_centred"]["prevalence_log_level_state_raw"].eval().shape == (
+        len(inputs.states),
+    )
+    expected = expected_counts(inputs, truth)
+    for form in ("centred", "non_centred"):
+        values = _evaluate(models[form], points[form], MEANS)
+        for name, value in zip(MEANS, values, strict=True):
+            np.testing.assert_allclose(
+                value, expected[name], rtol=1e-10, err_msg=f"{form} {name}"
+            )
+    np.testing.assert_allclose(
+        _surveillance_logp(models["centred"], points["centred"]),
+        _surveillance_logp(models["non_centred"], points["non_centred"]),
+        rtol=1e-10,
+    )
+    with pytest.raises(ValueError, match="level_form"):
+        StateRatioSpecification(level_form="partial")  # ty: ignore[invalid-argument-type]
+        # The test passes an invalid value on purpose.
 
 
 @pytest.mark.parametrize("likelihood", ["negative_binomial", "poisson"])

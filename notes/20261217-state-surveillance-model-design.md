@@ -1,13 +1,16 @@
 > [!NOTE]
 > AI-assisted draft by Claude Code (Fable 5.2).
 
+> [!NOTE]
+> AI-assisted revision by Claude Code (Opus 5.5).
+
 # Design for a state-level model of certificate and surveillance counts
 
 Design dated 17 December 2026. It proposes a model and the checks to run on it. Counts quoted here come from the tracked files on that date.
 
 Status on 18 December 2026: stage 1 is built as `SSR001`, with steps 1 to 3 of the [outline](#implementation-outline), a parameter-recovery test, checks 6 to 9, check 11, a stage 1 form of check 10 and the stage 1 scenarios of check 12. The scenario for `f` waits for stage 2, because stage 1 has no such term. Check 10 as written also waits for stage 2. The [model inventory](../docs/models/README.md#state-ratio-model) describes the model. No fit has been reviewed. The remaining checks and stages 2 and 3 are not built. A [results note](20261218-state-ratio-heldout-checks.md) of 18 December 2026 records one run of checks 6 to 11 and of the scenarios.
 
-Status on 19 December 2026: the built model adds one rule to those [below](#which-surveillance-counts-enter-the-fit). An earlier or other total must cover the state, as the 2026 total must. Minnesota's 2012–2016 total covers about 39% of the live births per year of its 2018–2022 total, so the main fit drops it. The main fit then has 24 programmes with two windows, not the 25 stated below. The model inventory gives the rule.
+Status on 19 December 2026: the built model adds one rule to those [below](#which-surveillance-counts-enter-the-fit). An earlier or other total must cover the state, as the 2026 total must. Minnesota's 2012–2016 total covers about 39% of the live births per year of its 2018–2022 total, so the main fit drops it. The main fit then has 24 programmes with two windows, not the 25 stated below. The model inventory gives the rule. The simulation-based calibration of [check 3](#numerical-and-simulation-checks) is also built for stage 1, as its own script. Its case for stage 2 waits for stage 2. The built model also offers a non-centred form of the state levels. The results note records a calibration run with each form.
 
 ## Summary
 

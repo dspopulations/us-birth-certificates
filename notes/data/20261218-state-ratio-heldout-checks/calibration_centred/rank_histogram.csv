@@ -1,0 +1,757 @@
+fits,variable,group,bin,count,expected
+all,prevalence_log_level,shared,0,8,10.945273631840797
+all,prevalence_log_level,shared,1,7,9.950248756218906
+all,prevalence_log_level,shared,2,8,9.950248756218906
+all,prevalence_log_level,shared,3,5,9.950248756218906
+all,prevalence_log_level,shared,4,6,9.950248756218906
+all,prevalence_log_level,shared,5,9,9.950248756218906
+all,prevalence_log_level,shared,6,7,9.950248756218906
+all,prevalence_log_level,shared,7,10,9.950248756218906
+all,prevalence_log_level,shared,8,14,9.950248756218906
+all,prevalence_log_level,shared,9,15,9.950248756218906
+all,prevalence_log_level,shared,10,12,9.950248756218906
+all,prevalence_log_level,shared,11,8,9.950248756218906
+all,prevalence_log_level,shared,12,12,9.950248756218906
+all,prevalence_log_level,shared,13,8,9.950248756218906
+all,prevalence_log_level,shared,14,9,9.950248756218906
+all,prevalence_log_level,shared,15,19,9.950248756218906
+all,prevalence_log_level,shared,16,10,9.950248756218906
+all,prevalence_log_level,shared,17,11,9.950248756218906
+all,prevalence_log_level,shared,18,14,9.950248756218906
+all,prevalence_log_level,shared,19,8,9.950248756218906
+all,prevalence_log_level_state_sd,shared,0,15,10.945273631840797
+all,prevalence_log_level_state_sd,shared,1,15,9.950248756218906
+all,prevalence_log_level_state_sd,shared,2,10,9.950248756218906
+all,prevalence_log_level_state_sd,shared,3,8,9.950248756218906
+all,prevalence_log_level_state_sd,shared,4,6,9.950248756218906
+all,prevalence_log_level_state_sd,shared,5,10,9.950248756218906
+all,prevalence_log_level_state_sd,shared,6,5,9.950248756218906
+all,prevalence_log_level_state_sd,shared,7,12,9.950248756218906
+all,prevalence_log_level_state_sd,shared,8,12,9.950248756218906
+all,prevalence_log_level_state_sd,shared,9,11,9.950248756218906
+all,prevalence_log_level_state_sd,shared,10,15,9.950248756218906
+all,prevalence_log_level_state_sd,shared,11,11,9.950248756218906
+all,prevalence_log_level_state_sd,shared,12,6,9.950248756218906
+all,prevalence_log_level_state_sd,shared,13,9,9.950248756218906
+all,prevalence_log_level_state_sd,shared,14,6,9.950248756218906
+all,prevalence_log_level_state_sd,shared,15,3,9.950248756218906
+all,prevalence_log_level_state_sd,shared,16,11,9.950248756218906
+all,prevalence_log_level_state_sd,shared,17,11,9.950248756218906
+all,prevalence_log_level_state_sd,shared,18,12,9.950248756218906
+all,prevalence_log_level_state_sd,shared,19,12,9.950248756218906
+all,ratio_log_level,shared,0,10,10.945273631840797
+all,ratio_log_level,shared,1,14,9.950248756218906
+all,ratio_log_level,shared,2,13,9.950248756218906
+all,ratio_log_level,shared,3,10,9.950248756218906
+all,ratio_log_level,shared,4,12,9.950248756218906
+all,ratio_log_level,shared,5,12,9.950248756218906
+all,ratio_log_level,shared,6,7,9.950248756218906
+all,ratio_log_level,shared,7,10,9.950248756218906
+all,ratio_log_level,shared,8,7,9.950248756218906
+all,ratio_log_level,shared,9,16,9.950248756218906
+all,ratio_log_level,shared,10,7,9.950248756218906
+all,ratio_log_level,shared,11,9,9.950248756218906
+all,ratio_log_level,shared,12,12,9.950248756218906
+all,ratio_log_level,shared,13,11,9.950248756218906
+all,ratio_log_level,shared,14,11,9.950248756218906
+all,ratio_log_level,shared,15,10,9.950248756218906
+all,ratio_log_level,shared,16,12,9.950248756218906
+all,ratio_log_level,shared,17,4,9.950248756218906
+all,ratio_log_level,shared,18,8,9.950248756218906
+all,ratio_log_level,shared,19,5,9.950248756218906
+all,ratio_log_level_state_sd,shared,0,15,10.945273631840797
+all,ratio_log_level_state_sd,shared,1,10,9.950248756218906
+all,ratio_log_level_state_sd,shared,2,6,9.950248756218906
+all,ratio_log_level_state_sd,shared,3,11,9.950248756218906
+all,ratio_log_level_state_sd,shared,4,11,9.950248756218906
+all,ratio_log_level_state_sd,shared,5,5,9.950248756218906
+all,ratio_log_level_state_sd,shared,6,13,9.950248756218906
+all,ratio_log_level_state_sd,shared,7,7,9.950248756218906
+all,ratio_log_level_state_sd,shared,8,8,9.950248756218906
+all,ratio_log_level_state_sd,shared,9,11,9.950248756218906
+all,ratio_log_level_state_sd,shared,10,10,9.950248756218906
+all,ratio_log_level_state_sd,shared,11,9,9.950248756218906
+all,ratio_log_level_state_sd,shared,12,7,9.950248756218906
+all,ratio_log_level_state_sd,shared,13,6,9.950248756218906
+all,ratio_log_level_state_sd,shared,14,16,9.950248756218906
+all,ratio_log_level_state_sd,shared,15,8,9.950248756218906
+all,ratio_log_level_state_sd,shared,16,9,9.950248756218906
+all,ratio_log_level_state_sd,shared,17,11,9.950248756218906
+all,ratio_log_level_state_sd,shared,18,15,9.950248756218906
+all,ratio_log_level_state_sd,shared,19,12,9.950248756218906
+all,prevalence_trend,shared,0,12,10.945273631840797
+all,prevalence_trend,shared,1,8,9.950248756218906
+all,prevalence_trend,shared,2,9,9.950248756218906
+all,prevalence_trend,shared,3,15,9.950248756218906
+all,prevalence_trend,shared,4,5,9.950248756218906
+all,prevalence_trend,shared,5,12,9.950248756218906
+all,prevalence_trend,shared,6,6,9.950248756218906
+all,prevalence_trend,shared,7,8,9.950248756218906
+all,prevalence_trend,shared,8,8,9.950248756218906
+all,prevalence_trend,shared,9,3,9.950248756218906
+all,prevalence_trend,shared,10,7,9.950248756218906
+all,prevalence_trend,shared,11,8,9.950248756218906
+all,prevalence_trend,shared,12,11,9.950248756218906
+all,prevalence_trend,shared,13,14,9.950248756218906
+all,prevalence_trend,shared,14,11,9.950248756218906
+all,prevalence_trend,shared,15,11,9.950248756218906
+all,prevalence_trend,shared,16,9,9.950248756218906
+all,prevalence_trend,shared,17,21,9.950248756218906
+all,prevalence_trend,shared,18,10,9.950248756218906
+all,prevalence_trend,shared,19,12,9.950248756218906
+all,prevalence_trend_state_sd,shared,0,8,10.945273631840797
+all,prevalence_trend_state_sd,shared,1,10,9.950248756218906
+all,prevalence_trend_state_sd,shared,2,10,9.950248756218906
+all,prevalence_trend_state_sd,shared,3,9,9.950248756218906
+all,prevalence_trend_state_sd,shared,4,16,9.950248756218906
+all,prevalence_trend_state_sd,shared,5,7,9.950248756218906
+all,prevalence_trend_state_sd,shared,6,6,9.950248756218906
+all,prevalence_trend_state_sd,shared,7,15,9.950248756218906
+all,prevalence_trend_state_sd,shared,8,6,9.950248756218906
+all,prevalence_trend_state_sd,shared,9,8,9.950248756218906
+all,prevalence_trend_state_sd,shared,10,14,9.950248756218906
+all,prevalence_trend_state_sd,shared,11,8,9.950248756218906
+all,prevalence_trend_state_sd,shared,12,11,9.950248756218906
+all,prevalence_trend_state_sd,shared,13,11,9.950248756218906
+all,prevalence_trend_state_sd,shared,14,17,9.950248756218906
+all,prevalence_trend_state_sd,shared,15,7,9.950248756218906
+all,prevalence_trend_state_sd,shared,16,12,9.950248756218906
+all,prevalence_trend_state_sd,shared,17,7,9.950248756218906
+all,prevalence_trend_state_sd,shared,18,9,9.950248756218906
+all,prevalence_trend_state_sd,shared,19,9,9.950248756218906
+all,ratio_trend,shared,0,16,10.945273631840797
+all,ratio_trend,shared,1,13,9.950248756218906
+all,ratio_trend,shared,2,10,9.950248756218906
+all,ratio_trend,shared,3,8,9.950248756218906
+all,ratio_trend,shared,4,10,9.950248756218906
+all,ratio_trend,shared,5,15,9.950248756218906
+all,ratio_trend,shared,6,9,9.950248756218906
+all,ratio_trend,shared,7,11,9.950248756218906
+all,ratio_trend,shared,8,7,9.950248756218906
+all,ratio_trend,shared,9,5,9.950248756218906
+all,ratio_trend,shared,10,9,9.950248756218906
+all,ratio_trend,shared,11,9,9.950248756218906
+all,ratio_trend,shared,12,10,9.950248756218906
+all,ratio_trend,shared,13,11,9.950248756218906
+all,ratio_trend,shared,14,5,9.950248756218906
+all,ratio_trend,shared,15,6,9.950248756218906
+all,ratio_trend,shared,16,14,9.950248756218906
+all,ratio_trend,shared,17,7,9.950248756218906
+all,ratio_trend,shared,18,15,9.950248756218906
+all,ratio_trend,shared,19,10,9.950248756218906
+all,ratio_trend_state_sd,shared,0,9,10.945273631840797
+all,ratio_trend_state_sd,shared,1,10,9.950248756218906
+all,ratio_trend_state_sd,shared,2,7,9.950248756218906
+all,ratio_trend_state_sd,shared,3,12,9.950248756218906
+all,ratio_trend_state_sd,shared,4,10,9.950248756218906
+all,ratio_trend_state_sd,shared,5,9,9.950248756218906
+all,ratio_trend_state_sd,shared,6,19,9.950248756218906
+all,ratio_trend_state_sd,shared,7,7,9.950248756218906
+all,ratio_trend_state_sd,shared,8,8,9.950248756218906
+all,ratio_trend_state_sd,shared,9,10,9.950248756218906
+all,ratio_trend_state_sd,shared,10,11,9.950248756218906
+all,ratio_trend_state_sd,shared,11,6,9.950248756218906
+all,ratio_trend_state_sd,shared,12,11,9.950248756218906
+all,ratio_trend_state_sd,shared,13,9,9.950248756218906
+all,ratio_trend_state_sd,shared,14,12,9.950248756218906
+all,ratio_trend_state_sd,shared,15,7,9.950248756218906
+all,ratio_trend_state_sd,shared,16,12,9.950248756218906
+all,ratio_trend_state_sd,shared,17,11,9.950248756218906
+all,ratio_trend_state_sd,shared,18,10,9.950248756218906
+all,ratio_trend_state_sd,shared,19,10,9.950248756218906
+all,outcome_effect,shared,0,19,21.890547263681594
+all,outcome_effect,shared,1,19,19.900497512437813
+all,outcome_effect,shared,2,27,19.900497512437813
+all,outcome_effect,shared,3,28,19.900497512437813
+all,outcome_effect,shared,4,25,19.900497512437813
+all,outcome_effect,shared,5,19,19.900497512437813
+all,outcome_effect,shared,6,25,19.900497512437813
+all,outcome_effect,shared,7,15,19.900497512437813
+all,outcome_effect,shared,8,23,19.900497512437813
+all,outcome_effect,shared,9,11,19.900497512437813
+all,outcome_effect,shared,10,25,19.900497512437813
+all,outcome_effect,shared,11,18,19.900497512437813
+all,outcome_effect,shared,12,13,19.900497512437813
+all,outcome_effect,shared,13,15,19.900497512437813
+all,outcome_effect,shared,14,25,19.900497512437813
+all,outcome_effect,shared,15,22,19.900497512437813
+all,outcome_effect,shared,16,11,19.900497512437813
+all,outcome_effect,shared,17,20,19.900497512437813
+all,outcome_effect,shared,18,19,19.900497512437813
+all,outcome_effect,shared,19,21,19.900497512437813
+all,case_finding_effect,shared,0,31,32.83582089552239
+all,case_finding_effect,shared,1,35,29.850746268656717
+all,case_finding_effect,shared,2,40,29.850746268656717
+all,case_finding_effect,shared,3,40,29.850746268656717
+all,case_finding_effect,shared,4,28,29.850746268656717
+all,case_finding_effect,shared,5,26,29.850746268656717
+all,case_finding_effect,shared,6,30,29.850746268656717
+all,case_finding_effect,shared,7,31,29.850746268656717
+all,case_finding_effect,shared,8,37,29.850746268656717
+all,case_finding_effect,shared,9,40,29.850746268656717
+all,case_finding_effect,shared,10,25,29.850746268656717
+all,case_finding_effect,shared,11,29,29.850746268656717
+all,case_finding_effect,shared,12,31,29.850746268656717
+all,case_finding_effect,shared,13,36,29.850746268656717
+all,case_finding_effect,shared,14,22,29.850746268656717
+all,case_finding_effect,shared,15,36,29.850746268656717
+all,case_finding_effect,shared,16,22,29.850746268656717
+all,case_finding_effect,shared,17,21,29.850746268656717
+all,case_finding_effect,shared,18,21,29.850746268656717
+all,case_finding_effect,shared,19,19,29.850746268656717
+all,surveillance_extra_cv,shared,0,12,10.945273631840797
+all,surveillance_extra_cv,shared,1,11,9.950248756218906
+all,surveillance_extra_cv,shared,2,10,9.950248756218906
+all,surveillance_extra_cv,shared,3,13,9.950248756218906
+all,surveillance_extra_cv,shared,4,12,9.950248756218906
+all,surveillance_extra_cv,shared,5,9,9.950248756218906
+all,surveillance_extra_cv,shared,6,8,9.950248756218906
+all,surveillance_extra_cv,shared,7,6,9.950248756218906
+all,surveillance_extra_cv,shared,8,10,9.950248756218906
+all,surveillance_extra_cv,shared,9,9,9.950248756218906
+all,surveillance_extra_cv,shared,10,10,9.950248756218906
+all,surveillance_extra_cv,shared,11,10,9.950248756218906
+all,surveillance_extra_cv,shared,12,7,9.950248756218906
+all,surveillance_extra_cv,shared,13,7,9.950248756218906
+all,surveillance_extra_cv,shared,14,14,9.950248756218906
+all,surveillance_extra_cv,shared,15,8,9.950248756218906
+all,surveillance_extra_cv,shared,16,10,9.950248756218906
+all,surveillance_extra_cv,shared,17,11,9.950248756218906
+all,surveillance_extra_cv,shared,18,9,9.950248756218906
+all,surveillance_extra_cv,shared,19,14,9.950248756218906
+all,certificate_extra_cv,shared,0,8,10.945273631840797
+all,certificate_extra_cv,shared,1,14,9.950248756218906
+all,certificate_extra_cv,shared,2,9,9.950248756218906
+all,certificate_extra_cv,shared,3,15,9.950248756218906
+all,certificate_extra_cv,shared,4,8,9.950248756218906
+all,certificate_extra_cv,shared,5,14,9.950248756218906
+all,certificate_extra_cv,shared,6,7,9.950248756218906
+all,certificate_extra_cv,shared,7,9,9.950248756218906
+all,certificate_extra_cv,shared,8,10,9.950248756218906
+all,certificate_extra_cv,shared,9,13,9.950248756218906
+all,certificate_extra_cv,shared,10,7,9.950248756218906
+all,certificate_extra_cv,shared,11,7,9.950248756218906
+all,certificate_extra_cv,shared,12,9,9.950248756218906
+all,certificate_extra_cv,shared,13,14,9.950248756218906
+all,certificate_extra_cv,shared,14,9,9.950248756218906
+all,certificate_extra_cv,shared,15,12,9.950248756218906
+all,certificate_extra_cv,shared,16,9,9.950248756218906
+all,certificate_extra_cv,shared,17,9,9.950248756218906
+all,certificate_extra_cv,shared,18,6,9.950248756218906
+all,certificate_extra_cv,shared,19,11,9.950248756218906
+all,national_ratio,national,0,43,32.83582089552239
+all,national_ratio,national,1,35,29.850746268656717
+all,national_ratio,national,2,31,29.850746268656717
+all,national_ratio,national,3,23,29.850746268656717
+all,national_ratio,national,4,31,29.850746268656717
+all,national_ratio,national,5,35,29.850746268656717
+all,national_ratio,national,6,37,29.850746268656717
+all,national_ratio,national,7,38,29.850746268656717
+all,national_ratio,national,8,30,29.850746268656717
+all,national_ratio,national,9,30,29.850746268656717
+all,national_ratio,national,10,36,29.850746268656717
+all,national_ratio,national,11,29,29.850746268656717
+all,national_ratio,national,12,27,29.850746268656717
+all,national_ratio,national,13,29,29.850746268656717
+all,national_ratio,national,14,35,29.850746268656717
+all,national_ratio,national,15,21,29.850746268656717
+all,national_ratio,national,16,30,29.850746268656717
+all,national_ratio,national,17,23,29.850746268656717
+all,national_ratio,national,18,23,29.850746268656717
+all,national_ratio,national,19,14,29.850746268656717
+all,national_ratio_annual_change,national,0,11,10.945273631840797
+all,national_ratio_annual_change,national,1,13,9.950248756218906
+all,national_ratio_annual_change,national,2,17,9.950248756218906
+all,national_ratio_annual_change,national,3,5,9.950248756218906
+all,national_ratio_annual_change,national,4,12,9.950248756218906
+all,national_ratio_annual_change,national,5,9,9.950248756218906
+all,national_ratio_annual_change,national,6,9,9.950248756218906
+all,national_ratio_annual_change,national,7,5,9.950248756218906
+all,national_ratio_annual_change,national,8,13,9.950248756218906
+all,national_ratio_annual_change,national,9,13,9.950248756218906
+all,national_ratio_annual_change,national,10,5,9.950248756218906
+all,national_ratio_annual_change,national,11,7,9.950248756218906
+all,national_ratio_annual_change,national,12,11,9.950248756218906
+all,national_ratio_annual_change,national,13,10,9.950248756218906
+all,national_ratio_annual_change,national,14,11,9.950248756218906
+all,national_ratio_annual_change,national,15,14,9.950248756218906
+all,national_ratio_annual_change,national,16,9,9.950248756218906
+all,national_ratio_annual_change,national,17,7,9.950248756218906
+all,national_ratio_annual_change,national,18,11,9.950248756218906
+all,national_ratio_annual_change,national,19,8,9.950248756218906
+all,national_surveillance_prevalence,national,0,8,10.945273631840797
+all,national_surveillance_prevalence,national,1,5,9.950248756218906
+all,national_surveillance_prevalence,national,2,9,9.950248756218906
+all,national_surveillance_prevalence,national,3,5,9.950248756218906
+all,national_surveillance_prevalence,national,4,7,9.950248756218906
+all,national_surveillance_prevalence,national,5,13,9.950248756218906
+all,national_surveillance_prevalence,national,6,13,9.950248756218906
+all,national_surveillance_prevalence,national,7,10,9.950248756218906
+all,national_surveillance_prevalence,national,8,8,9.950248756218906
+all,national_surveillance_prevalence,national,9,12,9.950248756218906
+all,national_surveillance_prevalence,national,10,8,9.950248756218906
+all,national_surveillance_prevalence,national,11,17,9.950248756218906
+all,national_surveillance_prevalence,national,12,5,9.950248756218906
+all,national_surveillance_prevalence,national,13,14,9.950248756218906
+all,national_surveillance_prevalence,national,14,12,9.950248756218906
+all,national_surveillance_prevalence,national,15,11,9.950248756218906
+all,national_surveillance_prevalence,national,16,7,9.950248756218906
+all,national_surveillance_prevalence,national,17,14,9.950248756218906
+all,national_surveillance_prevalence,national,18,10,9.950248756218906
+all,national_surveillance_prevalence,national,19,12,9.950248756218906
+all,ratio,programme,0,459,394.02985074626866
+all,ratio,programme,1,396,358.2089552238806
+all,ratio,programme,2,408,358.2089552238806
+all,ratio,programme,3,388,358.2089552238806
+all,ratio,programme,4,397,358.2089552238806
+all,ratio,programme,5,360,358.2089552238806
+all,ratio,programme,6,383,358.2089552238806
+all,ratio,programme,7,378,358.2089552238806
+all,ratio,programme,8,352,358.2089552238806
+all,ratio,programme,9,385,358.2089552238806
+all,ratio,programme,10,345,358.2089552238806
+all,ratio,programme,11,344,358.2089552238806
+all,ratio,programme,12,348,358.2089552238806
+all,ratio,programme,13,358,358.2089552238806
+all,ratio,programme,14,339,358.2089552238806
+all,ratio,programme,15,335,358.2089552238806
+all,ratio,programme,16,340,358.2089552238806
+all,ratio,programme,17,337,358.2089552238806
+all,ratio,programme,18,289,358.2089552238806
+all,ratio,programme,19,259,358.2089552238806
+all,ratio,no programme,0,195,164.17910447761193
+all,ratio,no programme,1,185,149.2537313432836
+all,ratio,no programme,2,176,149.2537313432836
+all,ratio,no programme,3,161,149.2537313432836
+all,ratio,no programme,4,144,149.2537313432836
+all,ratio,no programme,5,148,149.2537313432836
+all,ratio,no programme,6,154,149.2537313432836
+all,ratio,no programme,7,136,149.2537313432836
+all,ratio,no programme,8,170,149.2537313432836
+all,ratio,no programme,9,150,149.2537313432836
+all,ratio,no programme,10,140,149.2537313432836
+all,ratio,no programme,11,159,149.2537313432836
+all,ratio,no programme,12,139,149.2537313432836
+all,ratio,no programme,13,145,149.2537313432836
+all,ratio,no programme,14,139,149.2537313432836
+all,ratio,no programme,15,147,149.2537313432836
+all,ratio,no programme,16,139,149.2537313432836
+all,ratio,no programme,17,135,149.2537313432836
+all,ratio,no programme,18,136,149.2537313432836
+all,ratio,no programme,19,102,149.2537313432836
+all,surveillance_prevalence,programme,0,282,394.02985074626866
+all,surveillance_prevalence,programme,1,315,358.2089552238806
+all,surveillance_prevalence,programme,2,298,358.2089552238806
+all,surveillance_prevalence,programme,3,288,358.2089552238806
+all,surveillance_prevalence,programme,4,315,358.2089552238806
+all,surveillance_prevalence,programme,5,345,358.2089552238806
+all,surveillance_prevalence,programme,6,340,358.2089552238806
+all,surveillance_prevalence,programme,7,348,358.2089552238806
+all,surveillance_prevalence,programme,8,360,358.2089552238806
+all,surveillance_prevalence,programme,9,366,358.2089552238806
+all,surveillance_prevalence,programme,10,353,358.2089552238806
+all,surveillance_prevalence,programme,11,416,358.2089552238806
+all,surveillance_prevalence,programme,12,386,358.2089552238806
+all,surveillance_prevalence,programme,13,385,358.2089552238806
+all,surveillance_prevalence,programme,14,334,358.2089552238806
+all,surveillance_prevalence,programme,15,379,358.2089552238806
+all,surveillance_prevalence,programme,16,416,358.2089552238806
+all,surveillance_prevalence,programme,17,399,358.2089552238806
+all,surveillance_prevalence,programme,18,454,358.2089552238806
+all,surveillance_prevalence,programme,19,421,358.2089552238806
+all,surveillance_prevalence,no programme,0,138,164.17910447761193
+all,surveillance_prevalence,no programme,1,128,149.2537313432836
+all,surveillance_prevalence,no programme,2,122,149.2537313432836
+all,surveillance_prevalence,no programme,3,114,149.2537313432836
+all,surveillance_prevalence,no programme,4,147,149.2537313432836
+all,surveillance_prevalence,no programme,5,141,149.2537313432836
+all,surveillance_prevalence,no programme,6,135,149.2537313432836
+all,surveillance_prevalence,no programme,7,150,149.2537313432836
+all,surveillance_prevalence,no programme,8,148,149.2537313432836
+all,surveillance_prevalence,no programme,9,162,149.2537313432836
+all,surveillance_prevalence,no programme,10,151,149.2537313432836
+all,surveillance_prevalence,no programme,11,168,149.2537313432836
+all,surveillance_prevalence,no programme,12,136,149.2537313432836
+all,surveillance_prevalence,no programme,13,164,149.2537313432836
+all,surveillance_prevalence,no programme,14,142,149.2537313432836
+all,surveillance_prevalence,no programme,15,158,149.2537313432836
+all,surveillance_prevalence,no programme,16,171,149.2537313432836
+all,surveillance_prevalence,no programme,17,186,149.2537313432836
+all,surveillance_prevalence,no programme,18,158,149.2537313432836
+all,surveillance_prevalence,no programme,19,181,149.2537313432836
+all,ratio_state_trend,programme,0,414,394.02985074626866
+all,ratio_state_trend,programme,1,397,358.2089552238806
+all,ratio_state_trend,programme,2,386,358.2089552238806
+all,ratio_state_trend,programme,3,333,358.2089552238806
+all,ratio_state_trend,programme,4,351,358.2089552238806
+all,ratio_state_trend,programme,5,372,358.2089552238806
+all,ratio_state_trend,programme,6,351,358.2089552238806
+all,ratio_state_trend,programme,7,345,358.2089552238806
+all,ratio_state_trend,programme,8,350,358.2089552238806
+all,ratio_state_trend,programme,9,336,358.2089552238806
+all,ratio_state_trend,programme,10,383,358.2089552238806
+all,ratio_state_trend,programme,11,319,358.2089552238806
+all,ratio_state_trend,programme,12,365,358.2089552238806
+all,ratio_state_trend,programme,13,363,358.2089552238806
+all,ratio_state_trend,programme,14,368,358.2089552238806
+all,ratio_state_trend,programme,15,333,358.2089552238806
+all,ratio_state_trend,programme,16,355,358.2089552238806
+all,ratio_state_trend,programme,17,354,358.2089552238806
+all,ratio_state_trend,programme,18,370,358.2089552238806
+all,ratio_state_trend,programme,19,355,358.2089552238806
+all,ratio_state_trend,no programme,0,177,164.17910447761193
+all,ratio_state_trend,no programme,1,166,149.2537313432836
+all,ratio_state_trend,no programme,2,160,149.2537313432836
+all,ratio_state_trend,no programme,3,157,149.2537313432836
+all,ratio_state_trend,no programme,4,153,149.2537313432836
+all,ratio_state_trend,no programme,5,164,149.2537313432836
+all,ratio_state_trend,no programme,6,168,149.2537313432836
+all,ratio_state_trend,no programme,7,123,149.2537313432836
+all,ratio_state_trend,no programme,8,123,149.2537313432836
+all,ratio_state_trend,no programme,9,133,149.2537313432836
+all,ratio_state_trend,no programme,10,135,149.2537313432836
+all,ratio_state_trend,no programme,11,156,149.2537313432836
+all,ratio_state_trend,no programme,12,135,149.2537313432836
+all,ratio_state_trend,no programme,13,132,149.2537313432836
+all,ratio_state_trend,no programme,14,116,149.2537313432836
+all,ratio_state_trend,no programme,15,143,149.2537313432836
+all,ratio_state_trend,no programme,16,177,149.2537313432836
+all,ratio_state_trend,no programme,17,170,149.2537313432836
+all,ratio_state_trend,no programme,18,157,149.2537313432836
+all,ratio_state_trend,no programme,19,155,149.2537313432836
+passed validation,prevalence_log_level,shared,0,2,5.17412935323383
+passed validation,prevalence_log_level,shared,1,4,5.17412935323383
+passed validation,prevalence_log_level,shared,2,3,4.776119402985074
+passed validation,prevalence_log_level,shared,3,3,5.17412935323383
+passed validation,prevalence_log_level,shared,4,4,4.776119402985074
+passed validation,prevalence_log_level,shared,5,3,5.17412935323383
+passed validation,prevalence_log_level,shared,6,7,4.776119402985074
+passed validation,prevalence_log_level,shared,7,6,5.17412935323383
+passed validation,prevalence_log_level,shared,8,4,5.17412935323383
+passed validation,prevalence_log_level,shared,9,10,4.776119402985074
+passed validation,prevalence_log_level,shared,10,2,5.17412935323383
+passed validation,prevalence_log_level,shared,11,7,4.776119402985074
+passed validation,prevalence_log_level,shared,12,6,5.17412935323383
+passed validation,prevalence_log_level,shared,13,7,4.776119402985074
+passed validation,prevalence_log_level,shared,14,8,5.17412935323383
+passed validation,prevalence_log_level,shared,15,4,4.776119402985074
+passed validation,prevalence_log_level_state_sd,shared,0,6,5.17412935323383
+passed validation,prevalence_log_level_state_sd,shared,1,5,5.17412935323383
+passed validation,prevalence_log_level_state_sd,shared,2,3,4.776119402985074
+passed validation,prevalence_log_level_state_sd,shared,3,4,5.17412935323383
+passed validation,prevalence_log_level_state_sd,shared,4,6,4.776119402985074
+passed validation,prevalence_log_level_state_sd,shared,5,6,5.17412935323383
+passed validation,prevalence_log_level_state_sd,shared,6,4,4.776119402985074
+passed validation,prevalence_log_level_state_sd,shared,7,5,5.17412935323383
+passed validation,prevalence_log_level_state_sd,shared,8,7,5.17412935323383
+passed validation,prevalence_log_level_state_sd,shared,9,5,4.776119402985074
+passed validation,prevalence_log_level_state_sd,shared,10,5,5.17412935323383
+passed validation,prevalence_log_level_state_sd,shared,11,1,4.776119402985074
+passed validation,prevalence_log_level_state_sd,shared,12,3,5.17412935323383
+passed validation,prevalence_log_level_state_sd,shared,13,5,4.776119402985074
+passed validation,prevalence_log_level_state_sd,shared,14,11,5.17412935323383
+passed validation,prevalence_log_level_state_sd,shared,15,4,4.776119402985074
+passed validation,ratio_log_level,shared,0,5,5.17412935323383
+passed validation,ratio_log_level,shared,1,11,5.17412935323383
+passed validation,ratio_log_level,shared,2,8,4.776119402985074
+passed validation,ratio_log_level,shared,3,4,5.17412935323383
+passed validation,ratio_log_level,shared,4,4,4.776119402985074
+passed validation,ratio_log_level,shared,5,6,5.17412935323383
+passed validation,ratio_log_level,shared,6,3,4.776119402985074
+passed validation,ratio_log_level,shared,7,8,5.17412935323383
+passed validation,ratio_log_level,shared,8,4,5.17412935323383
+passed validation,ratio_log_level,shared,9,5,4.776119402985074
+passed validation,ratio_log_level,shared,10,8,5.17412935323383
+passed validation,ratio_log_level,shared,11,4,4.776119402985074
+passed validation,ratio_log_level,shared,12,3,5.17412935323383
+passed validation,ratio_log_level,shared,13,1,4.776119402985074
+passed validation,ratio_log_level,shared,14,2,5.17412935323383
+passed validation,ratio_log_level,shared,15,4,4.776119402985074
+passed validation,ratio_log_level_state_sd,shared,0,4,5.17412935323383
+passed validation,ratio_log_level_state_sd,shared,1,7,5.17412935323383
+passed validation,ratio_log_level_state_sd,shared,2,6,4.776119402985074
+passed validation,ratio_log_level_state_sd,shared,3,7,5.17412935323383
+passed validation,ratio_log_level_state_sd,shared,4,1,4.776119402985074
+passed validation,ratio_log_level_state_sd,shared,5,6,5.17412935323383
+passed validation,ratio_log_level_state_sd,shared,6,4,4.776119402985074
+passed validation,ratio_log_level_state_sd,shared,7,4,5.17412935323383
+passed validation,ratio_log_level_state_sd,shared,8,6,5.17412935323383
+passed validation,ratio_log_level_state_sd,shared,9,3,4.776119402985074
+passed validation,ratio_log_level_state_sd,shared,10,6,5.17412935323383
+passed validation,ratio_log_level_state_sd,shared,11,4,4.776119402985074
+passed validation,ratio_log_level_state_sd,shared,12,6,5.17412935323383
+passed validation,ratio_log_level_state_sd,shared,13,3,4.776119402985074
+passed validation,ratio_log_level_state_sd,shared,14,7,5.17412935323383
+passed validation,ratio_log_level_state_sd,shared,15,6,4.776119402985074
+passed validation,prevalence_trend,shared,0,5,5.17412935323383
+passed validation,prevalence_trend,shared,1,6,5.17412935323383
+passed validation,prevalence_trend,shared,2,3,4.776119402985074
+passed validation,prevalence_trend,shared,3,4,5.17412935323383
+passed validation,prevalence_trend,shared,4,5,4.776119402985074
+passed validation,prevalence_trend,shared,5,5,5.17412935323383
+passed validation,prevalence_trend,shared,6,2,4.776119402985074
+passed validation,prevalence_trend,shared,7,3,5.17412935323383
+passed validation,prevalence_trend,shared,8,2,5.17412935323383
+passed validation,prevalence_trend,shared,9,3,4.776119402985074
+passed validation,prevalence_trend,shared,10,7,5.17412935323383
+passed validation,prevalence_trend,shared,11,5,4.776119402985074
+passed validation,prevalence_trend,shared,12,6,5.17412935323383
+passed validation,prevalence_trend,shared,13,11,4.776119402985074
+passed validation,prevalence_trend,shared,14,6,5.17412935323383
+passed validation,prevalence_trend,shared,15,7,4.776119402985074
+passed validation,prevalence_trend_state_sd,shared,0,3,5.17412935323383
+passed validation,prevalence_trend_state_sd,shared,1,5,5.17412935323383
+passed validation,prevalence_trend_state_sd,shared,2,3,4.776119402985074
+passed validation,prevalence_trend_state_sd,shared,3,10,5.17412935323383
+passed validation,prevalence_trend_state_sd,shared,4,1,4.776119402985074
+passed validation,prevalence_trend_state_sd,shared,5,3,5.17412935323383
+passed validation,prevalence_trend_state_sd,shared,6,6,4.776119402985074
+passed validation,prevalence_trend_state_sd,shared,7,2,5.17412935323383
+passed validation,prevalence_trend_state_sd,shared,8,4,5.17412935323383
+passed validation,prevalence_trend_state_sd,shared,9,7,4.776119402985074
+passed validation,prevalence_trend_state_sd,shared,10,7,5.17412935323383
+passed validation,prevalence_trend_state_sd,shared,11,7,4.776119402985074
+passed validation,prevalence_trend_state_sd,shared,12,5,5.17412935323383
+passed validation,prevalence_trend_state_sd,shared,13,6,4.776119402985074
+passed validation,prevalence_trend_state_sd,shared,14,3,5.17412935323383
+passed validation,prevalence_trend_state_sd,shared,15,8,4.776119402985074
+passed validation,ratio_trend,shared,0,6,5.17412935323383
+passed validation,ratio_trend,shared,1,4,5.17412935323383
+passed validation,ratio_trend,shared,2,5,4.776119402985074
+passed validation,ratio_trend,shared,3,6,5.17412935323383
+passed validation,ratio_trend,shared,4,9,4.776119402985074
+passed validation,ratio_trend,shared,5,5,5.17412935323383
+passed validation,ratio_trend,shared,6,3,4.776119402985074
+passed validation,ratio_trend,shared,7,3,5.17412935323383
+passed validation,ratio_trend,shared,8,6,5.17412935323383
+passed validation,ratio_trend,shared,9,7,4.776119402985074
+passed validation,ratio_trend,shared,10,6,5.17412935323383
+passed validation,ratio_trend,shared,11,2,4.776119402985074
+passed validation,ratio_trend,shared,12,5,5.17412935323383
+passed validation,ratio_trend,shared,13,3,4.776119402985074
+passed validation,ratio_trend,shared,14,6,5.17412935323383
+passed validation,ratio_trend,shared,15,4,4.776119402985074
+passed validation,ratio_trend_state_sd,shared,0,6,5.17412935323383
+passed validation,ratio_trend_state_sd,shared,1,3,5.17412935323383
+passed validation,ratio_trend_state_sd,shared,2,1,4.776119402985074
+passed validation,ratio_trend_state_sd,shared,3,4,5.17412935323383
+passed validation,ratio_trend_state_sd,shared,4,4,4.776119402985074
+passed validation,ratio_trend_state_sd,shared,5,5,5.17412935323383
+passed validation,ratio_trend_state_sd,shared,6,6,4.776119402985074
+passed validation,ratio_trend_state_sd,shared,7,7,5.17412935323383
+passed validation,ratio_trend_state_sd,shared,8,4,5.17412935323383
+passed validation,ratio_trend_state_sd,shared,9,3,4.776119402985074
+passed validation,ratio_trend_state_sd,shared,10,6,5.17412935323383
+passed validation,ratio_trend_state_sd,shared,11,9,4.776119402985074
+passed validation,ratio_trend_state_sd,shared,12,3,5.17412935323383
+passed validation,ratio_trend_state_sd,shared,13,8,4.776119402985074
+passed validation,ratio_trend_state_sd,shared,14,7,5.17412935323383
+passed validation,ratio_trend_state_sd,shared,15,4,4.776119402985074
+passed validation,outcome_effect,shared,0,10,10.34825870646766
+passed validation,outcome_effect,shared,1,12,10.34825870646766
+passed validation,outcome_effect,shared,2,12,9.552238805970148
+passed validation,outcome_effect,shared,3,13,10.34825870646766
+passed validation,outcome_effect,shared,4,8,9.552238805970148
+passed validation,outcome_effect,shared,5,12,10.34825870646766
+passed validation,outcome_effect,shared,6,8,9.552238805970148
+passed validation,outcome_effect,shared,7,6,10.34825870646766
+passed validation,outcome_effect,shared,8,15,10.34825870646766
+passed validation,outcome_effect,shared,9,9,9.552238805970148
+passed validation,outcome_effect,shared,10,11,10.34825870646766
+passed validation,outcome_effect,shared,11,10,9.552238805970148
+passed validation,outcome_effect,shared,12,9,10.34825870646766
+passed validation,outcome_effect,shared,13,5,9.552238805970148
+passed validation,outcome_effect,shared,14,11,10.34825870646766
+passed validation,outcome_effect,shared,15,9,9.552238805970148
+passed validation,case_finding_effect,shared,0,16,15.522388059701491
+passed validation,case_finding_effect,shared,1,20,15.522388059701491
+passed validation,case_finding_effect,shared,2,23,14.328358208955224
+passed validation,case_finding_effect,shared,3,19,15.522388059701491
+passed validation,case_finding_effect,shared,4,14,14.328358208955224
+passed validation,case_finding_effect,shared,5,18,15.522388059701491
+passed validation,case_finding_effect,shared,6,22,14.328358208955224
+passed validation,case_finding_effect,shared,7,16,15.522388059701491
+passed validation,case_finding_effect,shared,8,14,15.522388059701491
+passed validation,case_finding_effect,shared,9,15,14.328358208955224
+passed validation,case_finding_effect,shared,10,14,15.522388059701491
+passed validation,case_finding_effect,shared,11,11,14.328358208955224
+passed validation,case_finding_effect,shared,12,13,15.522388059701491
+passed validation,case_finding_effect,shared,13,8,14.328358208955224
+passed validation,case_finding_effect,shared,14,11,15.522388059701491
+passed validation,case_finding_effect,shared,15,6,14.328358208955224
+passed validation,surveillance_extra_cv,shared,0,6,5.17412935323383
+passed validation,surveillance_extra_cv,shared,1,1,5.17412935323383
+passed validation,surveillance_extra_cv,shared,2,6,4.776119402985074
+passed validation,surveillance_extra_cv,shared,3,9,5.17412935323383
+passed validation,surveillance_extra_cv,shared,4,5,4.776119402985074
+passed validation,surveillance_extra_cv,shared,5,2,5.17412935323383
+passed validation,surveillance_extra_cv,shared,6,5,4.776119402985074
+passed validation,surveillance_extra_cv,shared,7,4,5.17412935323383
+passed validation,surveillance_extra_cv,shared,8,7,5.17412935323383
+passed validation,surveillance_extra_cv,shared,9,4,4.776119402985074
+passed validation,surveillance_extra_cv,shared,10,4,5.17412935323383
+passed validation,surveillance_extra_cv,shared,11,4,4.776119402985074
+passed validation,surveillance_extra_cv,shared,12,6,5.17412935323383
+passed validation,surveillance_extra_cv,shared,13,6,4.776119402985074
+passed validation,surveillance_extra_cv,shared,14,4,5.17412935323383
+passed validation,surveillance_extra_cv,shared,15,7,4.776119402985074
+passed validation,certificate_extra_cv,shared,0,5,5.17412935323383
+passed validation,certificate_extra_cv,shared,1,6,5.17412935323383
+passed validation,certificate_extra_cv,shared,2,2,4.776119402985074
+passed validation,certificate_extra_cv,shared,3,4,5.17412935323383
+passed validation,certificate_extra_cv,shared,4,8,4.776119402985074
+passed validation,certificate_extra_cv,shared,5,4,5.17412935323383
+passed validation,certificate_extra_cv,shared,6,3,4.776119402985074
+passed validation,certificate_extra_cv,shared,7,10,5.17412935323383
+passed validation,certificate_extra_cv,shared,8,4,5.17412935323383
+passed validation,certificate_extra_cv,shared,9,6,4.776119402985074
+passed validation,certificate_extra_cv,shared,10,5,5.17412935323383
+passed validation,certificate_extra_cv,shared,11,4,4.776119402985074
+passed validation,certificate_extra_cv,shared,12,5,5.17412935323383
+passed validation,certificate_extra_cv,shared,13,3,4.776119402985074
+passed validation,certificate_extra_cv,shared,14,3,5.17412935323383
+passed validation,certificate_extra_cv,shared,15,8,4.776119402985074
+passed validation,national_ratio,national,0,24,15.522388059701491
+passed validation,national_ratio,national,1,21,15.522388059701491
+passed validation,national_ratio,national,2,12,14.328358208955224
+passed validation,national_ratio,national,3,13,15.522388059701491
+passed validation,national_ratio,national,4,19,14.328358208955224
+passed validation,national_ratio,national,5,17,15.522388059701491
+passed validation,national_ratio,national,6,18,14.328358208955224
+passed validation,national_ratio,national,7,16,15.522388059701491
+passed validation,national_ratio,national,8,19,15.522388059701491
+passed validation,national_ratio,national,9,12,14.328358208955224
+passed validation,national_ratio,national,10,14,15.522388059701491
+passed validation,national_ratio,national,11,18,14.328358208955224
+passed validation,national_ratio,national,12,15,15.522388059701491
+passed validation,national_ratio,national,13,6,14.328358208955224
+passed validation,national_ratio,national,14,10,15.522388059701491
+passed validation,national_ratio,national,15,6,14.328358208955224
+passed validation,national_ratio_annual_change,national,0,7,5.17412935323383
+passed validation,national_ratio_annual_change,national,1,8,5.17412935323383
+passed validation,national_ratio_annual_change,national,2,3,4.776119402985074
+passed validation,national_ratio_annual_change,national,3,4,5.17412935323383
+passed validation,national_ratio_annual_change,national,4,3,4.776119402985074
+passed validation,national_ratio_annual_change,national,5,4,5.17412935323383
+passed validation,national_ratio_annual_change,national,6,5,4.776119402985074
+passed validation,national_ratio_annual_change,national,7,8,5.17412935323383
+passed validation,national_ratio_annual_change,national,8,5,5.17412935323383
+passed validation,national_ratio_annual_change,national,9,4,4.776119402985074
+passed validation,national_ratio_annual_change,national,10,8,5.17412935323383
+passed validation,national_ratio_annual_change,national,11,3,4.776119402985074
+passed validation,national_ratio_annual_change,national,12,7,5.17412935323383
+passed validation,national_ratio_annual_change,national,13,2,4.776119402985074
+passed validation,national_ratio_annual_change,national,14,6,5.17412935323383
+passed validation,national_ratio_annual_change,national,15,3,4.776119402985074
+passed validation,national_surveillance_prevalence,national,0,3,5.17412935323383
+passed validation,national_surveillance_prevalence,national,1,2,5.17412935323383
+passed validation,national_surveillance_prevalence,national,2,3,4.776119402985074
+passed validation,national_surveillance_prevalence,national,3,3,5.17412935323383
+passed validation,national_surveillance_prevalence,national,4,3,4.776119402985074
+passed validation,national_surveillance_prevalence,national,5,10,5.17412935323383
+passed validation,national_surveillance_prevalence,national,6,7,4.776119402985074
+passed validation,national_surveillance_prevalence,national,7,3,5.17412935323383
+passed validation,national_surveillance_prevalence,national,8,4,5.17412935323383
+passed validation,national_surveillance_prevalence,national,9,4,4.776119402985074
+passed validation,national_surveillance_prevalence,national,10,8,5.17412935323383
+passed validation,national_surveillance_prevalence,national,11,9,4.776119402985074
+passed validation,national_surveillance_prevalence,national,12,3,5.17412935323383
+passed validation,national_surveillance_prevalence,national,13,2,4.776119402985074
+passed validation,national_surveillance_prevalence,national,14,8,5.17412935323383
+passed validation,national_surveillance_prevalence,national,15,8,4.776119402985074
+passed validation,ratio,programme,0,248,186.2686567164179
+passed validation,ratio,programme,1,233,186.2686567164179
+passed validation,ratio,programme,2,190,171.94029850746267
+passed validation,ratio,programme,3,213,186.2686567164179
+passed validation,ratio,programme,4,184,171.94029850746267
+passed validation,ratio,programme,5,187,186.2686567164179
+passed validation,ratio,programme,6,180,171.94029850746267
+passed validation,ratio,programme,7,194,186.2686567164179
+passed validation,ratio,programme,8,170,186.2686567164179
+passed validation,ratio,programme,9,179,171.94029850746267
+passed validation,ratio,programme,10,193,186.2686567164179
+passed validation,ratio,programme,11,140,171.94029850746267
+passed validation,ratio,programme,12,167,186.2686567164179
+passed validation,ratio,programme,13,139,171.94029850746267
+passed validation,ratio,programme,14,137,186.2686567164179
+passed validation,ratio,programme,15,126,171.94029850746267
+passed validation,ratio,no programme,0,106,77.61194029850746
+passed validation,ratio,no programme,1,104,77.61194029850746
+passed validation,ratio,no programme,2,74,71.64179104477611
+passed validation,ratio,no programme,3,92,77.61194029850746
+passed validation,ratio,no programme,4,69,71.64179104477611
+passed validation,ratio,no programme,5,80,77.61194029850746
+passed validation,ratio,no programme,6,70,71.64179104477611
+passed validation,ratio,no programme,7,86,77.61194029850746
+passed validation,ratio,no programme,8,73,77.61194029850746
+passed validation,ratio,no programme,9,70,71.64179104477611
+passed validation,ratio,no programme,10,64,77.61194029850746
+passed validation,ratio,no programme,11,63,71.64179104477611
+passed validation,ratio,no programme,12,67,77.61194029850746
+passed validation,ratio,no programme,13,62,71.64179104477611
+passed validation,ratio,no programme,14,65,77.61194029850746
+passed validation,ratio,no programme,15,55,71.64179104477611
+passed validation,surveillance_prevalence,programme,0,127,186.2686567164179
+passed validation,surveillance_prevalence,programme,1,137,186.2686567164179
+passed validation,surveillance_prevalence,programme,2,136,171.94029850746267
+passed validation,surveillance_prevalence,programme,3,144,186.2686567164179
+passed validation,surveillance_prevalence,programme,4,154,171.94029850746267
+passed validation,surveillance_prevalence,programme,5,154,186.2686567164179
+passed validation,surveillance_prevalence,programme,6,178,171.94029850746267
+passed validation,surveillance_prevalence,programme,7,197,186.2686567164179
+passed validation,surveillance_prevalence,programme,8,190,186.2686567164179
+passed validation,surveillance_prevalence,programme,9,193,171.94029850746267
+passed validation,surveillance_prevalence,programme,10,216,186.2686567164179
+passed validation,surveillance_prevalence,programme,11,173,171.94029850746267
+passed validation,surveillance_prevalence,programme,12,219,186.2686567164179
+passed validation,surveillance_prevalence,programme,13,192,171.94029850746267
+passed validation,surveillance_prevalence,programme,14,238,186.2686567164179
+passed validation,surveillance_prevalence,programme,15,232,171.94029850746267
+passed validation,surveillance_prevalence,no programme,0,66,77.61194029850746
+passed validation,surveillance_prevalence,no programme,1,61,77.61194029850746
+passed validation,surveillance_prevalence,no programme,2,50,71.64179104477611
+passed validation,surveillance_prevalence,no programme,3,68,77.61194029850746
+passed validation,surveillance_prevalence,no programme,4,64,71.64179104477611
+passed validation,surveillance_prevalence,no programme,5,74,77.61194029850746
+passed validation,surveillance_prevalence,no programme,6,53,71.64179104477611
+passed validation,surveillance_prevalence,no programme,7,82,77.61194029850746
+passed validation,surveillance_prevalence,no programme,8,93,77.61194029850746
+passed validation,surveillance_prevalence,no programme,9,79,71.64179104477611
+passed validation,surveillance_prevalence,no programme,10,77,77.61194029850746
+passed validation,surveillance_prevalence,no programme,11,64,71.64179104477611
+passed validation,surveillance_prevalence,no programme,12,79,77.61194029850746
+passed validation,surveillance_prevalence,no programme,13,95,71.64179104477611
+passed validation,surveillance_prevalence,no programme,14,87,77.61194029850746
+passed validation,surveillance_prevalence,no programme,15,108,71.64179104477611
+passed validation,ratio_state_trend,programme,0,213,186.2686567164179
+passed validation,ratio_state_trend,programme,1,226,186.2686567164179
+passed validation,ratio_state_trend,programme,2,184,171.94029850746267
+passed validation,ratio_state_trend,programme,3,180,186.2686567164179
+passed validation,ratio_state_trend,programme,4,168,171.94029850746267
+passed validation,ratio_state_trend,programme,5,179,186.2686567164179
+passed validation,ratio_state_trend,programme,6,176,171.94029850746267
+passed validation,ratio_state_trend,programme,7,174,186.2686567164179
+passed validation,ratio_state_trend,programme,8,187,186.2686567164179
+passed validation,ratio_state_trend,programme,9,154,171.94029850746267
+passed validation,ratio_state_trend,programme,10,196,186.2686567164179
+passed validation,ratio_state_trend,programme,11,159,171.94029850746267
+passed validation,ratio_state_trend,programme,12,159,186.2686567164179
+passed validation,ratio_state_trend,programme,13,175,171.94029850746267
+passed validation,ratio_state_trend,programme,14,176,186.2686567164179
+passed validation,ratio_state_trend,programme,15,174,171.94029850746267
+passed validation,ratio_state_trend,no programme,0,93,77.61194029850746
+passed validation,ratio_state_trend,no programme,1,87,77.61194029850746
+passed validation,ratio_state_trend,no programme,2,80,71.64179104477611
+passed validation,ratio_state_trend,no programme,3,79,77.61194029850746
+passed validation,ratio_state_trend,no programme,4,88,71.64179104477611
+passed validation,ratio_state_trend,no programme,5,62,77.61194029850746
+passed validation,ratio_state_trend,no programme,6,63,71.64179104477611
+passed validation,ratio_state_trend,no programme,7,76,77.61194029850746
+passed validation,ratio_state_trend,no programme,8,82,77.61194029850746
+passed validation,ratio_state_trend,no programme,9,72,71.64179104477611
+passed validation,ratio_state_trend,no programme,10,63,77.61194029850746
+passed validation,ratio_state_trend,no programme,11,49,71.64179104477611
+passed validation,ratio_state_trend,no programme,12,83,77.61194029850746
+passed validation,ratio_state_trend,no programme,13,59,71.64179104477611
+passed validation,ratio_state_trend,no programme,14,94,77.61194029850746
+passed validation,ratio_state_trend,no programme,15,70,71.64179104477611

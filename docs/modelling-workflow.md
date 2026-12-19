@@ -36,6 +36,8 @@ The fitting commands (`fit_model.py`, `fit_selection_model.py`, `fit_core_reduct
 | `fit_core_reduction_model.py` | `selection_core_reduction/<model_id>/<timestamp>/` |
 | `fit_state_ratio_model.py` | `state_ratio/SSR001/<timestamp>/` |
 | `check_state_ratio_heldout.py` | `state_ratio/heldout/<timestamp>/` |
+| `fit_state_ratio_scenarios.py` | `state_ratio/scenarios/<timestamp>/` |
+| `check_state_ratio_calibration.py` | `state_ratio/calibration/<timestamp>/` |
 | `run_all_selection_variants.py` | Selection runs as above, with logs in `selection/_run_logs/` |
 
 The batch command accepts `--output-root` and checks that same root when using `--skip-existing`. Selection analysis scripts that call `latest_fit_dir()` also discover runs under the environment root. An explicit `latest_fit_dir(root=...)` still names the selection directory itself.
@@ -145,6 +147,13 @@ uv run python scripts/fit_state_ratio_scenarios.py --help
 ```
 
 The scenario command refits the model under each scenario of the design and sets the fits side by side. `--scenario` selects one or more scenarios, and the main fit always runs. Read `status.json` and `scenarios.csv` first. Then read `headline.csv` and `state_shifts.csv` as the [inventory](models/README.md#scenarios) describes. Do not pool draws across scenarios.
+
+```bash
+uv run python scripts/check_state_ratio_calibration.py --jobs 4 --draws 4000 --tune 2000 --target-accept 0.99
+uv run python scripts/check_state_ratio_calibration.py --help
+```
+
+The calibration command draws every parameter from the model's priors, simulates counts on the real design and fits them. It records where each true value ranks among the posterior draws and how often the intervals hold it. It tests the code and the sampler, not the model's assumptions. Read `status.json` and `simulations.csv` first, because some simulated counts are hard to sample. Then read `variables.csv` as the [inventory](models/README.md#simulation-based-calibration) describes. Every state ratio command takes `--level-form` to choose the form of the state levels.
 
 ## Descriptive and classifier comparisons
 

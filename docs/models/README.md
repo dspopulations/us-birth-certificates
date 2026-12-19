@@ -141,6 +141,13 @@ uv run python scripts/fit_state_ratio_model.py --help
 
 Use more draws and a higher target acceptance than the profile default, as the first command does. The spread of the ratio trend across states mixes slowly. At the default settings a fit can fail numerical validation by a narrow margin.
 
+`--level-form` chooses the variables the sampler moves for the state levels `a` and `c`. The model and its priors are the same in both forms, so only the quality of the sampling differs.
+
+- `centred`, the default, moves each programme's log prevalence and each state's log certificate prevalence. The counts fix these closely. The form samples badly when the spread of `a` or `c` across states is small beside the counts' own noise. The sampler then diverges near a spread of zero.
+- `non_centred` moves a standard normal offset for each state, scaled by the spread across states. It samples well when a spread is small. It can mix slowly when a spread is wide and the counts are strong.
+
+The four state ratio commands all take the option. The [dated note](../../notes/20261218-state-ratio-heldout-checks.md#simulation-based-calibration) compares the two forms in the calibration and on the real counts.
+
 The default rules follow the design note, with one addition. They keep statewide programmes that appear in the 2026 release. They drop the earlier window of a programme whose recorded outcomes or case finding differ between the two releases. The addition drops an earlier or other total that does not cover the state. The total's own statewide status decides when its release gives one. The status is missing when the repository lacks certificate births for some of the total's years, as it does for the 2018, 2019 and 2022 releases. The total's live births per year must then lie between 0.9 and 1.25 times those of the programme's 2026 window. The band reaches further above 1 because births fell in most states. On the tracked files of 19 December 2026 the addition drops Minnesota's 2012–2016 total, which has 39% of the later window's live births per year. The rules give 36 programmes and 60 windows, with two windows for 24 programmes. A window mean weights years by certificate births when the extract holds every year of the window. Otherwise it weights years equally, since the repository holds state births from 2016 only.
 
 Scenario options change one rule at a time: `--keep-changed-definitions`, `--stated-outcomes-only`, `--single-window`, `--exclude`, `--include-partial`, `--window-weighting equal`, `--likelihood poisson`, `--constant-ratio` and the two `--reference-*` options. Report scenarios side by side. Do not pool their draws. The [scenario command](#scenarios) fits the design's scenarios in one run and compares them.
@@ -270,8 +277,61 @@ The run writes to `output/state_ratio/scenarios/<timestamp>/`. Every table has a
 
 A scenario shows how far a result depends on a choice. It does not show which choice is right. A scenario that fails numerical validation stays in the tables and is named in `status.json`. The command then returns a non-zero status.
 
+### Simulation-based calibration
+
+`scripts/check_state_ratio_calibration.py` runs check 3 of the design note for stage 1. It tests the code and the sampler on counts that the model generated. Each simulation takes four steps.
+
+1. Draw every parameter from the model's priors.
+2. Simulate certificate and surveillance counts on the real design. Hide certificate counts from 1 to 9, as the source does.
+3. Fit the model to the simulated counts.
+4. Record the rank of each true value among the posterior draws, and whether the 50% and 89% intervals hold it.
+
+If the priors, the simulator, the model and the sampler agree, a true value is equally likely to take any rank. Each interval then holds the true value at its stated rate. The prior draws and the counts come from NumPy code that does not use the PyMC model, so the check also compares two implementations of the model.
+
+```bash
+uv run python scripts/check_state_ratio_calibration.py --jobs 4 --draws 4000 --tune 2000 --target-accept 0.99
+uv run python scripts/check_state_ratio_calibration.py --simulations 20 --first-simulation 200
+```
+
+`--simulations` sets the number of simulations, 200 by default. `--jobs` fits several simulations at the same time, and each fit also runs its chains in parallel. A simulation's counts depend on `--random-seed` and the simulation's number only. `--first-simulation` therefore starts a run at new simulations and repeats none.
+
+The check ranks these quantities:
+
+- the shared levels, trends and spreads across states;
+- the programme-type effects and the two extra spreads;
+- the national ratio in the first, reference and last years, its annual change, and national surveillance prevalence in the reference year;
+- each state's ratio, ratio trend and surveillance prevalence in the reference year.
+
+States are grouped by whether the fit holds a programme for them.
+
+The run writes to `output/state_ratio/calibration/<timestamp>/`:
+
+| File | Content |
+| --- | --- |
+| `simulations.csv` | One row per simulation: its seeds, its numerical validation and the size of its simulated counts |
+| `ranks.csv` | One row per simulation and quantity: the true value, its rank, the posterior mean and the two intervals |
+| `quantities.csv` | One row per quantity: coverage of the two intervals, the mean and spread of the ranks, and a test of even ranks |
+| `variables.csv` | One row per variable and group of states, pooled over its quantities |
+| `rank_histogram.csv` | Counts of ranks by bin for each variable and group |
+| `config.json`, `status.json`, `manifest.json` | Model, design and run settings, validation status and provenance |
+
+Read the summaries this way:
+
+- **Coverage.** The share of simulations whose interval held the true value. The states of one simulation share a fit, so a pooled coverage takes its standard error from the spread between simulations.
+- **Mean rank fraction.** It is 0.5 for even ranks. A higher value means the posterior sat below the true value more often than above.
+- **Rank spread ratio.** It is 1 for even ranks. A higher value means too many true values in the tails of the posterior. Intervals that are too narrow cause this. So do draws that are alike.
+- **Flagged quantities.** A quantity is flagged when a chi-square test of even ranks gives a p-value below 0.01. About 1% of quantities are flagged when the ranks are even.
+
+The ranks use 200 posterior draws, spread evenly over the chains. `--rank-draws` changes the number. Draws next to each other in a chain are alike, and like draws push ranks toward both ends. The intervals use every draw. Read coverage first when a fit mixes slowly.
+
+Each summary has a `fits` column. Rows marked `all` cover every fit. Rows marked `passed validation` cover the fits that passed numerical validation. A fit passes or fails on the simulated counts and on the sampler's random numbers. Given the counts, neither depends on the true values. Both sets of ranks should therefore be even if the fits are right.
+
+A fit that fails numerical validation keeps its ranks and is named in `status.json`. The command then returns a non-zero status. The priors are wide, so many simulated counts are unlike the real ones, and some are hard to sample. The [dated note](../../notes/20261218-state-ratio-heldout-checks.md#simulation-based-calibration) records a run with each form of the state levels.
+
+The check does not show that the model describes the real counts. The design also asks for a case that shows stage 2 cannot recover `sigma` and `k` separately. That case waits for stage 2.
+
 ### Status
 
-The name `SSR001`, the reference programme type and the equal weights before 2016 are working defaults. The design note lists them as open decisions. The simulation-based calibration, the scenario for `f`, the form of the strata check in the design and stages 2 and 3 are not built. No fit of this model has been reviewed, so do not report its estimates yet. A [dated note](../../notes/20261218-state-ratio-heldout-checks.md) records one run of the six checks and of the scenarios.
+The name `SSR001`, the reference programme type and the equal weights before 2016 are working defaults. The design note lists them as open decisions. The scenario for `f`, the form of the strata check in the design, the stage 2 case of the calibration and stages 2 and 3 are not built. No fit of this model has been reviewed, so do not report its estimates yet. A [dated note](../../notes/20261218-state-ratio-heldout-checks.md) records one run of the six checks and of the scenarios, and two runs of the calibration.
 
-`tests/test_state_ratio_data.py`, `tests/test_state_ratio_model.py`, `tests/test_state_ratio_checks.py`, `tests/test_state_ratio_strata.py` and `tests/test_state_ratio_scenarios.py` cover the input rules, the hidden-cell likelihood, the correlation for shared years, the tables, the held-out scores, the splits by group and the scenario comparisons. `uv run pytest -m slow tests/test_state_ratio_recovery.py` fits counts simulated from known values on the real design and checks that the model recovers them. It does so once for the main design and once for windows that share years, where each simulated total is a sum of yearly counts.
+`tests/test_state_ratio_data.py`, `tests/test_state_ratio_model.py`, `tests/test_state_ratio_checks.py`, `tests/test_state_ratio_strata.py`, `tests/test_state_ratio_scenarios.py` and `tests/test_state_ratio_calibration.py` cover the input rules, the hidden-cell likelihood, the correlation for shared years, the tables, the held-out scores, the splits by group, the scenario comparisons, and the prior draws and ranks of the calibration. `uv run pytest -m slow tests/test_state_ratio_recovery.py` fits counts simulated from known values on the real design and checks that the model recovers them. It does so once for the main design and once for windows that share years, where each simulated total is a sum of yearly counts.

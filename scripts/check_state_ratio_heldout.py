@@ -213,6 +213,13 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         default=DEFAULT_REFERENCE_CASE_FINDING,
     )
     p.add_argument(
+        "--level-form",
+        choices=("centred", "non_centred"),
+        default="centred",
+        help="Variables the sampler moves for the state levels. The model and "
+        "its priors are the same in both forms.",
+    )
+    p.add_argument(
         "--data-dir",
         type=Path,
         default=Path("."),
@@ -587,6 +594,7 @@ def main(argv: list[str] | None = None) -> int:
         likelihood=ns.likelihood,
         reference_outcome=ns.reference_outcome,
         reference_case_finding=ns.reference_case_finding,
+        level_form=ns.level_form,
     )
     checks = ns.checks
     paths = input_paths(ns.data_dir)

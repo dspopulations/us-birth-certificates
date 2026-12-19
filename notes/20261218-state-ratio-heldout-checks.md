@@ -1,15 +1,18 @@
 > [!NOTE]
 > AI-assisted draft by Claude Code (Fable 5.2).
 
+> [!NOTE]
+> AI-assisted revision by Claude Code (Opus 5.5).
+
 # Held-out checks of the stage 1 state ratio model
 
-Results dated 19 December 2026, from one run of each of six checks and of ten scenario fits, on the working defaults of `SSR001`. They replace the results of 18 December 2026, which read a Minnesota total for part of the state as a state total. [What changed](#what-changed-on-19-december-2026) gives the correction and its effect. No fit of this model has been reviewed. Do not report its estimates from this note.
+Results dated 19 December 2026, on the working defaults of `SSR001`. They come from one run of each of six checks, ten scenario fits and two runs of a simulation-based calibration. The results of the checks and scenarios replace those of 18 December 2026, which read a Minnesota total for part of the state as a state total. [What changed](#what-changed-on-19-december-2026) gives the correction and its effect. No fit of this model has been reviewed. Do not report its estimates from this note.
 
 ## Summary
 
-The [design note](20261217-state-surveillance-model-design.md) lists twelve checks for the state-level model. This note records checks 6 to 11 and the stage 1 scenarios of check 12. Checks 6 and 7 withhold counts from the fit and compare them with the model's predictions. Checks 8 and 9 fit every count and compare the fit with counts it did not read. Those counts come from programmes in the fit, so they are not independent of it. Check 10 belongs to stage 2. It runs here in the form that stage 1 allows, and asks whether one ratio per state also describes groups within a state. Check 11 sets the fit beside two studies of earlier years. Check 12 refits the model under changed rules and sets the fits side by side. The [model inventory](../docs/models/README.md#state-ratio-model) describes the model, the checks and the scenarios.
+The [design note](20261217-state-surveillance-model-design.md) lists twelve checks for the state-level model. This note records checks 6 to 11, the stage 1 scenarios of check 12 and a simulation-based calibration for check 3. Checks 6 and 7 withhold counts from the fit and compare them with the model's predictions. Checks 8 and 9 fit every count and compare the fit with counts it did not read. Those counts come from programmes in the fit, so they are not independent of it. Check 10 belongs to stage 2. It runs here in the form that stage 1 allows, and asks whether one ratio per state also describes groups within a state. Check 11 sets the fit beside two studies of earlier years. Check 12 refits the model under changed rules and sets the fits side by side. Check 3 fits counts simulated from the priors and asks whether the fits recover the values that generated them. The [model inventory](../docs/models/README.md#state-ratio-model) describes the model, the checks and the scenarios.
 
-- **Every fit used for these results passed numerical validation.** That covers 36 leave-one-state-out fits, two forward fits, the full fit, the fit for checks 8 and 9, the fit for checks 10 and 11 and the scenario fits. One scenario passed only on a rerun at a higher target acceptance. The full fit passed only with more draws than the fit script keeps by default. Validation tests the sampler, not the model's assumptions.
+- **Every fit of the real counts used for these results passed numerical validation.** That covers 36 leave-one-state-out fits, two forward fits, the full fit, the fit for checks 8 and 9, the fit for checks 10 and 11 and the scenario fits. One scenario passed only on a rerun at a higher target acceptance. The full fit passed only with more draws than the fit script keeps by default. Validation tests the sampler, not the model's assumptions.
 - **Withheld surveillance counts fell inside the predictive interval at the stated rate.** The 89% interval held 54 of 60 withheld counts (90%). The intervals are wide. The upper limit is about twice the lower.
 - **The predictions were no closer than a pooled rate.** The model's mean absolute log error was 0.185. A pooled rate from the other states gave 0.165. A state's certificate counts and programme type did not improve the prediction of its surveillance count.
 - **Four states fell outside their intervals.** Massachusetts lay far above its prediction in both periods and Wisconsin lay below in both. Maryland and Mississippi each missed in 2018–2022.
@@ -24,6 +27,8 @@ The [design note](20261217-state-surveillance-model-design.md) lists twelve chec
 - **Maternal ages did not help to predict a programme's count.** A pooled rate adjusted for a programme's maternal ages was no closer than the pooled rate alone. The fit's prevalence did not follow maternal ages across programmes.
 - **One ratio per state did not hold for Black and White mothers.** In 32 states, the ratio for Black mothers was 0.82 of the ratio for White mothers. One ratio per state would give 0.95 to 1.06. The December estimate from the same counts was 0.81.
 - **The two linked studies gave ratios of the same size as the fit's, but not close to the fit for their own states.** The Atlanta study gives 0.19 for births in 1995–2005, against 0.31 for Georgia in 2016. The Florida study gives 0.28 for births in 2007–2011, against 0.15 for Florida in 2016. The fitted values are for a programme that counts live births only, with active case finding. The studies cover earlier years, so they test plausibility only.
+- **Where its fits pass validation, the model recovers the values that generated simulated counts.** In 200 simulations from the priors, the 89% intervals held 88% to 90% of the true state values. In the fits that passed, the ranks of the true values among the draws were as even as chance allows. Where fits failed, the ranks leaned one way.
+- **The centred form of the state levels samples badly when states differ little.** Only 80 of 200 fits of simulated counts passed validation. A non-centred form passed 161 and never diverged. For the real counts the two forms give the same estimates. The results favour the non-centred form as the default.
 - **The design note's rules point to two actions, both on weak evidence.** Check 7 did not fail, so results can extend to states without a programme, with wide intervals. Check 6 favours a trend, so the DSP009 drift scenarios belong beside the constant-recording fits. The design note set no pass marks in advance, so both readings need review.
 
 The ratio is certificate prevalence divided by surveillance prevalence. It is not recording sensitivity, the share of affected live births that certificates record. These checks test prediction. They do not show what the ratio means, and they cannot show which births were missed.
@@ -80,12 +85,16 @@ The forward check kept its windows, and its figures still moved a little. The tr
 | Scenarios | 10 fits, one for each scenario | 4,000 | 2,000 | 0.99 | 9 passed. `stated-outcomes` had one divergence. |
 | Rerun of `stated-outcomes` | 2 fits, the main fit and the scenario | 4,000 | 2,000 | 0.999 | Both passed |
 | Checks 10 and 11 | 1 fit of every count | 4,000 | 2,000 | 0.99 | Passed |
+| Calibration, centred form | 200 fits of simulated counts | 4,000 | 2,000 | 0.99 | 80 passed |
+| Calibration, non-centred form | 200 fits of the same simulated counts | 4,000 | 2,000 | 0.99 | 161 passed |
+| Full fit, non-centred form | 1 | 4,000 | 2,000 | 0.99 | Passed |
+| Full fit, non-centred form, at the fit script's default settings | 1 | 1,500 | 1,500 | 0.95 | Failed. The largest R-hat was 1.016, above the threshold of 1.01. |
 
-Every fit used four chains, the nutpie sampler and seed 47. Target acceptance is a sampler setting. A higher value makes the sampler take smaller steps, which usually removes divergences.
+Every fit used four chains, the nutpie sampler and seed 47. The calibration derives each simulation's seeds from seed 47. Target acceptance is a sampler setting. A higher value makes the sampler take smaller steps, which usually removes divergences.
 
-By default the fit script keeps 1,500 draws per chain at a target acceptance of 0.95. With those settings the full fit failed numerical validation. The spread of the ratio trend across states had an effective sample size of 321, against the threshold of 400. The largest R-hat was 1.008 and the fit had no divergence. The same settings passed on 18 December 2026 with one more window, with a smallest effective sample size of 792. One of two runs at the default settings failed, so those settings are not enough for this model. The full fit here uses the settings of the checks.
+By default the fit script keeps 1,500 draws per chain at a target acceptance of 0.95. With those settings the full fit failed numerical validation. The spread of the ratio trend across states had an effective sample size of 321, against the threshold of 400. The largest R-hat was 1.008 and the fit had no divergence. The same settings passed on 18 December 2026 with one more window, with a smallest effective sample size of 792. One of two runs at the default settings failed, so those settings are not enough for this model. The non-centred form also failed at those settings. The full fit here uses the settings of the checks.
 
-Across the 36 leave-one-state-out fits, the largest R-hat was 1.006 and the smallest effective sample size was 1,083. The two forward fits had R-hat values of 1.002 and 1.005 and effective sample sizes of 1,273 and 1,540. The full fit had an R-hat of 1.002 and an effective sample size of 1,782. No fit used for these results had a divergence.
+Across the 36 leave-one-state-out fits, the largest R-hat was 1.006 and the smallest effective sample size was 1,083. The two forward fits had R-hat values of 1.002 and 1.005 and effective sample sizes of 1,273 and 1,540. The full fit had an R-hat of 1.002 and an effective sample size of 1,782. No fit of the real counts used for these results had a divergence.
 
 The fit for checks 8 and 9, the main fit of the scenario run and the fit for checks 10 and 11 use the same model, counts and settings as the full fit. Their diagnostics are the same as the full fit's, to every digit written. The fits for checks 8 to 11 keep posterior draws only.
 
@@ -530,6 +539,79 @@ The Florida value is above Florida's fitted ratio. Florida's certificate prevale
 
 The studies cover earlier years, so the comparison tests plausibility only. The study values are of the same size as the fit's ratios for states. That is the most this check can show. The studies do not confirm the fit for Georgia or Florida, and the fit does not contradict them.
 
+## Simulation-based calibration
+
+Check 3 of the design asks whether the model recovers values that it generated. The calibration command draws every parameter from the priors, simulates counts on the real design and fits them. It then ranks each true value among the posterior draws. If the simulator, the model and the sampler agree, every rank is equally likely, and each interval holds the true value at its stated rate. The [model inventory](../docs/models/README.md#simulation-based-calibration) describes the method and its tables.
+
+Two runs fitted the same 200 simulations. A simulation's counts depend only on the seed and the simulation's number, so both runs fitted the same counts. The first run used the centred form of the state levels, which every other fit in this note uses. That run showed where the centred form fails, so a non-centred form was added, and the second run used it. The [model inventory](../docs/models/README.md#state-ratio-model) describes the two forms. The model and its priors are the same in both.
+
+Both runs kept 4,000 draws per chain after 2,000 tuning steps, at a target acceptance of 0.99, with four chains. The ranks use 200 draws from each fit, spread evenly over the chains. The rank tests use 20 bins, or 16 for the 80 centred fits that passed validation.
+
+### Most simulated counts are harder to sample than the real counts
+
+The priors allow counts far from the real ones. Across the simulations, the certificate total for 2016–2024 ran from 4,144 to 967,443 cases, against 17,783 in the data. Between 0 and 282 of the 459 certificate cells were hidden, against 86 in the data.
+
+Of the 200 centred fits, 80 passed numerical validation. Of the 120 that failed, 104 had divergences and 100 failed the R-hat or effective sample size test. Most failed both. Of the 200 non-centred fits, 161 passed and none had a divergence. Of its 39 failures, 34 failed the R-hat or effective sample size test and 5 failed only the energy diagnostic. That diagnostic flags a sampler that cannot move freely between levels of the posterior density. In 37 of the 39, the largest R-hat was 1.02 or less.
+
+The spread of a level across states decides which form samples well. It is the standard deviation across states of a state's log prevalence, or of its log ratio. The table counts the fits that passed, by the smaller of the two simulated spreads:
+
+| Smaller spread | Simulations | Centred fits that passed | Non-centred fits that passed |
+| --- | --- | --- | --- |
+| Below 0.1 | 83 | 5 | 66 |
+| 0.1 to 0.2 | 58 | 28 | 45 |
+| 0.2 or more | 59 | 47 | 50 |
+| All | 200 | 80 | 161 |
+
+The centred form samples each programme's prevalence and each state's certificate prevalence. The counts fix these closely. When a spread is small beside the counts' own noise, the sampler must pass through a narrow region near a spread of zero, and it diverges there. The non-centred form samples each state's offset from the shared level instead. Its pass rate falls as the larger of the two spreads grows: from 88% in the quarter of simulations with the smallest values to 68% in the quarter with the largest. In every quarter it passed more often than the centred form.
+
+The main fit puts the spreads at 0.21 for prevalence and 0.43 for the ratio. In 19 simulations the prevalence spread lay between 0.15 and 0.3 and the ratio spread between 0.3 and 0.6. Of those, 16 centred fits and all 19 non-centred fits passed.
+
+With four fits at a time, the centred run took 61 minutes and the non-centred run 49. A non-centred fit took a median of 51 seconds and a centred fit 43 seconds. Centred fits with many divergences took longest.
+
+### The intervals hold the true values at their stated rates
+
+Each figure is the share of true values inside the 89% interval, pooled over the states in a group. The states of one simulation share a fit, so the standard error in brackets comes from the spread between simulations.
+
+| Quantity | States | Centred, all 200 fits | Centred, 80 that passed | Non-centred, all 200 fits | Non-centred, 161 that passed |
+| --- | --- | --- | --- | --- | --- |
+| Ratio in 2020 | With a programme | 0.899 (0.007) | 0.890 (0.012) | 0.898 (0.008) | 0.901 (0.007) |
+| Ratio in 2020 | Without | 0.898 (0.008) | 0.887 (0.011) | 0.899 (0.007) | 0.893 (0.008) |
+| Surveillance prevalence in 2020 | With a programme | 0.899 (0.010) | 0.895 (0.016) | 0.896 (0.010) | 0.902 (0.011) |
+| Surveillance prevalence in 2020 | Without | 0.896 (0.009) | 0.875 (0.011) | 0.894 (0.009) | 0.891 (0.010) |
+| Ratio trend | With a programme | 0.887 (0.006) | 0.880 (0.010) | 0.889 (0.006) | 0.891 (0.007) |
+| Ratio trend | Without | 0.886 (0.007) | 0.879 (0.012) | 0.884 (0.007) | 0.886 (0.008) |
+
+For the 15 shared and national quantities over all fits, 89% coverage ran from 0.850 to 0.930 in the centred run and from 0.860 to 0.935 in the non-centred run. Each has a standard error near 0.02. The 50% intervals held between 46% and 51% of the true state values in both runs.
+
+The rank test flagged no quantity in the centred run and one in the non-centred run, South Carolina's ratio, at a p-value below 0.01. Chance alone would flag about 1.7 of the 173. Among the fits that passed, it flagged four quantities in the centred run and the same one in the non-centred run.
+
+### The ranks lean one way where fits failed
+
+Across all 200 fits, the ranks of a few related quantities lean one way, by the same amount in both runs. The posterior tends to sit below the true prevalence level. It tends to sit above the true ratio level, the true case-finding effects and the true ratios. For the shared prevalence level, the mean rank fraction was 0.547 in the centred run and 0.546 in the non-centred run, where even ranks give 0.5. Its z-statistic was 2.3 and 2.2. These quantities move together, so the lean amounts to about one test.
+
+The lean comes from the fits that failed validation. In the 161 simulations whose non-centred fit passed, the mean rank fraction was 0.525 for the prevalence level and 0.490 for the ratios of states with a programme. In the 39 whose non-centred fit failed, the same figures were 0.63 and 0.40.
+
+The two forms gave almost the same ranks on the same counts, with a correlation of 0.99. In those 39 simulations, the draws of both forms sit on the same side of the true values. Draws that explored the whole posterior would not. Both forms probably miss the same part of the posterior there, and validation of the non-centred fits flagged it. The centred form passed validation in 11 of the 39, so its 80 passing fits keep some of the lean.
+
+A slow test compares the simulator's prior draws with the model's on the tracked design, for all 173 quantities. It finds no difference, so a mismatch between the two is an unlikely cause.
+
+### Both forms give the same estimates for the real counts
+
+| Level form | Draws kept per chain | Tuning steps | Target acceptance | Numerical validation | Largest R-hat | Smallest effective sample size |
+| --- | --- | --- | --- | --- | --- | --- |
+| Centred | 4,000 | 2,000 | 0.99 | Passed | 1.002 | 1,782 |
+| Non-centred | 4,000 | 2,000 | 0.99 | Passed | 1.003 | 1,921 |
+| Centred | 1,500 | 1,500 | 0.95 | Failed | 1.008 | 321 |
+| Non-centred | 1,500 | 1,500 | 0.95 | Failed | 1.016 | 664 |
+
+The centred rows are the full fits of [the runs](#the-runs). The non-centred fit at the default settings failed on the R-hat of the shared ratio level. At the settings of the checks, the two forms agree. The largest shift in the mean of a shared quantity was 1% of the width of its interval. No interval's width changed by more than 3.5%. State ratios moved by a median of 0.07% and by at most 0.5%. The national ratio moved by under 0.1% in every year.
+
+### What the calibration shows
+
+Where the fits pass validation, the code and the sampler pass the calibration. Coverage matches the stated rates, and the rank tests flag no more quantities than chance would. The check covers the NumPy simulator, the PyMC model, the hidden-cell likelihood and the tables that read the draws. It does not show that the model describes the real counts.
+
+Validation matters. Ranks lean where it failed, and the non-centred form's validation picked out those fits. Over the range of the priors, the non-centred form passed twice as often as the centred form and never diverged. For the real counts, both forms pass at the settings of the checks and give the same estimates. These results favour the non-centred form as the default. Every other fit in this note used the centred form, so a change of default means repeating those runs. The comparison above suggests that their estimates would barely move.
+
 ## What the results mean under the design note's rules
 
 The design note says that checks 6, 7 and 8 matter most, and it gives two rules.
@@ -538,6 +620,8 @@ The design note says that checks 6, 7 and 8 matter most, and it gives two rules.
 - **If check 6 favours a trend, report the DSP009 drift scenarios beside the constant-recording fits.** The log score favours the trend by 2.0 standard errors, on the strength of five states. The published national totals fall short of both models. Together these give modest evidence that certificate prevalence fell after 2020 by more than a constant ratio allows. Under the rule, the drift scenarios belong beside the constant-recording fits. A ratio trend alone does not show that recording changed.
 
 The design note gives no rule for checks 8 and 9. Check 8 found no conflict between the fit and the registries, on little independent evidence. Check 9 supports the rule that drops the earlier window of a programme whose recorded definition changed.
+
+The design note gives no rule for check 3. The calibration supports two readings. Trust a fit only when it passes numerical validation. Make the non-centred form the default, after review.
 
 The design note gives no rule for checks 10 and 11 either. Check 10 was written for stage 2. Its stage 1 form bears on how stage 2 is built.
 
@@ -556,7 +640,7 @@ Check 12 has one rule: report scenarios side by side and do not pool their draws
 
 The design note set no pass marks before the runs. Treat these readings as proposals for review.
 
-The results also raise six points to follow up. None has been tested.
+The results also raise eight points to follow up. None has been tested.
 
 - A straight-line trend may not suit a fall that came mostly between 2020 and 2021. A scenario with a step in the ratio would test this. Florida is a second case: its certificate prevalence was low from 2016 to 2022 and rose in 2023.
 - The model links a state's certificate prevalence to its surveillance prevalence by treating prevalence and the ratio as independent. The withheld counts gave that link no support. A scenario that lets the two state terms correlate would test it.
@@ -564,14 +648,16 @@ The results also raise six points to follow up. None has been tested.
 - The steps in Colorado, Kansas, Michigan and Mississippi need a check against each programme's own account of its methods. The design note records that for six of the nine programmes with a dropped window, the profiles in both releases come from the directory.
 - The profiles record the New York registry and its release totals as counting different outcomes, yet their counts nearly match. The New York profile needs review.
 - The form of check 10 in the design needs births by state, year and single year of maternal age, and certificate counts by state and maternal age. The repository holds neither.
+- A change of default to the non-centred form would mean repeating every run in this note. The comparison on the real counts suggests that the estimates would barely move.
+- In the 39 simulations where the non-centred fit failed, both forms leaned the same way. Longer tuning, or a form that separates the prevalence level from the programme-type effects, may show what they miss.
 
 ## Status of the design note's checks
 
 | Check | Status on 19 December 2026 |
 | --- | --- |
-| 1. Numerical validation | Run on every fit. Every fit used for results passed. |
+| 1. Numerical validation | Run on every fit. Every fit of the real counts used for results passed. The calibration reports the fits of simulated counts that failed. |
 | 2. Prior predictive checks | The fit script writes prior ranges beside the observed ranges. This note does not review them. |
-| 3. Simulation recovery | A slow test fits counts simulated from known values on the real design and recovers them. Ranks and interval coverage over many simulations are not built. |
+| 3. Simulation recovery | Recorded here: ranks and interval coverage over 200 simulations, for each form of the state levels. A slow test also recovers known values on the real design. The case for `sigma` and `k` waits for stage 2. |
 | 4. State-year counts | In-sample result above. |
 | 5. National totals | In-sample result above. |
 | 6. Forward in time | Recorded here. |
@@ -603,6 +689,8 @@ The results also raise six points to follow up. None has been tested.
 - Cases with no stated age or race are left out of the splits. If one group's cases are more often unstated, the split is biased. In Massachusetts the race and ethnicity groups hold 416 of the window's 1,174 cases.
 - The December estimate and the race part of check 10 use the same counts. Their agreement is not independent evidence.
 - Check 11 compares different places, years and certificate revisions, and the Atlanta study covers part of Georgia. The comparison also depends on which programme type stands for a linked study.
+- The calibration draws from the priors, so most simulated counts are unlike the real ones. Its results bear most on the fits near the real counts, and only 19 simulations had spreads near the main fit's.
+- The calibration ran once, with 200 simulations. A lean of a few hundredths in the mean rank fraction is hard to tell from chance at that size.
 - Numerical validation does not establish the model's assumptions. The model describes states, not births, and it does not validate the `ds_pred_missing*` flags.
 
 ## Reproduction and outputs
@@ -633,9 +721,27 @@ uv run python scripts/fit_state_ratio_scenarios.py --scenario stated-outcomes --
 uv run python scripts/check_state_ratio_heldout.py --check strata linked-studies --draws 4000 --tune 2000 --target-accept 0.99
 ```
 
-The fit took under a minute, the held-out checks took 21 minutes and checks 8 and 9 took under a minute. The ten scenario fits took six minutes and the rerun took two. Checks 10 and 11 took under a minute. Without `--check`, the held-out command runs all six checks. The fit command without its three options uses the default settings, which failed numerical validation here. The fit command and the scenario command return a non-zero status when a fit fails numerical validation, as that fit and the first scenario run did.
+```bash
+uv run python scripts/check_state_ratio_calibration.py --jobs 4 --draws 4000 --tune 2000 --target-accept 0.99
+```
 
-Every run used uncommitted code on base revision `13316aa`. That code added the rule on the coverage of earlier and other totals. It also made two changes to output tables, and neither changes a figure on the tracked files. The table of hidden totals leaves out an implied sum from 1 to 9, and the comparison with maternal ages reads its windows by position. Each manifest records the hash of every input and source file. Those hashes match the files committed with this revision of the note.
+```bash
+uv run python scripts/check_state_ratio_calibration.py --jobs 4 --level-form non_centred --draws 4000 --tune 2000 --target-accept 0.99
+```
+
+```bash
+uv run python scripts/fit_state_ratio_model.py --level-form non_centred --draws 4000 --tune 2000 --target-accept 0.99
+```
+
+```bash
+uv run python scripts/fit_state_ratio_model.py --level-form non_centred
+```
+
+The fit took under a minute, the held-out checks took 21 minutes and checks 8 and 9 took under a minute. The ten scenario fits took six minutes and the rerun took two. Checks 10 and 11 took under a minute. The calibration runs took 61 and 49 minutes. Without `--check`, the held-out command runs all six checks. The fit command without its three options uses the default settings, which failed numerical validation here. The fit, scenario and calibration commands return a non-zero status when a fit fails numerical validation, as those fits, the first scenario run and both calibration runs did.
+
+Every run used uncommitted code on base revision `13316aa`. That code added the rule on the coverage of earlier and other totals. It also made two changes to output tables, and neither changes a figure on the tracked files. The table of hidden totals leaves out an implied sum from 1 to 9, and the comparison with maternal ages reads its windows by position. Each manifest records the hash of every input and source file. For those runs, the hashes match the files of commit `34e99f2`.
+
+The calibration runs and the two non-centred full fits used uncommitted code on base revision `34e99f2`. That code added the calibration and the option for the form of the state levels. The option changed `state_ratio.py` and the four state ratio scripts, so the earlier manifests no longer match those files. It leaves the centred form unchanged. A refit of the main fit with the option in place reproduced the retained parameter table to every digit. The centred calibration ran before the option existed. Its settings record no level form, and its hash for the calibration script matches no committed file. The script has gained only the option since. The hashes of the non-centred runs match the files committed with this revision of the note.
 
 Repeats of the fit and of shorter held-out runs gave identical tables while the compiled model stayed in the local compile cache. With an empty cache the model was compiled again and the draws differed, as they would with another seed. In these runs the two fits of `stated-outcomes` repeated the draws of 18 December, and the two forward fits did not, though all four read the same counts as before. Expect small differences from the figures here on another machine.
 
@@ -645,6 +751,8 @@ The [retained outputs](data/20261218-state-ratio-heldout-checks/) are:
 | --- | --- |
 | `full_fit/` | Settings, numerical validation and manifest of the full fit, with `tables/fit_checks.csv`, `tables/hidden_totals.csv`, `tables/parameters.csv` and `tables/surveillance_fit.csv` |
 | `full_fit_default_settings/` | Settings, numerical validation and manifest of the full fit at the fit script's default settings, which failed numerical validation |
+| `full_fit_non_centred/` | Settings, numerical validation and manifest of the full fit with the non-centred form, with `tables/parameters.csv`, `tables/state_ratios.csv` and `tables/national_ratio.csv` |
+| `full_fit_non_centred_default_settings/` | The same for the non-centred form at the fit script's default settings, without tables |
 | `heldout/` | Settings, status and manifest of the held-out run |
 | `heldout/leave_one_state_out/` | `windows.csv` holds each withheld window beside its prediction, scores and reference prediction. `summary.csv` and `fits.csv` hold the scores by group and the validation of each fit. |
 | `heldout/forward/` | `cells.csv` holds each withheld state-year count beside both models' predictions. `summary.csv`, `year_totals.csv`, `comparison.csv` and `fits.csv` hold the scores, the national totals, the log score difference and the validation of each fit. `windows.csv`, `excluded_totals.csv` and `rules.json` record the surveillance counts that the forward fits used. |
@@ -656,5 +764,6 @@ The [retained outputs](data/20261218-state-ratio-heldout-checks/) are:
 | `strata_and_linked_studies/` | Settings, status and manifest of the run of checks 10 and 11, with the validation of its fit in `full_fit/fits.csv` |
 | `strata_and_linked_studies/strata/` | `age_groups.csv` holds each fitted window beside its counts by age group, the predicted split and the two reference predictions. `age_summary.csv` holds the coverage, the rate ratios and the reference errors by group. `age_relation.csv` holds the comparison of the fit's prevalence with maternal ages. `race_groups.csv` holds each programme's counts for the two race groups beside the predicted split. `race_summary.csv` holds the pooled value beside the December estimate. |
 | `strata_and_linked_studies/linked_studies/` | `studies.csv` holds each study beside the fit's ratio for its state, for three programme types |
+| `calibration_centred/`, `calibration_non_centred/` | Settings, status and manifest of each calibration run. `simulations.csv` holds each simulation's seeds, its numerical validation and the size of its counts. `quantities.csv`, `variables.csv` and `rank_histogram.csv` hold the summaries for all fits and for the fits that passed. `ranks.csv` is not retained, at 6 MB for each run. |
 
-The manifest of the full fit lists every file that the run wrote, including files not retained here. Figures that are not in a summary table are counts and sums over the rows of `windows.csv` and `cells.csv`. These include the list of misses, the width of the intervals and the log score difference by state. For checks 8 and 9 they include the first and last ratios, the counts in the middle half of their predictions, and the row for the 2024 release with programmes in the fit. For the scenarios they include the changes in each state's ratio against its own programme type, the widths of intervals and the percentage changes, all from `state_ratios.csv`, `national_ratio.csv` and `parameters.csv`. For check 10 they include the misses by programme type, the range of the rate ratios, the share of cases with a stated age and the states outside their interval, from `age_groups.csv` and `race_groups.csv`. The Massachusetts counts by race and ethnicity come from the tracked estimates file. National and state certificate prevalence, the certificate changes over other spans of years and California's births come from the tracked CDC WONDER files in `data/`. The prevalence of a fitted window comes from `full_fit/tables/surveillance_fit.csv`.
+The manifest of the full fit lists every file that the run wrote, including files not retained here. Figures that are not in a summary table are counts and sums over the rows of `windows.csv` and `cells.csv`. These include the list of misses, the width of the intervals and the log score difference by state. For checks 8 and 9 they include the first and last ratios, the counts in the middle half of their predictions, and the row for the 2024 release with programmes in the fit. For the scenarios they include the changes in each state's ratio against its own programme type, the widths of intervals and the percentage changes, all from `state_ratios.csv`, `national_ratio.csv` and `parameters.csv`. For check 10 they include the misses by programme type, the range of the rate ratios, the share of cases with a stated age and the states outside their interval, from `age_groups.csv` and `race_groups.csv`. The Massachusetts counts by race and ethnicity come from the tracked estimates file. National and state certificate prevalence, the certificate changes over other spans of years and California's births come from the tracked CDC WONDER files in `data/`. The prevalence of a fitted window comes from `full_fit/tables/surveillance_fit.csv`. For the calibration, the pass rates by spread pair `simulations.csv` with each simulation's true spreads. Those follow from the prior seed in `simulations.csv` through `draw_prior`, with no fit. The mean ranks of the fits that failed follow from the summaries for all fits and for the fits that passed. The correlation between the two runs' ranks comes from `ranks.csv`. The comparison of the two forms on the real counts uses `scenarios/state_ratios.csv` and `scenarios/national_ratio.csv`, whose main fit matches the full fit.
