@@ -5,12 +5,12 @@
     "R-hat, effective sample size or finite-diagnostic check failed"
   ],
   "convergence": {
-    "max_rhat": 1.007568530533599,
-    "min_ess": 320.8490695902735,
+    "max_rhat": 1.0160197251038339,
+    "min_ess": 663.7161573402652,
     "rhat_threshold": 1.01,
     "ess_threshold": 400.0,
-    "rhat_ok": true,
-    "ess_ok": false,
+    "rhat_ok": false,
+    "ess_ok": true,
     "finite_diagnostics": true,
     "all_ok": false
   },
@@ -19,11 +19,10 @@
     "case_finding_effect",
     "prevalence_log_level",
     "prevalence_log_level_state_sd",
-    "programme_log_prevalence",
     "prevalence_log_level_state_raw",
     "ratio_log_level",
     "ratio_log_level_state_sd",
-    "certificate_log_prevalence",
+    "ratio_log_level_state_raw",
     "prevalence_trend",
     "prevalence_trend_state_sd",
     "prevalence_trend_state_raw",
@@ -41,10 +40,10 @@
   "constant_exemptions": [],
   "divergences": 0,
   "bfmi": [
-    0.6735376720802752,
-    0.6494151392632983,
-    0.76027063896532,
-    0.7269250260810125
+    0.6085982954372819,
+    0.5543036574277156,
+    0.5565671157962477,
+    0.5611884924433107
   ],
   "max_treedepth_hits": null,
   "warnings": [],

@@ -3,9 +3,9 @@
   "ai_assisted": "Claude Code (Fable 5.2)",
   "model_id": "state_ratio",
   "model_name": "SSR001",
-  "started_at": "2026-12-19T09:13:56.628097+00:00",
-  "finished_at": "2026-12-19T09:14:30.078154+00:00",
-  "git_commit": "13316aa4ea153fcf64defb464a87b0810b3b9cde",
+  "started_at": "2026-12-19T16:44:04.228822+00:00",
+  "finished_at": "2026-12-19T16:45:14.581074+00:00",
+  "git_commit": "32be791db69ef4ce4b929d643e1c493007221326",
   "git_dirty": true,
   "python": "3.14.10",
   "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
@@ -28,24 +28,24 @@
     "certificate_state_race": "648b0c67fb6f85fedb007360137c3c2b332f7c4694a2ce531b061e17494d8b04"
   },
   "source_sha256": {
-    "scripts/check_state_ratio_heldout.py": "a1c6aa6f3f7477d7809ca0debae5daf0f2fb5b7fb83e640b435a149324b298e4",
-    "src/dspopulations_us_birth_certificates/selection/state_ratio.py": "c4e39ffa4462faed69f839f78eefa3ba97fc47da50050eb57985fb374332a6a7",
+    "scripts/check_state_ratio_heldout.py": "4c64be5f8f2cfaf2a2c12073d1ca335498406c53dc1d2a30d5969eeea0ce396e",
+    "src/dspopulations_us_birth_certificates/selection/state_ratio.py": "275d9b0ef48ec2ee10fb5e0b24c7be5c86e1288d839a0611fd63a75c4a2cb494",
     "src/dspopulations_us_birth_certificates/selection/state_ratio_checks.py": "c73518e37bbc0f9b360f6d387f6b41732d2d16293b4350f9d12a3ed6844ee1ec",
-    "src/dspopulations_us_birth_certificates/selection/state_ratio_data.py": "2f9ae9c3802237d878fda2e72838ee572f24901b3b0152326741790a8f0a769f",
+    "src/dspopulations_us_birth_certificates/selection/state_ratio_data.py": "278b6a252e092fcf3672eb26bb736342ad93a6f1b9d7332ada94fde5adb27611",
     "src/dspopulations_us_birth_certificates/selection/state_ratio_strata.py": "6b723c8cb2e2b81e0608be654bf77789df1cc6db53d23119f09d8941b70d27f9",
     "src/dspopulations_us_birth_certificates/surveillance/compare.py": "3c985b35c45969a9317db881e21a0f305c30c70df7ac170df71500c2643183e3"
   },
   "lockfile_sha256": "8215100838d73658912f2a3993b3adf4e58fcb3a68bc4e529cb72119c07d52af",
   "artefact_sha256": {
-    "config.json": "64859703d1e3a5a55cf4b81ed956826f6d0c7b34b5936d6f2d50499c8e3158da",
-    "full_fit/fits.csv": "0e7b8199e1b409c9d1e6937233d38b497d9e649d2dc2066cafadd3ac84d83730",
-    "linked_studies/studies.csv": "e5a37e7d31a80341cab3b90ffef95fcd0b15d8170cf24c6f3fa9a074c6f4eac5",
+    "config.json": "54d387c143fd466cf84fc19f0285c4d60c07b7929d37490b4413dba8a19ad736",
+    "full_fit/fits.csv": "37bf8f96a7aef7ceed04d62e03a63a99f42bce77de8a2199af17e6e3fb1fe749",
+    "linked_studies/studies.csv": "894353edcbd720df8e24e3826ca3b3743293d06c70e53c73dd22b5c4455bfbf9",
     "status.json": "f32bb345d40004e88be789b8f14f204374595aa2ae709e8b27adfe5497aadcfe",
-    "strata/age_groups.csv": "09d449ffecfc758102d03c4e6ac86995239c5f4edfaa7d1a3944a45fd76ba92a",
-    "strata/age_relation.csv": "e2a2e73f7760faaabde156db40d2cd478f9819de79c6b56b6eff46af11133f49",
+    "strata/age_groups.csv": "94cc7be8bc09ec5c45fe7f95f25dc44fd38f6417e427a75c836b320cba393692",
+    "strata/age_relation.csv": "bfaa5f5e6a665cb59e37cf3ef98c6804806ba9ca67e26ef3aa0e17f9dfd75975",
     "strata/age_summary.csv": "63e43f1ffe41f220b289db1226023e564dbfcbf25e3c72992ea788a15e8acc15",
-    "strata/race_groups.csv": "26dbc116204484b5b3fc401a9be0964e6e97bf6efc1ef7c44b3fdd6839e3728b",
-    "strata/race_summary.csv": "5a2d4e32fec0023dda06d74890954c6086bbf0df56bccb4384f75cf9739f377b"
+    "strata/race_groups.csv": "b6ea54fb9d2ea2efb99ea2d1af687e107ccc1a91e4ef5e6ec23453b89e618b6d",
+    "strata/race_summary.csv": "28def884bab5fee09106b4017c9e70d67890a6abcd6d03eb9f3a5c5bf02870e7"
   },
   "scope": "Tests of prediction for counts left out of a fit. A pass does not show that the ratio measures recording. Registry counts and the totals of other releases share years with the fitted windows, so they are not independent of the fit. Counts by maternal age and race come from the tables that give the fitted totals. The linked studies cover earlier years and test plausibility only.",
   "status": "passed"

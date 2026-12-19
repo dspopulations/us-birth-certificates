@@ -3,7 +3,7 @@
 
 """Run the held-out checks for the stage 1 state ratio model.
 
-AI-assisted by Claude Code (Fable 5.2).
+AI-assisted by Claude Code (Fable 5.2), revised with Claude Code (Opus 5.5).
 Run from the repository root. The script reads tracked aggregate CSVs only.
 
 Leave one state out (check 7 of the design note)
@@ -68,6 +68,7 @@ from dspopulations_us_birth_certificates.selection.config import (
 )
 from dspopulations_us_birth_certificates.selection.fit_validation import validate_fit
 from dspopulations_us_birth_certificates.selection.state_ratio import (
+    DEFAULT_LEVEL_FORM,
     DEFAULT_REFERENCE_CASE_FINDING,
     DEFAULT_REFERENCE_OUTCOME,
     STATE_RATIO_FOCAL_NAMES,
@@ -215,7 +216,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument(
         "--level-form",
         choices=("centred", "non_centred"),
-        default="centred",
+        default=DEFAULT_LEVEL_FORM,
         help="Variables the sampler moves for the state levels. The model and "
         "its priors are the same in both forms.",
     )

@@ -1,3 +1,0 @@
-scenario,origin,change,changed_settings,surveillance_likelihood,programmes,programmes_with_two_windows,windows,windows_sharing_years,surveillance_cases,validation,max_rhat,min_ess,divergences,failure,seconds
-main,main fit,The main fit.,,count,36,24,60,0,35454,passed,1.0027545649462561,1200.7115609478187,0,,46.9
-stated-outcomes,check 12,Uses only windows whose source states the outcomes counted.,stated_outcomes_only=True,count,7,0,7,0,7182,passed,1.0054270753413868,1234.5548871406456,0,,57.0

@@ -1,2 +1,2 @@
 programmes,programmes_not_usable,certificate_cases_nh_black,certificate_cases_nh_white,predicted_cases_nh_black,predicted_cases_nh_white,pooled_black_to_white,one_ratio_lower_89,one_ratio_upper_89,nominal_coverage,coverage,median_state_ratio,states_below_one,december_estimate,december_lower_95,december_upper_95,fit_validation
-32,4,1728.0,7097.0,2012.8125669561748,6812.187433043825,0.8240473866660539,0.9525091084355407,1.0595790161426337,0.89,0.6875,0.8314752678927924,23,0.81,0.72,0.91,passed
+32,4,1728.0,7097.0,2012.8125669561748,6812.187433043825,0.8240473866660539,0.9526524845961123,1.0602649538590363,0.89,0.6875,0.8314752678927924,23,0.81,0.72,0.91,passed

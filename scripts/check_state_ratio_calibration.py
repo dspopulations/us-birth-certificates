@@ -59,6 +59,7 @@ from dspopulations_us_birth_certificates.selection.config import (
     selection_run_config,
 )
 from dspopulations_us_birth_certificates.selection.state_ratio import (
+    DEFAULT_LEVEL_FORM,
     DEFAULT_REFERENCE_CASE_FINDING,
     DEFAULT_REFERENCE_OUTCOME,
     STATE_RATIO_MODEL_ID,
@@ -148,7 +149,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument(
         "--level-form",
         choices=("centred", "non_centred"),
-        default="centred",
+        default=DEFAULT_LEVEL_FORM,
         help="Variables the sampler moves for the state levels. The model and "
         "its priors are the same in both forms.",
     )

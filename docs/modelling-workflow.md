@@ -153,7 +153,7 @@ uv run python scripts/check_state_ratio_calibration.py --jobs 4 --draws 4000 --t
 uv run python scripts/check_state_ratio_calibration.py --help
 ```
 
-The calibration command draws every parameter from the model's priors, simulates counts on the real design and fits them. It records where each true value ranks among the posterior draws and how often the intervals hold it. It tests the code and the sampler, not the model's assumptions. Read `status.json` and `simulations.csv` first, because some simulated counts are hard to sample. Then read `variables.csv` as the [inventory](models/README.md#simulation-based-calibration) describes. Every state ratio command takes `--level-form` to choose the form of the state levels.
+The calibration command draws every parameter from the model's priors, simulates counts on the real design and fits them. It records where each true value ranks among the posterior draws and how often the intervals hold it. It tests the code and the sampler, not the model's assumptions. Read `status.json` and `simulations.csv` first, because some simulated counts are hard to sample. Then read `variables.csv` as the [inventory](models/README.md#simulation-based-calibration) describes. Every state ratio command takes `--level-form` to choose the form of the state levels. The default is `non_centred`.
 
 ## Descriptive and classifier comparisons
 

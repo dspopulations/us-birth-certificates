@@ -1,0 +1,17 @@
+quantity,mean,lower_89,upper_89,meaning
+typical_ratio,0.3613554888570678,0.29734470996260326,0.4328903671891441,"Median state ratio in 2020, against the reference programme type"
+ratio_state_sd,0.4250364857213011,0.3501736259511388,0.5120701415968492,Spread of the log ratio across states
+ratio_annual_change_pct,-1.4365154826410862,-2.4289097520348046,-0.4387932579356806,"Typical state change in the ratio per year, per cent"
+ratio_trend_state_sd,0.02336782215089631,0.013569273876959475,0.033351629212164786,Spread of the log ratio trend across states
+typical_surveillance_prevalence_per_10000,16.14696280826023,13.547306951376987,19.012400713931218,Median state surveillance-scale prevalence in 2020
+prevalence_state_sd,0.20561334384392205,0.1637834598341187,0.2543690572009205,Spread of log surveillance-scale prevalence across states
+prevalence_annual_change_pct,0.7323568991991565,0.08863978984192913,1.382791448565505,"Typical state change in surveillance-scale prevalence per year, per cent"
+prevalence_trend_state_sd,0.0069779358780143455,0.0006662221509491523,0.015054669069215782,Spread of the log prevalence trend across states
+national_ratio_annual_change_pct,-1.5865561276393636,-2.3834381441400123,-0.771923997977857,"Mean change in the national ratio per year, per cent"
+relative_count_live_births,0.9301900685346978,0.7974135345789054,1.0753751666203464,Cases counted relative to the reference outcomes
+relative_count_terminations,0.9581763505410574,0.8117011734620182,1.1195849924383632,Cases counted relative to the reference outcomes
+relative_count_mixed,0.9664750422278041,0.8073499684708111,1.1446542252064524,Cases counted relative to the reference case finding
+relative_count_passive_with_confirmation,0.8356756550058203,0.6907836930192158,0.9980979885676129,Cases counted relative to the reference case finding
+relative_count_passive_without_confirmation,0.9387336705855289,0.7624450364510671,1.1392499110874352,Cases counted relative to the reference case finding
+surveillance_extra_cv,0.056038338715156795,0.021544653222583407,0.08790968845078449,"Spread beyond Poisson, as a coefficient of variation"
+certificate_extra_cv,0.07100849565178542,0.04470487467678394,0.09520368360039455,"Spread beyond Poisson, as a coefficient of variation"

@@ -1,28 +1,27 @@
 {
-  "status": "failed",
+  "status": "passed",
   "scope": "numerical_only_not_scientific_validation",
-  "failures": [
-    "R-hat, effective sample size or finite-diagnostic check failed"
-  ],
+  "failures": [],
   "convergence": {
-    "max_rhat": 1.0160197251038339,
-    "min_ess": 663.7161573402652,
+    "max_rhat": 1.0017936606200208,
+    "min_ess": 1782.1047901334398,
     "rhat_threshold": 1.01,
     "ess_threshold": 400.0,
-    "rhat_ok": false,
+    "rhat_ok": true,
     "ess_ok": true,
     "finite_diagnostics": true,
-    "all_ok": false
+    "all_ok": true
   },
   "checked_variables": [
     "outcome_effect",
     "case_finding_effect",
     "prevalence_log_level",
     "prevalence_log_level_state_sd",
+    "programme_log_prevalence",
     "prevalence_log_level_state_raw",
     "ratio_log_level",
     "ratio_log_level_state_sd",
-    "ratio_log_level_state_raw",
+    "certificate_log_prevalence",
     "prevalence_trend",
     "prevalence_trend_state_sd",
     "prevalence_trend_state_raw",
@@ -40,10 +39,10 @@
   "constant_exemptions": [],
   "divergences": 0,
   "bfmi": [
-    0.6085982954372819,
-    0.5543036574277156,
-    0.5565671157962477,
-    0.5611884924433107
+    0.6998101341411268,
+    0.6710954278547615,
+    0.6826473260862599,
+    0.6467192148075462
   ],
   "max_treedepth_hits": null,
   "warnings": [],

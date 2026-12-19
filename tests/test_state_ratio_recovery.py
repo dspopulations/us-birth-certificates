@@ -3,7 +3,7 @@
 
 """Parameter recovery for the stage 1 state ratio model.
 
-AI-assisted by Claude Code (Fable 5.2).
+AI-assisted by Claude Code (Fable 5.2), revised with Claude Code (Opus 5.5).
 
 The test keeps the real design: the tracked births, programmes, windows and
 programme types. It replaces the counts with draws from known parameters,
@@ -61,12 +61,14 @@ def _fit(inputs, spec):
     model = build_state_ratio_model(inputs, spec)
     with model:
         idata = pm.sample(
-            # Two weakly identified spread terms mix slowly. This many draws
-            # keeps them well above the effective sample size threshold.
-            draws=2000,
+            # In the default non-centred form, the shared levels and the
+            # case-finding effects mix slowly. With 2,000 draws at a target
+            # acceptance of 0.95, both fits fell below the effective sample
+            # size threshold. These are the settings of the dated checks.
+            draws=4000,
             tune=2000,
             chains=4,
-            target_accept=0.95,
+            target_accept=0.99,
             random_seed=SEED,
             progressbar=False,
             nuts_sampler="nutpie",

@@ -1,11 +1,11 @@
 scenario,origin,change,changed_settings,surveillance_likelihood,programmes,programmes_with_two_windows,windows,windows_sharing_years,surveillance_cases,validation,max_rhat,min_ess,divergences,failure,seconds
-main,main fit,The main fit.,,count,36,24,60,0,35454,passed,1.0017936606200208,1782.1047901334398,0,,32.3
-stated-outcomes,check 12,Uses only windows whose source states the outcomes counted.,stated_outcomes_only=True,count,7,0,7,0,7182,failed,1.0061521435005694,920.9024553011011,1,divergent transitions after warmup,29.4
-without-ma,check 12,Leaves out the surveillance windows of MA.,exclude=['MA'],count,35,23,58,0,33362,passed,1.001806884750675,2509.566152375333,0,,34.0
-without-fl,check 12,Leaves out the surveillance windows of FL.,exclude=['FL'],count,35,23,58,0,32672,passed,1.0038056491438279,1029.6894882144575,0,,35.5
-without-wi,check 12,Leaves out the surveillance windows of WI.,exclude=['WI'],count,35,23,58,0,34772,passed,1.0029082946702284,1714.6842944351429,0,,34.6
-without-ma-fl-wi,check 12,"Leaves out the surveillance windows of MA, FL and WI.","exclude=['MA', 'FL', 'WI']",count,33,21,54,0,29898,passed,1.0031005854290667,1755.0203712511834,0,,35.6
-with-california,check 12,"Adds the programme of CA, which covers part of the state.",include_partial=['CA'],count,37,25,62,0,37028,passed,1.0035904026765785,1630.3692621109813,0,,34.2
-keep-changed-definitions,rule on changed definitions,Keeps the earlier window of programmes whose recorded definition changed.,keep_changed_definitions=True,count,36,32,68,0,39350,passed,1.0015291464433638,1599.4981409641728,0,,34.3
-normal-approximation,bridge to the overlapping windows,Fits the main windows with a normal distribution for the surveillance totals.,surveillance_likelihood=normal,normal,36,24,60,0,35454,passed,1.0016240288678302,1581.7193992452762,0,,35.6
-overlapping-windows,check 12,"Adds the releases whose periods share years with the two windows, with a correlation for shared years.","other_releases=['nbdpn_2022_state_data_pdf', 'nbdpn_2024_data_directory_pdf']; surveillance_likelihood=normal",normal,36,33,109,100,65485,passed,1.0016983188833273,1703.3379891416685,0,,39.5
+main,main fit,The main fit.,,count,36,24,60,0,35454,passed,1.0034414929588127,1920.7987882678929,0,,69.4
+stated-outcomes,check 12,Uses only windows whose source states the outcomes counted.,stated_outcomes_only=True,count,7,0,7,0,7182,passed,1.003011176127396,1356.5759317737618,0,,79.6
+without-ma,check 12,Leaves out the surveillance windows of MA.,exclude=['MA'],count,35,23,58,0,33362,passed,1.0073275655044802,788.7062946070264,0,,54.4
+without-fl,check 12,Leaves out the surveillance windows of FL.,exclude=['FL'],count,35,23,58,0,32672,passed,1.0035483342763227,1746.7675304226652,0,,68.5
+without-wi,check 12,Leaves out the surveillance windows of WI.,exclude=['WI'],count,35,23,58,0,34772,passed,1.0022477837200294,2104.9352145244948,0,,71.0
+without-ma-fl-wi,check 12,"Leaves out the surveillance windows of MA, FL and WI.","exclude=['MA', 'FL', 'WI']",count,33,21,54,0,29898,passed,1.00279123631476,1442.9875907866508,0,,57.1
+with-california,check 12,"Adds the programme of CA, which covers part of the state.",include_partial=['CA'],count,37,25,62,0,37028,passed,1.0038339104617167,1683.3738210284719,0,,66.0
+keep-changed-definitions,rule on changed definitions,Keeps the earlier window of programmes whose recorded definition changed.,keep_changed_definitions=True,count,36,32,68,0,39350,passed,1.0025573483396941,2087.723508033861,0,,66.8
+normal-approximation,bridge to the overlapping windows,Fits the main windows with a normal distribution for the surveillance totals.,surveillance_likelihood=normal,normal,36,24,60,0,35454,passed,1.0014612024921705,1975.174423849405,0,,74.8
+overlapping-windows,check 12,"Adds the releases whose periods share years with the two windows, with a correlation for shared years.","other_releases=['nbdpn_2022_state_data_pdf', 'nbdpn_2024_data_directory_pdf']; surveillance_likelihood=normal",normal,36,33,109,100,65485,passed,1.0012597207194605,2281.256141306433,0,,82.6

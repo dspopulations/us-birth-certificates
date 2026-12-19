@@ -531,10 +531,8 @@ def test_script_reads_its_options() -> None:
     ns = script.parse_args([])
     assert (ns.simulations, ns.first_simulation, ns.jobs) == (200, 0, 1)
     assert ns.rank_draws == DEFAULT_RANK_DRAWS and ns.overrides == {}
-    assert ns.level_form == "centred"
-    assert script.parse_args(["--level-form", "non_centred"]).level_form == (
-        "non_centred"
-    )
+    assert ns.level_form == "non_centred"
+    assert script.parse_args(["--level-form", "centred"]).level_form == "centred"
     ns = script.parse_args(
         ["--draws", "4000", "--target-accept", "0.99", "--jobs", "4"]
     )
@@ -566,7 +564,7 @@ def test_script_writes_ranks_and_summaries(
             "--rank-draws",
             "40",
             "--level-form",
-            "non_centred",
+            "centred",
             "--output-dir",
             str(out),
         ]
@@ -614,7 +612,7 @@ def test_script_writes_ranks_and_summaries(
     assert config["state_quantities_year"] == 2020
     assert config["design"]["programmes"] == 36
     assert config["model_name"] == "SSR001"
-    assert config["level_form"] == "non_centred"
+    assert config["level_form"] == "centred"
     manifest = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
     assert manifest["status"] == "failed"
     assert "ranks.csv" in manifest["artefact_sha256"]

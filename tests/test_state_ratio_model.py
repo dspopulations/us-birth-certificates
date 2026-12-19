@@ -144,8 +144,8 @@ def test_both_level_forms_give_the_same_model() -> None:
     # values they give the same means and the same likelihood.
     inputs = synthetic_inputs()
     truth = _truth(inputs, surveillance_extra_cv=0.07)
-    centred = StateRatioSpecification()
-    non_centred = StateRatioSpecification(level_form="non_centred")
+    centred = StateRatioSpecification(level_form="centred")
+    non_centred = StateRatioSpecification()
     assert centred.to_dict()["level_form"] == "centred"
     assert non_centred.to_dict()["level_form"] == "non_centred"
     models = {

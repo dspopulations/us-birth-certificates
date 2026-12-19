@@ -139,14 +139,14 @@ uv run python scripts/fit_state_ratio_model.py --keep-changed-definitions
 uv run python scripts/fit_state_ratio_model.py --help
 ```
 
-Use more draws and a higher target acceptance than the profile default, as the first command does. The spread of the ratio trend across states mixes slowly. At the default settings a fit can fail numerical validation by a narrow margin.
+Use more draws and a higher target acceptance than the profile default, as the first command does. In the non-centred form the shared ratio level mixes slowly. In the centred form the spread of the ratio trend across states does. At the default settings a fit of either form can fail numerical validation by a narrow margin.
 
 `--level-form` chooses the variables the sampler moves for the state levels `a` and `c`. The model and its priors are the same in both forms, so only the quality of the sampling differs.
 
-- `centred`, the default, moves each programme's log prevalence and each state's log certificate prevalence. The counts fix these closely. The form samples badly when the spread of `a` or `c` across states is small beside the counts' own noise. The sampler then diverges near a spread of zero.
-- `non_centred` moves a standard normal offset for each state, scaled by the spread across states. It samples well when a spread is small. It can mix slowly when a spread is wide and the counts are strong.
+- `non_centred`, the default, moves a standard normal offset for each state, scaled by the spread across states. It samples well when a spread is small. It can mix slowly when a spread is wide and the counts are strong.
+- `centred` moves each programme's log prevalence and each state's log certificate prevalence. The counts fix these closely. The form samples badly when the spread of `a` or `c` across states is small beside the counts' own noise. The sampler then diverges near a spread of zero.
 
-The four state ratio commands all take the option. The [dated note](../../notes/20261218-state-ratio-heldout-checks.md#simulation-based-calibration) compares the two forms in the calibration and on the real counts.
+The four state ratio commands all take the option. The non-centred form is the default because it passed numerical validation more often in the calibration. The [dated note](../../notes/20261218-state-ratio-heldout-checks.md#simulation-based-calibration) compares the two forms in the calibration and on the real counts.
 
 The default rules follow the design note, with one addition. They keep statewide programmes that appear in the 2026 release. They drop the earlier window of a programme whose recorded outcomes or case finding differ between the two releases. The addition drops an earlier or other total that does not cover the state. The total's own statewide status decides when its release gives one. The status is missing when the repository lacks certificate births for some of the total's years, as it does for the 2018, 2019 and 2022 releases. The total's live births per year must then lie between 0.9 and 1.25 times those of the programme's 2026 window. The band reaches further above 1 because births fell in most states. On the tracked files of 19 December 2026 the addition drops Minnesota's 2012–2016 total, which has 39% of the later window's live births per year. The rules give 36 programmes and 60 windows, with two windows for 24 programmes. A window mean weights years by certificate births when the extract holds every year of the window. Otherwise it weights years equally, since the repository holds state births from 2016 only.
 

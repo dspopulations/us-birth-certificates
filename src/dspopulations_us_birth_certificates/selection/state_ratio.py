@@ -3,7 +3,8 @@
 
 """State-level ratio model of certificate and surveillance counts (stage 1).
 
-AI-assisted module by Claude Code (Fable 5.2).
+AI-assisted module by Claude Code (Fable 5.2), revised with Claude Code
+(Opus 5.5).
 
 Design: ``notes/20261217-state-surveillance-model-design.md``.
 
@@ -69,6 +70,11 @@ STATE_RATIO_TITLE = "State ratio of certificate to surveillance prevalence, stag
 Likelihood = Literal["negative_binomial", "poisson"]
 SurveillanceLikelihood = Literal["count", "normal"]
 LevelForm = Literal["centred", "non_centred"]
+
+# The simulation-based calibration passed twice as many non-centred fits as
+# centred fits over the range of the priors, and the non-centred fits never
+# diverged. Both forms give the same estimates for the real counts.
+DEFAULT_LEVEL_FORM: LevelForm = "non_centred"
 
 DEFAULT_REFERENCE_OUTCOME = "fetal_deaths"
 DEFAULT_REFERENCE_CASE_FINDING = "active"
@@ -140,12 +146,12 @@ class StateRatioSpecification:
     same in both forms, so the two forms differ only in how well the sampler
     explores the posterior.
 
+    - ``"non_centred"``, the default, moves standard normal offsets for
+      every state, scaled by the spread across states. It suits spreads
+      that are small beside the counts' own noise.
     - ``"centred"`` moves each programme's log prevalence and each state's
       log certificate prevalence. The counts fix these closely, so the form
-      suits spreads across states that are wide beside the counts' own noise.
-    - ``"non_centred"`` moves standard normal offsets for every state, scaled
-      by the spread across states. It suits spreads that are small beside
-      that noise.
+      suits spreads across states that are wide beside that noise.
     """
 
     likelihood: Likelihood = "negative_binomial"
@@ -153,7 +159,7 @@ class StateRatioSpecification:
     reference_outcome: str = DEFAULT_REFERENCE_OUTCOME
     reference_case_finding: str = DEFAULT_REFERENCE_CASE_FINDING
     ratio_trend: bool = True
-    level_form: LevelForm = "centred"
+    level_form: LevelForm = DEFAULT_LEVEL_FORM
     priors: StateRatioPriors = field(default_factory=StateRatioPriors)
 
     def __post_init__(self) -> None:
@@ -1388,6 +1394,7 @@ def state_ratio_tables(
 
 
 __all__ = [
+    "DEFAULT_LEVEL_FORM",
     "DEFAULT_REFERENCE_CASE_FINDING",
     "DEFAULT_REFERENCE_OUTCOME",
     "STATE_RATIO_FOCAL_NAMES",

@@ -26,6 +26,7 @@
         "reference_outcome": "fetal_deaths",
         "reference_case_finding": "active",
         "ratio_trend": true,
+        "level_form": "non_centred",
         "priors": {
           "prevalence_level": 0.0014,
           "prevalence_level_sigma": 0.5,
@@ -69,6 +70,7 @@
         "reference_outcome": "fetal_deaths",
         "reference_case_finding": "active",
         "ratio_trend": true,
+        "level_form": "non_centred",
         "priors": {
           "prevalence_level": 0.0014,
           "prevalence_level_sigma": 0.5,
@@ -114,6 +116,7 @@
         "reference_outcome": "fetal_deaths",
         "reference_case_finding": "active",
         "ratio_trend": true,
+        "level_form": "non_centred",
         "priors": {
           "prevalence_level": 0.0014,
           "prevalence_level_sigma": 0.5,
@@ -159,6 +162,7 @@
         "reference_outcome": "fetal_deaths",
         "reference_case_finding": "active",
         "ratio_trend": true,
+        "level_form": "non_centred",
         "priors": {
           "prevalence_level": 0.0014,
           "prevalence_level_sigma": 0.5,
@@ -204,6 +208,7 @@
         "reference_outcome": "fetal_deaths",
         "reference_case_finding": "active",
         "ratio_trend": true,
+        "level_form": "non_centred",
         "priors": {
           "prevalence_level": 0.0014,
           "prevalence_level_sigma": 0.5,
@@ -251,6 +256,7 @@
         "reference_outcome": "fetal_deaths",
         "reference_case_finding": "active",
         "ratio_trend": true,
+        "level_form": "non_centred",
         "priors": {
           "prevalence_level": 0.0014,
           "prevalence_level_sigma": 0.5,
@@ -296,6 +302,7 @@
         "reference_outcome": "fetal_deaths",
         "reference_case_finding": "active",
         "ratio_trend": true,
+        "level_form": "non_centred",
         "priors": {
           "prevalence_level": 0.0014,
           "prevalence_level_sigma": 0.5,
@@ -339,6 +346,7 @@
         "reference_outcome": "fetal_deaths",
         "reference_case_finding": "active",
         "ratio_trend": true,
+        "level_form": "non_centred",
         "priors": {
           "prevalence_level": 0.0014,
           "prevalence_level_sigma": 0.5,
@@ -382,6 +390,7 @@
         "reference_outcome": "fetal_deaths",
         "reference_case_finding": "active",
         "ratio_trend": true,
+        "level_form": "non_centred",
         "priors": {
           "prevalence_level": 0.0014,
           "prevalence_level_sigma": 0.5,
@@ -428,6 +437,7 @@
         "reference_outcome": "fetal_deaths",
         "reference_case_finding": "active",
         "ratio_trend": true,
+        "level_form": "non_centred",
         "priors": {
           "prevalence_level": 0.0014,
           "prevalence_level_sigma": 0.5,
