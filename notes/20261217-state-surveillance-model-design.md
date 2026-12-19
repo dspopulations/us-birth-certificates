@@ -7,6 +7,8 @@ Design dated 17 December 2026. It proposes a model and the checks to run on it. 
 
 Status on 18 December 2026: stage 1 is built as `SSR001`, with steps 1 to 3 of the [outline](#implementation-outline), a parameter-recovery test, checks 6 to 9, check 11, a stage 1 form of check 10 and the stage 1 scenarios of check 12. The scenario for `f` waits for stage 2, because stage 1 has no such term. Check 10 as written also waits for stage 2. The [model inventory](../docs/models/README.md#state-ratio-model) describes the model. No fit has been reviewed. The remaining checks and stages 2 and 3 are not built. A [results note](20261218-state-ratio-heldout-checks.md) of 18 December 2026 records one run of checks 6 to 11 and of the scenarios.
 
+Status on 19 December 2026: the built model adds one rule to those [below](#which-surveillance-counts-enter-the-fit). An earlier or other total must cover the state, as the 2026 total must. Minnesota's 2012–2016 total covers about 39% of the live births per year of its 2018–2022 total, so the main fit drops it. The main fit then has 24 programmes with two windows, not the 25 stated below. The model inventory gives the rule.
+
 ## Summary
 
 - **The current Bayesian models do not read the surveillance database.** DSP007–DSP010 anchor to national five-year windows from the de Graaf workbook. The last window is centred on 2018. The workbook gives no uncertainty, so by default the models fix the observation error at 0.05 on the log scale.

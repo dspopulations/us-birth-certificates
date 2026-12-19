@@ -845,10 +845,10 @@ def test_script_writes_every_check_and_reports_failed_validation(
         "fitted_windows",
         "definition_differs",
     }
-    assert len(pd.read_csv(out / "other_releases" / "excluded_totals.csv")) == 11
+    assert len(pd.read_csv(out / "other_releases" / "excluded_totals.csv")) == 12
     ages = pd.read_csv(out / "strata" / "age_groups.csv")
-    assert len(ages) == 61
-    assert int(ages["usable"].sum()) == 59
+    assert len(ages) == 60
+    assert int(ages["usable"].sum()) == 58
     assert set(ages["fit_validation"]) == {"failed"}
     assert ages.loc[ages["usable"], "predicted_share_ge35"].between(0.2, 0.8).all()
     age_summary = pd.read_csv(out / "strata" / "age_summary.csv")
@@ -858,7 +858,7 @@ def test_script_writes_every_check_and_reports_failed_validation(
         "outcome_group",
         "case_finding",
     }
-    assert age_summary.loc[0, "windows"] == 59
+    assert age_summary.loc[0, "windows"] == 58
     assert len(pd.read_csv(out / "strata" / "age_relation.csv")) == 6
     races = pd.read_csv(out / "strata" / "race_groups.csv")
     assert len(races) == 36

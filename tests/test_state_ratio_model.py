@@ -431,6 +431,34 @@ def test_tables_have_one_row_per_unit_and_consistent_columns() -> None:
     assert np.isnan(ranges.at["state_ratio", "observed_minimum"])
 
 
+def test_hidden_totals_leave_out_a_total_the_source_hides() -> None:
+    inputs = synthetic_inputs()
+    cells = inputs.cells
+    # The synthetic counts hide one cell, in 2017.
+    assert cells.loc[cells["hidden"], "year"].tolist() == [2017]
+    visible = cells.loc[~cells["hidden"]].groupby("year")["cases"].sum().astype(int)
+    national = pd.DataFrame({"year": visible.index, "ds_cp": visible.to_numpy()})
+    # The national count is 4 above the visible counts in 2017 and 12 in 2018.
+    national.loc[national["year"] == 2017, "ds_cp"] += 4
+    national.loc[national["year"] == 2018, "ds_cp"] += 12
+    inputs = replace(inputs, national=national)
+    idata = _posterior_from_prior(build_state_ratio_model(inputs))
+    tables = state_ratio_tables(idata, inputs, seed=1)
+    hidden = tables["hidden_totals"].set_index("year")
+    # A difference of 4 is the hidden count itself, so the table omits it.
+    assert pd.isna(hidden.at[2017, "actual_total"])
+    assert pd.isna(hidden.at[2017, "covered"])
+    assert hidden.at[2017, "hidden_cells"] == 1
+    assert hidden.at[2016, "actual_total"] == 0
+    assert hidden.at[2018, "actual_total"] == 12
+    assert str(tables["hidden_totals"]["actual_total"].dtype) == "Int64"
+    checks = tables["fit_checks"].set_index("check")
+    known_years = len(inputs.certificate_years) - 1
+    assert (
+        f"Years of {known_years} " in checks.at["hidden_total_years_covered", "meaning"]
+    )
+
+
 def test_validation_checks_the_reported_quantities_it_is_given() -> None:
     rng = np.random.default_rng(1)
     shape = (4, 250)

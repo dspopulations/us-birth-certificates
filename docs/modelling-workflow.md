@@ -124,13 +124,13 @@ Each case saves numerical validation, annual and total estimates, replicated-cou
 
 ```bash
 uv run python scripts/fit_state_ratio_model.py --prior-only
-uv run python scripts/fit_state_ratio_model.py
+uv run python scripts/fit_state_ratio_model.py --draws 4000 --tune 2000 --target-accept 0.99
 uv run python scripts/fit_state_ratio_model.py --help
 ```
 
 The command reads the tracked CDC WONDER extracts and the [surveillance tables](surveillance-data.md) under `data/`. It does not need `data/us_births.db`. Rebuild the surveillance tables first if their sources changed.
 
-Run the prior-only command first and read `prior_ranges.csv`. The prior ranges should cover the observed ranges. Then inspect `validation.json`, `manifest.json` and `tables/fit_checks.csv` before reading any estimate. Report scenario fits side by side.
+Run the prior-only command first and read `prior_ranges.csv`. The prior ranges should cover the observed ranges. Then inspect `validation.json`, `manifest.json` and `tables/fit_checks.csv` before reading any estimate. At the profile default a fit can fail numerical validation by a narrow margin, so the fit command above sets more draws and a higher target acceptance. Report scenario fits side by side.
 
 ```bash
 uv run python scripts/check_state_ratio_heldout.py --draws 4000 --tune 2000 --target-accept 0.99

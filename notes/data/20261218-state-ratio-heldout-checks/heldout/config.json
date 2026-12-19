@@ -2,6 +2,7 @@
   "model_id": "state_ratio",
   "model_name": "SSR001",
   "likelihood": "negative_binomial",
+  "surveillance_likelihood": "count",
   "reference_outcome": "fetal_deaths",
   "reference_case_finding": "active",
   "ratio_trend": true,
@@ -25,6 +26,10 @@
     "forward"
   ],
   "states": [],
+  "other_releases": [
+    "nbdpn_2022_state_data_pdf",
+    "nbdpn_2024_data_directory_pdf"
+  ],
   "run_config": {
     "name": "reporting",
     "draws": 4000,

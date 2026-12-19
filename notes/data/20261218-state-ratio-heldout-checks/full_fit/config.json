@@ -2,6 +2,7 @@
   "model_id": "state_ratio",
   "model_name": "SSR001",
   "likelihood": "negative_binomial",
+  "surveillance_likelihood": "count",
   "reference_outcome": "fetal_deaths",
   "reference_case_finding": "active",
   "ratio_trend": true,
@@ -24,6 +25,7 @@
   "rules": {
     "earlier_release": "nbdpn_2019_supplement_pdf",
     "later_release": "nbdpn_2026_all_states_pdf",
+    "other_releases": [],
     "keep_changed_definitions": false,
     "stated_outcomes_only": false,
     "exclude": [],
@@ -49,18 +51,19 @@
     "certificate_cells_hidden": 86,
     "certificate_cases_visible": 17304,
     "programmes": 36,
-    "programmes_with_two_windows": 25,
-    "windows": 61,
+    "programmes_with_two_windows": 24,
+    "windows": 60,
     "windows_weighted_by_births": 36,
-    "surveillance_cases": 35664,
+    "windows_sharing_years": 0,
+    "surveillance_cases": 35454,
     "outcome_groups": {
-      "fetal_deaths": 28,
+      "fetal_deaths": 27,
       "terminations": 22,
       "live_births": 11
     },
     "case_finding": {
       "passive_with_confirmation": 18,
-      "active": 18,
+      "active": 17,
       "mixed": 13,
       "passive_without_confirmation": 12
     },
@@ -68,7 +71,8 @@
       "definition changed between releases": 9,
       "not statewide": 4,
       "not a state": 4,
-      "programme not in the later release": 3
+      "programme not in the later release": 3,
+      "live births per year differ from the later release": 1
     }
   },
   "inputs_from": {

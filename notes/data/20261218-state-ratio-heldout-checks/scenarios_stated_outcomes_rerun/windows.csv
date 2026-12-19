@@ -26,7 +26,6 @@ main,MD,20,nbdpn_2019_supplement_pdf,2012,2016,359,364762,terminations,passive_w
 main,MD,20,nbdpn_2026_all_states_pdf,2018,2022,294,346744,terminations,passive_with_confirmation,directory,births
 main,ME,21,nbdpn_2026_all_states_pdf,2018,2022,55,58226,live_births,passive_with_confirmation,report,births
 main,MI,22,nbdpn_2026_all_states_pdf,2018,2022,794,524873,fetal_deaths,passive_with_confirmation,directory,births
-main,MN,23,nbdpn_2019_supplement_pdf,2012,2016,210,121372,fetal_deaths,active,directory,equal
 main,MN,23,nbdpn_2026_all_states_pdf,2018,2022,512,312726,fetal_deaths,active,directory,births
 main,MO,24,nbdpn_2019_supplement_pdf,2012,2016,556,375454,fetal_deaths,passive_without_confirmation,directory,equal
 main,MO,24,nbdpn_2026_all_states_pdf,2018,2022,577,352884,fetal_deaths,passive_without_confirmation,directory,births

@@ -2,6 +2,7 @@
   "model_id": "state_ratio",
   "model_name": "SSR001",
   "likelihood": "negative_binomial",
+  "surveillance_likelihood": "count",
   "reference_outcome": "fetal_deaths",
   "reference_case_finding": "active",
   "ratio_trend": true,

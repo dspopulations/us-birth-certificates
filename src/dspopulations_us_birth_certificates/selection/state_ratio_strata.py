@@ -626,14 +626,17 @@ def age_prevalence_relation(
     spec = specification or StateRatioSpecification()
     _check_age_windows(inputs, age_windows)
     rng = np.random.default_rng(seed)
-    usable = age_windows.loc[age_windows["usable"]]
+    # Number the rows by position. The same numbers then pick the columns of
+    # the draws, whatever index ``age_windows`` carries.
+    ordered = age_windows.reset_index(drop=True)
+    usable = ordered.loc[ordered["usable"]]
     latest = (
         usable.sort_values("period_end").groupby("geography_code", sort=True).tail(1)
     )
     chosen = np.sort(latest.index.to_numpy())
     if len(chosen) < 3:
         raise ValueError("the relation needs usable windows from three programmes")
-    windows = age_windows.loc[chosen]
+    windows = ordered.iloc[chosen]
     ratio = pooled_rate_ratio(windows)
     older = _float(windows, f"live_births_{OLDER}")
     share = older / (older + _float(windows, f"live_births_{YOUNGER}"))

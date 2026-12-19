@@ -133,13 +133,15 @@ certificate cases  ~ NegativeBinomial(births * m * r)
 The ratio is not recording sensitivity. It also reflects the outcomes a programme counts, its case finding, later diagnoses and wrong entries. For a state with no fitted programme, the certificate counts fix only the product `m*r`. Its ratio then rests on the assumption that it resembles the states with a programme.
 
 ```bash
-uv run python scripts/fit_state_ratio_model.py
+uv run python scripts/fit_state_ratio_model.py --draws 4000 --tune 2000 --target-accept 0.99
 uv run python scripts/fit_state_ratio_model.py --prior-only
 uv run python scripts/fit_state_ratio_model.py --keep-changed-definitions
 uv run python scripts/fit_state_ratio_model.py --help
 ```
 
-The default rules follow the design note. They keep statewide programmes that appear in the 2026 release. They drop the earlier window of a programme whose recorded outcomes or case finding differ between the two releases. On the tracked files of 17 December 2026 this gives 36 programmes and 61 windows, with two windows for 25 programmes. A window mean weights years by certificate births when the extract holds every year of the window. Otherwise it weights years equally, since the repository holds state births from 2016 only.
+Use more draws and a higher target acceptance than the profile default, as the first command does. The spread of the ratio trend across states mixes slowly. At the default settings a fit can fail numerical validation by a narrow margin.
+
+The default rules follow the design note, with one addition. They keep statewide programmes that appear in the 2026 release. They drop the earlier window of a programme whose recorded outcomes or case finding differ between the two releases. The addition drops an earlier or other total that does not cover the state. The total's own statewide status decides when its release gives one. The status is missing when the repository lacks certificate births for some of the total's years, as it does for the 2018, 2019 and 2022 releases. The total's live births per year must then lie between 0.9 and 1.25 times those of the programme's 2026 window. The band reaches further above 1 because births fell in most states. On the tracked files of 19 December 2026 the addition drops Minnesota's 2012–2016 total, which has 39% of the later window's live births per year. The rules give 36 programmes and 60 windows, with two windows for 24 programmes. A window mean weights years by certificate births when the extract holds every year of the window. Otherwise it weights years equally, since the repository holds state births from 2016 only.
 
 Scenario options change one rule at a time: `--keep-changed-definitions`, `--stated-outcomes-only`, `--single-window`, `--exclude`, `--include-partial`, `--window-weighting equal`, `--likelihood poisson`, `--constant-ratio` and the two `--reference-*` options. Report scenarios side by side. Do not pool their draws. The [scenario command](#scenarios) fits the design's scenarios in one run and compares them.
 
@@ -157,7 +159,7 @@ Each run writes to `output/state_ratio/SSR001/<timestamp>/`:
 | `tables/state_ratios.csv` | Each state's ratio, its trend, its surveillance-scale prevalence and its ratio against its own programme type |
 | `tables/parameters.csv` | Shared levels, spreads, trends and extra variation |
 | `tables/certificate_fit.csv`, `tables/surveillance_fit.csv` | Each count beside its expected value and predictive interval |
-| `tables/hidden_totals.csv` | The modelled sum of hidden counts by year beside the sum implied by the national total |
+| `tables/hidden_totals.csv` | The modelled sum of hidden counts by year beside the sum implied by the national total. The implied sum is left out when it is from 1 to 9, the range the source hides. |
 | `tables/fit_checks.csv` | Interval coverage and hidden-cell checks |
 
 Intervals are 89% equal-tailed. The command returns a non-zero status when numerical validation fails. A pass is numerical only.
@@ -181,7 +183,7 @@ Use more draws and a higher target acceptance than the profile default, as the f
 - **Leave one state out.** For each state with a fitted programme, the check withholds its surveillance windows and fits the rest. The fit still sees the state's certificate counts. It then treats the state as it treats a state with no programme. The check predicts the withheld surveillance counts. It tests the step from states with a programme to the rest.
 - **Forward in time.** The check fits certificate counts to 2020 and predicts the state counts for 2021–2024. It uses the 2018 and 2024 NBDPN releases, whose windows end by 2020. The main fit's later windows run to 2022 and would show the fit later cases. The check fits a model with a trend in each state's ratio and one with a constant ratio.
 - **Annual registries.** Texas, New York and Michigan publish a count for each year. The check fits every count once. It predicts each registry count for 2016 onwards, using the registry's own programme type. It compares the observed ratio of certificate prevalence to registry prevalence with the fitted ratio. It also compares the annual change of each series with the change the fit implies. A registry that prints no live births takes the state's certificate births.
-- **Other releases.** From the same fit, the check predicts the totals of the 2022 and 2024 NBDPN releases, whose periods are mostly 2014–2018 and 2016–2020. A programme outside the fit enters only when its release marks it statewide. `--other-releases` names other releases.
+- **Other releases.** From the same fit, the check predicts the totals of the 2022 and 2024 NBDPN releases, whose periods are mostly 2014–2018 and 2016–2020. A programme outside the fit enters only when its release marks it statewide. A total of a fitted programme must cover the state, by the rule for the fit. On the tracked files this leaves out South Carolina's 2016–2020 total, which the 2024 release marks as not statewide. `--other-releases` names other releases.
 - **Strata.** The design writes this check for stage 2. Stage 1 has no term for maternal age or race, so the check asks whether one prevalence and one ratio per state also describe groups within a state. For maternal age, it predicts how each window's cases divide between mothers under 35 and mothers 35 or over. It uses the window's live births in each group and the rate ratio between the groups, pooled over the other states. It also compares the fit's prevalence with each programme's maternal ages. For race, it predicts how each state's certificate cases divide between non-Hispanic Black and non-Hispanic White mothers. With one ratio per state, that split follows from the groups' births and surveillance rates. The check sets the result beside the December estimate of 0.81.
 - **Linked studies.** Two studies linked certificates to the live-born cases a programme held, in metropolitan Atlanta (births 1995–2005) and in Florida (births 2007–2011). The check sets the fit's ratio for Georgia and Florida beside each study's certificate entries per case. The studies cover earlier years, so this tests plausibility only.
 

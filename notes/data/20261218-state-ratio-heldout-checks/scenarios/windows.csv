@@ -26,7 +26,6 @@ main,MD,20,nbdpn_2019_supplement_pdf,2012,2016,359,364762,terminations,passive_w
 main,MD,20,nbdpn_2026_all_states_pdf,2018,2022,294,346744,terminations,passive_with_confirmation,directory,births
 main,ME,21,nbdpn_2026_all_states_pdf,2018,2022,55,58226,live_births,passive_with_confirmation,report,births
 main,MI,22,nbdpn_2026_all_states_pdf,2018,2022,794,524873,fetal_deaths,passive_with_confirmation,directory,births
-main,MN,23,nbdpn_2019_supplement_pdf,2012,2016,210,121372,fetal_deaths,active,directory,equal
 main,MN,23,nbdpn_2026_all_states_pdf,2018,2022,512,312726,fetal_deaths,active,directory,births
 main,MO,24,nbdpn_2019_supplement_pdf,2012,2016,556,375454,fetal_deaths,passive_without_confirmation,directory,equal
 main,MO,24,nbdpn_2026_all_states_pdf,2018,2022,577,352884,fetal_deaths,passive_without_confirmation,directory,births
@@ -92,7 +91,6 @@ without-ma,MD,20,nbdpn_2019_supplement_pdf,2012,2016,359,364762,terminations,pas
 without-ma,MD,20,nbdpn_2026_all_states_pdf,2018,2022,294,346744,terminations,passive_with_confirmation,directory,births
 without-ma,ME,21,nbdpn_2026_all_states_pdf,2018,2022,55,58226,live_births,passive_with_confirmation,report,births
 without-ma,MI,22,nbdpn_2026_all_states_pdf,2018,2022,794,524873,fetal_deaths,passive_with_confirmation,directory,births
-without-ma,MN,23,nbdpn_2019_supplement_pdf,2012,2016,210,121372,fetal_deaths,active,directory,equal
 without-ma,MN,23,nbdpn_2026_all_states_pdf,2018,2022,512,312726,fetal_deaths,active,directory,births
 without-ma,MO,24,nbdpn_2019_supplement_pdf,2012,2016,556,375454,fetal_deaths,passive_without_confirmation,directory,equal
 without-ma,MO,24,nbdpn_2026_all_states_pdf,2018,2022,577,352884,fetal_deaths,passive_without_confirmation,directory,births
@@ -151,7 +149,6 @@ without-fl,MD,20,nbdpn_2019_supplement_pdf,2012,2016,359,364762,terminations,pas
 without-fl,MD,20,nbdpn_2026_all_states_pdf,2018,2022,294,346744,terminations,passive_with_confirmation,directory,births
 without-fl,ME,21,nbdpn_2026_all_states_pdf,2018,2022,55,58226,live_births,passive_with_confirmation,report,births
 without-fl,MI,22,nbdpn_2026_all_states_pdf,2018,2022,794,524873,fetal_deaths,passive_with_confirmation,directory,births
-without-fl,MN,23,nbdpn_2019_supplement_pdf,2012,2016,210,121372,fetal_deaths,active,directory,equal
 without-fl,MN,23,nbdpn_2026_all_states_pdf,2018,2022,512,312726,fetal_deaths,active,directory,births
 without-fl,MO,24,nbdpn_2019_supplement_pdf,2012,2016,556,375454,fetal_deaths,passive_without_confirmation,directory,equal
 without-fl,MO,24,nbdpn_2026_all_states_pdf,2018,2022,577,352884,fetal_deaths,passive_without_confirmation,directory,births
@@ -212,7 +209,6 @@ without-wi,MD,20,nbdpn_2019_supplement_pdf,2012,2016,359,364762,terminations,pas
 without-wi,MD,20,nbdpn_2026_all_states_pdf,2018,2022,294,346744,terminations,passive_with_confirmation,directory,births
 without-wi,ME,21,nbdpn_2026_all_states_pdf,2018,2022,55,58226,live_births,passive_with_confirmation,report,births
 without-wi,MI,22,nbdpn_2026_all_states_pdf,2018,2022,794,524873,fetal_deaths,passive_with_confirmation,directory,births
-without-wi,MN,23,nbdpn_2019_supplement_pdf,2012,2016,210,121372,fetal_deaths,active,directory,equal
 without-wi,MN,23,nbdpn_2026_all_states_pdf,2018,2022,512,312726,fetal_deaths,active,directory,births
 without-wi,MO,24,nbdpn_2019_supplement_pdf,2012,2016,556,375454,fetal_deaths,passive_without_confirmation,directory,equal
 without-wi,MO,24,nbdpn_2026_all_states_pdf,2018,2022,577,352884,fetal_deaths,passive_without_confirmation,directory,births
@@ -267,7 +263,6 @@ without-ma-fl-wi,MD,20,nbdpn_2019_supplement_pdf,2012,2016,359,364762,terminatio
 without-ma-fl-wi,MD,20,nbdpn_2026_all_states_pdf,2018,2022,294,346744,terminations,passive_with_confirmation,directory,births
 without-ma-fl-wi,ME,21,nbdpn_2026_all_states_pdf,2018,2022,55,58226,live_births,passive_with_confirmation,report,births
 without-ma-fl-wi,MI,22,nbdpn_2026_all_states_pdf,2018,2022,794,524873,fetal_deaths,passive_with_confirmation,directory,births
-without-ma-fl-wi,MN,23,nbdpn_2019_supplement_pdf,2012,2016,210,121372,fetal_deaths,active,directory,equal
 without-ma-fl-wi,MN,23,nbdpn_2026_all_states_pdf,2018,2022,512,312726,fetal_deaths,active,directory,births
 without-ma-fl-wi,MO,24,nbdpn_2019_supplement_pdf,2012,2016,556,375454,fetal_deaths,passive_without_confirmation,directory,equal
 without-ma-fl-wi,MO,24,nbdpn_2026_all_states_pdf,2018,2022,577,352884,fetal_deaths,passive_without_confirmation,directory,births
@@ -328,7 +323,6 @@ with-california,MD,20,nbdpn_2019_supplement_pdf,2012,2016,359,364762,termination
 with-california,MD,20,nbdpn_2026_all_states_pdf,2018,2022,294,346744,terminations,passive_with_confirmation,directory,births
 with-california,ME,21,nbdpn_2026_all_states_pdf,2018,2022,55,58226,live_births,passive_with_confirmation,report,births
 with-california,MI,22,nbdpn_2026_all_states_pdf,2018,2022,794,524873,fetal_deaths,passive_with_confirmation,directory,births
-with-california,MN,23,nbdpn_2019_supplement_pdf,2012,2016,210,121372,fetal_deaths,active,directory,equal
 with-california,MN,23,nbdpn_2026_all_states_pdf,2018,2022,512,312726,fetal_deaths,active,directory,births
 with-california,MO,24,nbdpn_2019_supplement_pdf,2012,2016,556,375454,fetal_deaths,passive_without_confirmation,directory,equal
 with-california,MO,24,nbdpn_2026_all_states_pdf,2018,2022,577,352884,fetal_deaths,passive_without_confirmation,directory,births
@@ -385,7 +379,6 @@ keep-changed-definitions,KS,16,nbdpn_2019_supplement_pdf,2012,2016,198,188392,fe
 keep-changed-definitions,KS,16,nbdpn_2026_all_states_pdf,2018,2022,273,167900,fetal_deaths,passive_with_confirmation,directory,births
 keep-changed-definitions,KY,17,nbdpn_2019_supplement_pdf,2012,2016,406,277642,fetal_deaths,passive_with_confirmation,directory,equal
 keep-changed-definitions,KY,17,nbdpn_2026_all_states_pdf,2018,2022,330,263206,fetal_deaths,passive_with_confirmation,directory,births
-keep-changed-definitions,LA,18,nbdpn_2019_supplement_pdf,2012,2016,301,248758,live_births,mixed,report,equal
 keep-changed-definitions,LA,18,nbdpn_2026_all_states_pdf,2018,2022,388,280181,fetal_deaths,mixed,directory,births
 keep-changed-definitions,MA,19,nbdpn_2019_supplement_pdf,2012,2016,918,358924,terminations,active,directory,equal
 keep-changed-definitions,MA,19,nbdpn_2026_all_states_pdf,2018,2022,1174,342374,terminations,active,report,births
@@ -395,7 +388,6 @@ keep-changed-definitions,ME,21,nbdpn_2019_supplement_pdf,2012,2016,73,63584,term
 keep-changed-definitions,ME,21,nbdpn_2026_all_states_pdf,2018,2022,55,58226,live_births,passive_with_confirmation,report,births
 keep-changed-definitions,MI,22,nbdpn_2019_supplement_pdf,2012,2016,784,567485,fetal_deaths,passive_without_confirmation,directory,equal
 keep-changed-definitions,MI,22,nbdpn_2026_all_states_pdf,2018,2022,794,524873,fetal_deaths,passive_with_confirmation,directory,births
-keep-changed-definitions,MN,23,nbdpn_2019_supplement_pdf,2012,2016,210,121372,fetal_deaths,active,directory,equal
 keep-changed-definitions,MN,23,nbdpn_2026_all_states_pdf,2018,2022,512,312726,fetal_deaths,active,directory,births
 keep-changed-definitions,MO,24,nbdpn_2019_supplement_pdf,2012,2016,556,375454,fetal_deaths,passive_without_confirmation,directory,equal
 keep-changed-definitions,MO,24,nbdpn_2026_all_states_pdf,2018,2022,577,352884,fetal_deaths,passive_without_confirmation,directory,births
@@ -459,7 +451,6 @@ normal-approximation,MD,20,nbdpn_2019_supplement_pdf,2012,2016,359,364762,termin
 normal-approximation,MD,20,nbdpn_2026_all_states_pdf,2018,2022,294,346744,terminations,passive_with_confirmation,directory,births
 normal-approximation,ME,21,nbdpn_2026_all_states_pdf,2018,2022,55,58226,live_births,passive_with_confirmation,report,births
 normal-approximation,MI,22,nbdpn_2026_all_states_pdf,2018,2022,794,524873,fetal_deaths,passive_with_confirmation,directory,births
-normal-approximation,MN,23,nbdpn_2019_supplement_pdf,2012,2016,210,121372,fetal_deaths,active,directory,equal
 normal-approximation,MN,23,nbdpn_2026_all_states_pdf,2018,2022,512,312726,fetal_deaths,active,directory,births
 normal-approximation,MO,24,nbdpn_2019_supplement_pdf,2012,2016,556,375454,fetal_deaths,passive_without_confirmation,directory,equal
 normal-approximation,MO,24,nbdpn_2026_all_states_pdf,2018,2022,577,352884,fetal_deaths,passive_without_confirmation,directory,births
@@ -542,7 +533,6 @@ overlapping-windows,MD,20,nbdpn_2026_all_states_pdf,2018,2022,294,346744,termina
 overlapping-windows,ME,21,nbdpn_2026_all_states_pdf,2018,2022,55,58226,live_births,passive_with_confirmation,report,births
 overlapping-windows,MI,22,nbdpn_2024_data_directory_pdf,2016,2020,1016,542315,fetal_deaths,passive_with_confirmation,directory,births
 overlapping-windows,MI,22,nbdpn_2026_all_states_pdf,2018,2022,794,524873,fetal_deaths,passive_with_confirmation,directory,births
-overlapping-windows,MN,23,nbdpn_2019_supplement_pdf,2012,2016,210,121372,fetal_deaths,active,directory,equal
 overlapping-windows,MN,23,nbdpn_2022_state_data_pdf,2014,2018,518,331901,fetal_deaths,active,directory,equal
 overlapping-windows,MN,23,nbdpn_2024_data_directory_pdf,2016,2020,525,322504,fetal_deaths,active,directory,births
 overlapping-windows,MN,23,nbdpn_2026_all_states_pdf,2018,2022,512,312726,fetal_deaths,active,directory,births
@@ -578,7 +568,6 @@ overlapping-windows,RI,39,nbdpn_2024_data_directory_pdf,2016,2020,109,52134,term
 overlapping-windows,RI,39,nbdpn_2026_all_states_pdf,2018,2022,98,51476,terminations,mixed,report,births
 overlapping-windows,SC,40,nbdpn_2019_supplement_pdf,2012,2016,354,286946,terminations,active,directory,equal
 overlapping-windows,SC,40,nbdpn_2022_state_data_pdf,2014,2018,354,286801,terminations,active,directory,equal
-overlapping-windows,SC,40,nbdpn_2024_data_directory_pdf,2016,2020,374,263374,terminations,active,directory,births
 overlapping-windows,SC,40,nbdpn_2026_all_states_pdf,2018,2022,381,284433,terminations,active,directory,births
 overlapping-windows,TN,42,nbdpn_2019_supplement_pdf,2012,2016,597,403894,fetal_deaths,mixed,directory,equal
 overlapping-windows,TN,42,nbdpn_2022_state_data_pdf,2014,2018,572,405499,fetal_deaths,mixed,directory,equal

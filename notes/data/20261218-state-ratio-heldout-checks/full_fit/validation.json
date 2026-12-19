@@ -3,8 +3,8 @@
   "scope": "numerical_only_not_scientific_validation",
   "failures": [],
   "convergence": {
-    "max_rhat": 1.0045130082512093,
-    "min_ess": 791.6212287840859,
+    "max_rhat": 1.0017936606200208,
+    "min_ess": 1782.1047901334398,
     "rhat_threshold": 1.01,
     "ess_threshold": 400.0,
     "rhat_ok": true,
@@ -39,10 +39,10 @@
   "constant_exemptions": [],
   "divergences": 0,
   "bfmi": [
-    0.7249063254942065,
-    0.7492361377216792,
-    0.7293911813744908,
-    0.6582480943410014
+    0.6998101341411268,
+    0.6710954278547615,
+    0.6826473260862599,
+    0.6467192148075462
   ],
   "max_treedepth_hits": null,
   "warnings": [],

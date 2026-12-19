@@ -18,6 +18,7 @@ from dspopulations_us_birth_certificates.selection.state_ratio_data import (
     ANNUAL_TABLE,
     EARLIER_RELEASE,
     LATER_RELEASE,
+    OTHER_TOTAL_BIRTHS_BAND,
     TOTALS_TABLE,
     StateRatioInputs,
     StateRatioRules,
@@ -268,6 +269,71 @@ def test_changed_definition_drops_the_earlier_window() -> None:
     assert list(bb["case_finding"]) == ["active", "passive_with_confirmation"]
 
 
+def _earlier_total(code: str, births: int, statewide: bool | None) -> pd.DataFrame:
+    """The synthetic totals with one earlier total's births and status changed."""
+    comparison = synthetic_comparison()
+    comparison["statewide"] = comparison["statewide"].astype(object)
+    row = (comparison.source_id == EARLIER_RELEASE) & (
+        comparison.geography_code == code
+    )
+    comparison.loc[row, "surveillance_live_births"] = births
+    comparison.loc[row, "statewide"] = statewide
+    return comparison
+
+
+@pytest.mark.parametrize(
+    ("births", "statewide", "reason"),
+    [
+        # AA's later window has 40,000 live births a year.
+        (80_000, None, "live births per year differ from the later release"),
+        (260_000, None, "live births per year differ from the later release"),
+        (180_000, None, None),
+        (250_000, None, None),
+        # The release's own status decides when it gives one.
+        (80_000, True, None),
+        (200_000, False, "not statewide"),
+    ],
+)
+def test_an_earlier_total_must_cover_the_state(
+    births: int, statewide: bool | None, reason: str | None
+) -> None:
+    assert OTHER_TOTAL_BIRTHS_BAND == (0.9, 1.25)
+    inputs = synthetic_inputs(comparison=_earlier_total("AA", births, statewide))
+    aa = inputs.windows.loc[inputs.windows.geography_code == "AA"]
+    dropped = inputs.excluded.loc[inputs.excluded.geography_code == "AA"]
+    if reason is None:
+        assert list(aa["period_start"]) == [2012, 2018]
+        assert dropped.empty
+    else:
+        assert list(aa["period_start"]) == [2018]
+        assert list(dropped["reason"]) == [reason]
+        assert list(dropped["source_id"]) == [EARLIER_RELEASE]
+        assert inputs.describe()["programmes_with_two_windows"] == 1
+
+
+def test_a_partial_programme_keeps_its_earlier_total() -> None:
+    """A programme that a scenario adds is not statewide in any release."""
+    earlier = _total(EARLIER_RELEASE, "CC", 2012, 2016, 300, 200_000, statewide=False)
+    comparison = pd.concat(
+        [synthetic_comparison(), pd.DataFrame([earlier])], ignore_index=True
+    )
+    comparison["statewide"] = comparison["statewide"].astype(object)
+    comparison.loc[comparison.geography_code == "CC", "statewide"] = False
+    profiles = pd.concat(
+        [
+            synthetic_profiles(),
+            pd.DataFrame([_profile(EARLIER_RELEASE, "CC", False, False, "mixed")]),
+        ],
+        ignore_index=True,
+    )
+    rules = StateRatioRules(include_partial=("CC",))
+    inputs = synthetic_inputs(rules, comparison=comparison, profiles=profiles)
+    cc = inputs.windows.loc[inputs.windows.geography_code == "CC"]
+    assert list(cc["period_start"]) == [2012, 2018]
+    with_rule = synthetic_inputs(comparison=comparison, profiles=profiles)
+    assert "CC" not in set(with_rule.windows["geography_code"])
+
+
 def test_scenario_rules_change_the_programmes() -> None:
     comparison = synthetic_comparison()
     cc = comparison.geography_code == "CC"
@@ -405,6 +471,33 @@ def test_release_windows_need_a_statewide_programme_outside_the_fit(
     assert excluded.set_index("geography_code").at["DD", "reason"] == reason
 
 
+@pytest.mark.parametrize(
+    ("births", "statewide", "reason"),
+    [
+        (200_000, False, "not statewide"),
+        (80_000, None, "live births per year differ from the later release"),
+    ],
+)
+def test_release_windows_need_a_total_that_covers_the_state(
+    births: int, statewide: bool | None, reason: str
+) -> None:
+    """A programme in the fit can still print a total for part of the state."""
+    inputs = synthetic_inputs()
+    comparison, profiles = synthetic_other_release()
+    comparison["statewide"] = comparison["statewide"].astype(object)
+    row = (comparison["source_id"] == OTHER_RELEASE) & (
+        comparison["geography_code"] == "AA"
+    )
+    comparison.loc[row, "surveillance_live_births"] = births
+    comparison.loc[row, "statewide"] = statewide
+    windows, weights, excluded = release_windows(
+        inputs, comparison, profiles, [OTHER_RELEASE]
+    )
+    assert list(windows["geography_code"]) == ["BB", "DD"]
+    assert weights.shape[0] == 2
+    assert excluded.set_index("geography_code").at["AA", "reason"] == reason
+
+
 def test_release_windows_reject_bad_requests() -> None:
     inputs = synthetic_inputs()
     comparison, profiles = synthetic_other_release()
@@ -508,10 +601,12 @@ def test_registry_window_overlap_sums_complete_windows() -> None:
 
 
 def test_tracked_files_give_the_counts_in_the_design_note() -> None:
-    """The design note of 17 December 2026 states these counts.
+    """Counts on the tracked files of 19 December 2026.
 
-    A rebuilt surveillance database or a new WONDER extract can change them.
-    Update the note and this test together.
+    The design note of 17 December 2026 states 25 programmes with two
+    windows. The rule on the coverage of other totals then drops Minnesota's
+    earlier window. A rebuilt surveillance database or a new WONDER extract
+    can change the counts. Update the model inventory and this test together.
     """
     inputs = load_state_ratio_inputs(data_dir=REPO_ROOT)
     described = inputs.describe()
@@ -519,9 +614,20 @@ def test_tracked_files_give_the_counts_in_the_design_note() -> None:
     assert described["certificate_cells"] == 459
     assert described["certificate_cells_hidden"] == 86
     assert described["programmes"] == 36
-    assert described["programmes_with_two_windows"] == 25
-    assert described["windows"] == 61
+    assert described["programmes_with_two_windows"] == 24
+    assert described["windows"] == 60
     assert described["excluded_totals"]["definition changed between releases"] == 9
+    # Minnesota's 2012-2016 total has 39% of the later window's births a year.
+    differs = inputs.excluded.loc[
+        inputs.excluded["reason"]
+        == "live births per year differ from the later release"
+    ]
+    assert differs[["geography_code", "period_start"]].to_numpy().tolist() == [
+        ["MN", 2012]
+    ]
+    assert list(
+        inputs.windows.loc[inputs.windows.geography_code == "MN", "period_start"]
+    ) == [2018]
     assert set(inputs.states) - set(inputs.windows["geography_code"]) >= {"CA", "PA"}
     np.testing.assert_allclose(inputs.window_weights.sum(axis=1), 1.0)
     assert inputs.national is not None
@@ -530,8 +636,13 @@ def test_tracked_files_give_the_counts_in_the_design_note() -> None:
     kept = load_state_ratio_inputs(
         StateRatioRules(keep_changed_definitions=True), data_dir=REPO_ROOT
     ).describe()
-    assert kept["programmes_with_two_windows"] == 34
-    assert kept["windows"] == 70
+    # Louisiana's earlier total has 89% of the later window's births a year.
+    assert kept["programmes_with_two_windows"] == 32
+    assert kept["windows"] == 68
+    assert (
+        kept["excluded_totals"]["live births per year differ from the later release"]
+        == 2
+    )
 
 
 def test_tracked_files_give_the_counts_for_the_comparisons() -> None:
@@ -545,12 +656,15 @@ def test_tracked_files_give_the_counts_for_the_comparisons() -> None:
     windows, weights, excluded = release_windows(inputs, comparison, profiles)
     assert windows.groupby("source_id").size().to_dict() == {
         "nbdpn_2022_state_data_pdf": 29,
-        "nbdpn_2024_data_directory_pdf": 32,
+        "nbdpn_2024_data_directory_pdf": 31,
     }
     assert set(windows.loc[~windows["in_fit"], "geography_code"]) == {"NH", "NV"}
-    assert windows.groupby("fitted_windows").size().to_dict() == {0: 2, 1: 17, 2: 42}
+    assert windows.groupby("fitted_windows").size().to_dict() == {0: 2, 1: 19, 2: 39}
     assert int(windows["definition_differs"].sum()) == 9
-    assert len(excluded) == 11
+    assert len(excluded) == 12
+    # The 2024 release marks South Carolina's total as not statewide.
+    carolina = excluded.loc[excluded["geography_code"] == "SC"].iloc[0]
+    assert carolina["reason"] == "not statewide"
     np.testing.assert_allclose(weights.sum(axis=1), 1.0)
 
     registry = registry_years(inputs, comparison, profiles)
@@ -685,10 +799,10 @@ def test_tracked_files_give_the_overlapping_windows() -> None:
     )
     described = inputs.describe()
     assert described["programmes"] == 36
-    assert described["windows"] == 111
-    assert described["windows_sharing_years"] == 102
+    assert described["windows"] == 109
+    assert described["windows_sharing_years"] == 100
     per_programme = inputs.windows.groupby("geography_code").size()
-    assert per_programme.value_counts().to_dict() == {4: 19, 2: 10, 3: 4, 1: 3}
+    assert per_programme.value_counts().to_dict() == {4: 17, 2: 10, 3: 6, 1: 3}
     correlation = inputs.window_correlation
     assert np.linalg.eigvalsh(correlation).min() > 0.01
     # Two five-year windows two years apart share three years.
@@ -704,11 +818,12 @@ def test_tracked_files_give_the_overlapping_windows() -> None:
     reasons = inputs.excluded.loc[
         inputs.excluded.source_id.isin(inputs.rules.other_releases), "reason"
     ]
-    # California and Hawaii are not statewide. New Hampshire, New Mexico,
+    # California and Hawaii are not statewide, and the 2024 release marks
+    # South Carolina's total as not statewide. New Hampshire, New Mexico,
     # Nevada and West Virginia have no total in the later release.
     assert reasons.value_counts().to_dict() == {
         "definition changed between releases": 9,
         "programme not in the later release": 6,
         "not a state": 4,
-        "not statewide": 3,
+        "not statewide": 4,
     }

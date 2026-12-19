@@ -8,6 +8,7 @@ main,KS,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
 main,LA,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
 main,ME,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
 main,MI,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+main,MN,nbdpn_2019_supplement_pdf,2012,2016,live births per year differ from the later release
 main,MS,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
 main,NJ,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
 main,NM,nbdpn_2019_supplement_pdf,2012,2016,programme not in the later release
@@ -38,7 +39,7 @@ stated-outcomes,MA,nbdpn_2019_supplement_pdf,2012,2016,outcomes taken from the d
 stated-outcomes,MD,nbdpn_2019_supplement_pdf,2012,2016,outcomes taken from the directory
 stated-outcomes,ME,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
 stated-outcomes,MI,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
-stated-outcomes,MN,nbdpn_2019_supplement_pdf,2012,2016,outcomes taken from the directory
+stated-outcomes,MN,nbdpn_2019_supplement_pdf,2012,2016,live births per year differ from the later release
 stated-outcomes,MO,nbdpn_2019_supplement_pdf,2012,2016,outcomes taken from the directory
 stated-outcomes,MS,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
 stated-outcomes,NC,nbdpn_2019_supplement_pdf,2012,2016,outcomes taken from the directory
@@ -103,6 +104,7 @@ without-ma,LA,nbdpn_2019_supplement_pdf,2012,2016,definition changed between rel
 without-ma,MA,nbdpn_2019_supplement_pdf,2012,2016,excluded by rule
 without-ma,ME,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
 without-ma,MI,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+without-ma,MN,nbdpn_2019_supplement_pdf,2012,2016,live births per year differ from the later release
 without-ma,MS,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
 without-ma,NJ,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
 without-ma,NM,nbdpn_2019_supplement_pdf,2012,2016,programme not in the later release
@@ -125,6 +127,7 @@ without-fl,KS,nbdpn_2019_supplement_pdf,2012,2016,definition changed between rel
 without-fl,LA,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
 without-fl,ME,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
 without-fl,MI,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+without-fl,MN,nbdpn_2019_supplement_pdf,2012,2016,live births per year differ from the later release
 without-fl,MS,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
 without-fl,NJ,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
 without-fl,NM,nbdpn_2019_supplement_pdf,2012,2016,programme not in the later release
@@ -146,6 +149,7 @@ without-wi,KS,nbdpn_2019_supplement_pdf,2012,2016,definition changed between rel
 without-wi,LA,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
 without-wi,ME,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
 without-wi,MI,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+without-wi,MN,nbdpn_2019_supplement_pdf,2012,2016,live births per year differ from the later release
 without-wi,MS,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
 without-wi,NJ,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
 without-wi,NM,nbdpn_2019_supplement_pdf,2012,2016,programme not in the later release
@@ -170,6 +174,7 @@ without-ma-fl-wi,LA,nbdpn_2019_supplement_pdf,2012,2016,definition changed betwe
 without-ma-fl-wi,MA,nbdpn_2019_supplement_pdf,2012,2016,excluded by rule
 without-ma-fl-wi,ME,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
 without-ma-fl-wi,MI,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+without-ma-fl-wi,MN,nbdpn_2019_supplement_pdf,2012,2016,live births per year differ from the later release
 without-ma-fl-wi,MS,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
 without-ma-fl-wi,NJ,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
 without-ma-fl-wi,NM,nbdpn_2019_supplement_pdf,2012,2016,programme not in the later release
@@ -193,6 +198,7 @@ with-california,KS,nbdpn_2019_supplement_pdf,2012,2016,definition changed betwee
 with-california,LA,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
 with-california,ME,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
 with-california,MI,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+with-california,MN,nbdpn_2019_supplement_pdf,2012,2016,live births per year differ from the later release
 with-california,MS,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
 with-california,NJ,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
 with-california,NM,nbdpn_2019_supplement_pdf,2012,2016,programme not in the later release
@@ -206,6 +212,8 @@ with-california,PR,nbdpn_2026_all_states_pdf,2018,2022,not a state
 keep-changed-definitions,CA,nbdpn_2019_supplement_pdf,2012,2016,not statewide
 keep-changed-definitions,GA-MACDP,nbdpn_2019_supplement_pdf,2012,2016,not a state
 keep-changed-definitions,HI,nbdpn_2019_supplement_pdf,2012,2012,not statewide
+keep-changed-definitions,LA,nbdpn_2019_supplement_pdf,2012,2016,live births per year differ from the later release
+keep-changed-definitions,MN,nbdpn_2019_supplement_pdf,2012,2016,live births per year differ from the later release
 keep-changed-definitions,NM,nbdpn_2019_supplement_pdf,2012,2016,programme not in the later release
 keep-changed-definitions,NV,nbdpn_2019_supplement_pdf,2012,2016,programme not in the later release
 keep-changed-definitions,PR,nbdpn_2019_supplement_pdf,2012,2016,not a state
@@ -223,6 +231,7 @@ normal-approximation,KS,nbdpn_2019_supplement_pdf,2012,2016,definition changed b
 normal-approximation,LA,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
 normal-approximation,ME,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
 normal-approximation,MI,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+normal-approximation,MN,nbdpn_2019_supplement_pdf,2012,2016,live births per year differ from the later release
 normal-approximation,MS,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
 normal-approximation,NJ,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
 normal-approximation,NM,nbdpn_2019_supplement_pdf,2012,2016,programme not in the later release
@@ -243,6 +252,7 @@ overlapping-windows,KS,nbdpn_2019_supplement_pdf,2012,2016,definition changed be
 overlapping-windows,LA,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
 overlapping-windows,ME,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
 overlapping-windows,MI,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+overlapping-windows,MN,nbdpn_2019_supplement_pdf,2012,2016,live births per year differ from the later release
 overlapping-windows,MS,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
 overlapping-windows,NJ,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
 overlapping-windows,NM,nbdpn_2019_supplement_pdf,2012,2016,programme not in the later release
@@ -271,6 +281,7 @@ overlapping-windows,NH,nbdpn_2024_data_directory_pdf,2018,2020,programme not in 
 overlapping-windows,NM,nbdpn_2024_data_directory_pdf,2016,2020,programme not in the later release
 overlapping-windows,NV,nbdpn_2024_data_directory_pdf,2016,2020,programme not in the later release
 overlapping-windows,PR,nbdpn_2024_data_directory_pdf,2016,2020,not a state
+overlapping-windows,SC,nbdpn_2024_data_directory_pdf,2016,2020,not statewide
 overlapping-windows,WV,nbdpn_2024_data_directory_pdf,2016,2020,programme not in the later release
 overlapping-windows,CA,nbdpn_2026_all_states_pdf,2018,2022,not statewide
 overlapping-windows,GA-MACDP,nbdpn_2026_all_states_pdf,2018,2022,not a state

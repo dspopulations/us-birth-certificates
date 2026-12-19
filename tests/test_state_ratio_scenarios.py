@@ -121,16 +121,16 @@ def test_scenarios_load_from_the_tracked_files() -> None:
             described["windows_sharing_years"],
         )
     assert counts == {
-        "main": (36, 61, 0),
+        "main": (36, 60, 0),
         "stated-outcomes": (7, 7, 0),
-        "without-ma": (35, 59, 0),
-        "without-fl": (35, 59, 0),
-        "without-wi": (35, 59, 0),
-        "without-ma-fl-wi": (33, 55, 0),
-        "with-california": (37, 63, 0),
-        "keep-changed-definitions": (36, 70, 0),
-        "normal-approximation": (36, 61, 0),
-        "overlapping-windows": (36, 111, 102),
+        "without-ma": (35, 58, 0),
+        "without-fl": (35, 58, 0),
+        "without-wi": (35, 58, 0),
+        "without-ma-fl-wi": (33, 54, 0),
+        "with-california": (37, 62, 0),
+        "keep-changed-definitions": (36, 68, 0),
+        "normal-approximation": (36, 60, 0),
+        "overlapping-windows": (36, 109, 100),
     }
 
 
@@ -357,8 +357,8 @@ def test_script_writes_the_scenarios_side_by_side(
     }
     scenarios = pd.read_csv(out / "scenarios.csv")
     assert list(scenarios["scenario"]) == names
-    assert list(scenarios["windows"]) == [61, 59, 111]
-    assert list(scenarios["windows_sharing_years"]) == [0, 0, 102]
+    assert list(scenarios["windows"]) == [60, 58, 109]
+    assert list(scenarios["windows_sharing_years"]) == [0, 0, 100]
     assert list(scenarios["surveillance_likelihood"]) == ["count", "count", "normal"]
     assert set(scenarios["validation"]) == {"failed"}
     assert scenarios["changed_settings"].fillna("").tolist()[:2] == [
@@ -393,16 +393,16 @@ def test_script_writes_the_scenarios_side_by_side(
 
     windows = pd.read_csv(out / "windows.csv")
     assert windows.groupby("scenario").size().to_dict() == {
-        "main": 61,
-        "without-ma": 59,
-        "overlapping-windows": 111,
+        "main": 60,
+        "without-ma": 58,
+        "overlapping-windows": 109,
     }
     excluded = pd.read_csv(out / "excluded_totals.csv")
     assert "excluded by rule" in set(
         excluded.loc[excluded.scenario == "without-ma", "reason"]
     )
     surveillance = pd.read_csv(out / "surveillance_fit.csv")
-    assert len(surveillance) == 61 + 59 + 111
+    assert len(surveillance) == 60 + 58 + 109
     assert set(pd.read_csv(out / "fit_checks.csv")["scenario"]) == set(names)
     types = pd.read_csv(out / "ratio_by_programme_type.csv")
     assert len(types) == 3 * 12

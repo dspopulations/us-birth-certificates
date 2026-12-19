@@ -20,6 +20,12 @@ The rules follow ``notes/20261217-state-surveillance-model-design.md``:
   whose periods share no years, so the two counts are independent.
 - **Programmes.** A programme enters when the later release marks it
   statewide: its surveillance live births are within 5% of certificate births.
+- **Coverage of other totals.** An earlier or other total of such a programme
+  must cover the state too. This rule is not in the design note. When the
+  total's release gives a statewide status, that status decides. Otherwise
+  the repository holds no certificate births for its years, and the total
+  enters only when its live births per year lie within ``OTHER_TOTAL_BIRTHS_BAND``
+  of the later window's.
 - **Changed definitions.** If the profiles record different outcomes or case
   finding in the two releases, the earlier window is dropped. A scenario keeps
   it.
@@ -94,6 +100,14 @@ DEFINITION_FIELDS: tuple[str, ...] = (
     "ascertainment",
 )
 LATENT_YEARS = (2012, 2024)
+# Band for the live births per year of an earlier or other total, as a share
+# of the later window's. It applies when the total's release gives no
+# statewide status. The band is wider than the 5% band for certificate births
+# and reaches further above 1, because births fell in most states over these
+# years. On the tracked files of 19 December 2026 the totals that pass run
+# from 0.98 to 1.17. Those that fail are Minnesota's, at 0.37 and 0.39, and
+# Louisiana's, at 0.84 and 0.89.
+OTHER_TOTAL_BIRTHS_BAND: tuple[float, float] = (0.9, 1.25)
 REFERENCE_YEAR = 2020
 
 WindowWeighting = Literal["births", "equal"]
@@ -381,6 +395,28 @@ def _excluded_row(total: Any, source_id: str, reason: str) -> dict[str, Any]:
     }
 
 
+def _births_per_year(window: Any) -> float:
+    years = int(window["period_end"]) - int(window["period_start"]) + 1
+    return float(window["live_births"]) / years
+
+
+def _coverage_reason(total: Any, window: Any, reference: Any) -> str | None:
+    """Why a total does not cover the state, or nothing when it does.
+
+    ``window`` is the total as a window. ``reference`` is a window of the
+    same programme that is known to cover the state. The total's own
+    statewide status decides when its release gives one. Otherwise its live
+    births per year are compared with those of ``reference``.
+    """
+    if not pd.isna(total.statewide):
+        return None if _is_true(total.statewide) else "not statewide"
+    low, high = OTHER_TOTAL_BIRTHS_BAND
+    share = _births_per_year(window) / _births_per_year(reference)
+    if not low <= share <= high:
+        return "live births per year differ from the later release"
+    return None
+
+
 def _surveillance_windows(
     comparison: pd.DataFrame,
     profiles: pd.DataFrame,
@@ -457,6 +493,13 @@ def _surveillance_windows(
                 excluded.append(
                     _excluded_row(total, source, "definition changed between releases")
                 )
+                continue
+            # A programme named in include_partial is accepted as it is.
+            partial = code in rules.include_partial
+            if not partial and (
+                reason := _coverage_reason(total, row, later_rows[code])
+            ):
+                excluded.append(_excluded_row(total, source, reason))
                 continue
             if (
                 not may_share_years
@@ -691,8 +734,11 @@ def release_windows(
       outcomes or case finding than the profile for the programme's latest
       fitted window. It is missing when the programme is not in the fit.
 
-    A programme in the fit is statewide by the rule of the fit. Any other
-    programme enters only when this release marks it statewide.
+    A total of a programme in the fit must cover the state, by the rule for
+    other totals of the fit: its own statewide status when the release gives
+    one, and otherwise its live births per year beside those of the
+    programme's latest fitted window. Any other programme enters only when
+    this release marks it statewide.
     """
     if not source_ids:
         raise ValueError("name at least one release")
@@ -701,12 +747,13 @@ def release_windows(
     lookup = _profile_lookup(profiles)
     fitted = _fitted_years(inputs)
     fitted_windows = inputs.windows.groupby("geography_code").size().to_dict()
-    latest = (
+    latest_windows = (
         inputs.windows.sort_values("period_end")
-        .groupby("geography_code")["source_id"]
-        .last()
-        .to_dict()
+        .groupby("geography_code")
+        .tail(1)
+        .set_index("geography_code")
     )
+    latest = latest_windows["source_id"].to_dict()
     first, last = inputs.years[0], inputs.years[-1]
     kept: list[dict[str, Any]] = []
     excluded: list[dict[str, Any]] = []
@@ -727,6 +774,11 @@ def release_windows(
                 excluded.append(_excluded_row(total, source, reason))
                 continue
             row = _window_row(total, lookup.get((source, code)), source)
+            if in_fit and code not in inputs.rules.include_partial:
+                reason = _coverage_reason(total, row, latest_windows.loc[code])
+                if reason is not None:
+                    excluded.append(_excluded_row(total, source, reason))
+                    continue
             span = set(range(row["period_start"], row["period_end"] + 1))
             differs: bool | None = None
             if in_fit:
@@ -934,6 +986,7 @@ __all__ = [
     "LATENT_YEARS",
     "LATER_RELEASE",
     "OTHER_RELEASES",
+    "OTHER_TOTAL_BIRTHS_BAND",
     "OUTCOME_GROUPS",
     "REFERENCE_YEAR",
     "REGISTRY_SOURCES",

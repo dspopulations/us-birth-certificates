@@ -365,6 +365,17 @@ def test_age_relation_recovers_a_known_slope() -> None:
         age_prevalence_relation(idata, inputs, fewer)
 
 
+def test_age_relation_does_not_depend_on_the_index_labels() -> None:
+    inputs, _, _, idata = _known_fit(draws=50)
+    windows = age_group_windows(inputs, synthetic_estimates())
+    relation = age_prevalence_relation(idata, inputs, windows)
+    # The same rows in the same order, with labels that are not positions.
+    relabelled = windows.set_axis(windows.index[::-1])
+    pd.testing.assert_frame_equal(
+        age_prevalence_relation(idata, inputs, relabelled), relation
+    )
+
+
 def test_wonder_state_race_reads_the_two_groups(tmp_path: Path) -> None:
     def row(state, race, hisp, births, cases, status):
         return {
@@ -580,7 +591,7 @@ def test_tracked_files_give_the_counts_for_the_strata_check() -> None:
     }
 
     windows = age_group_windows(inputs, estimates)
-    assert len(windows) == 61
+    assert len(windows) == 60
     unusable = windows.loc[~windows["usable"]]
     assert set(unusable["geography_code"]) == {"NY", "VA"}
     assert set(unusable["period_end"]) == {2022}

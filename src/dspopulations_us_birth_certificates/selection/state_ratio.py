@@ -1267,6 +1267,10 @@ def state_ratio_tables(
             actual = int(national_counts[certificate_year]) - int(
                 visible_total.get(certificate_year, 0)
             )
+            # The source hides counts from 1 to 9. A difference in that range
+            # would print a count that it hides, so the table leaves it out.
+            if low <= actual <= high:
+                actual = None
         lower, upper = equal_tail_interval(totals, prob=prob)
         hidden_rows.append(
             {
@@ -1280,6 +1284,8 @@ def state_ratio_tables(
             }
         )
     hidden_totals = pd.DataFrame(hidden_rows)
+    # Whole numbers stay whole when a year has no total to show.
+    hidden_totals["actual_total"] = hidden_totals["actual_total"].astype("Int64")
 
     visible = ~design.cell_hidden
     checks = [

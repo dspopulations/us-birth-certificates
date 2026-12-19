@@ -1,17 +1,17 @@
 quantity,mean,lower_89,upper_89,meaning
-typical_ratio,0.356122127298251,0.29186380456672145,0.4282752962029906,"Median state ratio in 2020, against the reference programme type"
-ratio_state_sd,0.4242228262776087,0.34886628188068625,0.5103691618474764,Spread of the log ratio across states
-ratio_annual_change_pct,-1.3687399687678417,-2.341921066980639,-0.37286478970543174,"Typical state change in the ratio per year, per cent"
-ratio_trend_state_sd,0.023623324982129042,0.01412707635462178,0.03383029704275031,Spread of the log ratio trend across states
-typical_surveillance_prevalence_per_10000,16.34879852163186,13.708724197257709,19.29865066014186,Median state surveillance-scale prevalence in 2020
-prevalence_state_sd,0.20535396139661732,0.16328391438467488,0.25357812639183486,Spread of log surveillance-scale prevalence across states
-prevalence_annual_change_pct,0.6563308562596143,0.017417207371799498,1.2797026464751415,"Typical state change in surveillance-scale prevalence per year, per cent"
-prevalence_trend_state_sd,0.0063735255149481584,0.0006120892899569587,0.01396642711438997,Spread of the log prevalence trend across states
-national_ratio_annual_change_pct,-1.5145387776346961,-2.317962096357468,-0.6977035429351746,"Mean change in the national ratio per year, per cent"
-relative_count_live_births,0.9289476690861493,0.7950724024685092,1.074127842299827,Cases counted relative to the reference outcomes
-relative_count_terminations,0.9471177294006491,0.8012588110291268,1.107124075314024,Cases counted relative to the reference outcomes
-relative_count_mixed,0.9558389450406397,0.8000972735648267,1.134568514194952,Cases counted relative to the reference case finding
-relative_count_passive_with_confirmation,0.8262734640026914,0.6805288243548115,0.9869857723088604,Cases counted relative to the reference case finding
-relative_count_passive_without_confirmation,0.9269942888002991,0.7528146441826031,1.1245605657191973,Cases counted relative to the reference case finding
-surveillance_extra_cv,0.05713309310884617,0.02486752397499259,0.08846714042604018,"Spread beyond Poisson, as a coefficient of variation"
-certificate_extra_cv,0.07106329295741685,0.045484531130697135,0.09502524102076222,"Spread beyond Poisson, as a coefficient of variation"
+typical_ratio,0.3613554888570678,0.29734470996260326,0.4328903671891441,"Median state ratio in 2020, against the reference programme type"
+ratio_state_sd,0.4250364857213011,0.3501736259511388,0.5120701415968492,Spread of the log ratio across states
+ratio_annual_change_pct,-1.4365154826410862,-2.4289097520348046,-0.4387932579356806,"Typical state change in the ratio per year, per cent"
+ratio_trend_state_sd,0.02336782215089631,0.013569273876959475,0.033351629212164786,Spread of the log ratio trend across states
+typical_surveillance_prevalence_per_10000,16.14696280826023,13.547306951376987,19.012400713931218,Median state surveillance-scale prevalence in 2020
+prevalence_state_sd,0.20561334384392205,0.1637834598341187,0.2543690572009205,Spread of log surveillance-scale prevalence across states
+prevalence_annual_change_pct,0.7323568991991565,0.08863978984192913,1.382791448565505,"Typical state change in surveillance-scale prevalence per year, per cent"
+prevalence_trend_state_sd,0.0069779358780143455,0.0006662221509491523,0.015054669069215782,Spread of the log prevalence trend across states
+national_ratio_annual_change_pct,-1.5865561276393636,-2.3834381441400123,-0.771923997977857,"Mean change in the national ratio per year, per cent"
+relative_count_live_births,0.9301900685346978,0.7974135345789054,1.0753751666203464,Cases counted relative to the reference outcomes
+relative_count_terminations,0.9581763505410574,0.8117011734620182,1.1195849924383632,Cases counted relative to the reference outcomes
+relative_count_mixed,0.9664750422278041,0.8073499684708111,1.1446542252064524,Cases counted relative to the reference case finding
+relative_count_passive_with_confirmation,0.8356756550058203,0.6907836930192158,0.9980979885676129,Cases counted relative to the reference case finding
+relative_count_passive_without_confirmation,0.9387336705855289,0.7624450364510671,1.1392499110874352,Cases counted relative to the reference case finding
+surveillance_extra_cv,0.056038338715156795,0.021544653222583407,0.08790968845078449,"Spread beyond Poisson, as a coefficient of variation"
+certificate_extra_cv,0.07100849565178542,0.04470487467678394,0.09520368360039455,"Spread beyond Poisson, as a coefficient of variation"

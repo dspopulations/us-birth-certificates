@@ -1,7 +1,7 @@
 check,value,meaning
-certificate_interval_coverage,0.9517426273458445,Share of visible state-years inside the 89% predictive interval
-surveillance_interval_coverage,0.9836065573770492,Share of windows inside the 89% predictive interval
-hidden_probability_hidden_cells,0.7571972332413741,"Mean predicted chance of a count from 1 to 9, hidden cells"
-hidden_probability_visible_cells,0.06236560793031982,"Mean predicted chance of a count from 1 to 9, visible cells"
-expected_hidden_cells,88.38133381676748,Predicted number of hidden cells; the data hold 86
+certificate_interval_coverage,0.9544235924932976,Share of visible state-years inside the 89% predictive interval
+surveillance_interval_coverage,0.9833333333333333,Share of windows inside the 89% predictive interval
+hidden_probability_hidden_cells,0.7576864444006337,"Mean predicted chance of a count from 1 to 9, hidden cells"
+hidden_probability_visible_cells,0.06240919387377066,"Mean predicted chance of a count from 1 to 9, visible cells"
+expected_hidden_cells,88.43966353337096,Predicted number of hidden cells; the data hold 86
 hidden_total_years_covered,8.0,Years of 9 whose hidden-cell total is inside the 89% interval

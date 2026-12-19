@@ -155,7 +155,7 @@ def test_national_ratio_and_population_values_are_recovered(recovery) -> None:
 @pytest.mark.slow
 def test_shared_year_fit_passes_numerical_validation(shared_year_recovery) -> None:
     inputs, _, _, model, idata = shared_year_recovery
-    assert inputs.describe()["windows_sharing_years"] == 102
+    assert inputs.describe()["windows_sharing_years"] == 100
     _, result = validate_fit(idata, model, focal_names=STATE_RATIO_FOCAL_NAMES)
     assert result["status"] == "passed", (result["failures"], result["convergence"])
 
