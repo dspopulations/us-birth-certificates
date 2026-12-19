@@ -1,0 +1,2 @@
+fit,windows,validation,max_rhat,min_ess,divergences,seconds
+full,60,passed,1.0034414929588127,1920.7987882678929,0,69.0

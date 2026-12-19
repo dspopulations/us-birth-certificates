@@ -1,0 +1,29 @@
+geography_code,source_id,period_start,period_end,reason
+AK,nbdpn_2018_supplement_pdf,2011,2014,programme not in the later release
+AZ,nbdpn_2018_supplement_pdf,2011,2015,definition changed between releases
+CO,nbdpn_2018_supplement_pdf,2011,2015,definition changed between releases
+GA-MACDP,nbdpn_2018_supplement_pdf,2011,2015,not a state
+HI,nbdpn_2018_supplement_pdf,2012,2012,not statewide
+KS,nbdpn_2018_supplement_pdf,2011,2015,definition changed between releases
+LA,nbdpn_2018_supplement_pdf,2011,2015,definition changed between releases
+MI,nbdpn_2018_supplement_pdf,2011,2015,definition changed between releases
+MN,nbdpn_2018_supplement_pdf,2011,2015,definition changed between releases
+MS,nbdpn_2018_supplement_pdf,2011,2015,programme not in the later release
+NE,nbdpn_2018_supplement_pdf,2011,2015,programme not in the later release
+NJ,nbdpn_2018_supplement_pdf,2011,2015,definition changed between releases
+NM,nbdpn_2018_supplement_pdf,2011,2015,not statewide
+NV,nbdpn_2018_supplement_pdf,2011,2015,definition changed between releases
+NY,nbdpn_2018_supplement_pdf,2011,2015,definition changed between releases
+OH,nbdpn_2018_supplement_pdf,2011,2015,programme not in the later release
+PR,nbdpn_2018_supplement_pdf,2011,2015,not a state
+SC,nbdpn_2018_supplement_pdf,2011,2015,not statewide
+WA,nbdpn_2018_supplement_pdf,2011,2015,definition changed between releases
+WI,nbdpn_2018_supplement_pdf,2011,2015,programme not in the later release
+WV,nbdpn_2018_supplement_pdf,2011,2015,not statewide
+CA,nbdpn_2024_data_directory_pdf,2016,2020,not statewide
+GA-MACDP,nbdpn_2024_data_directory_pdf,2016,2020,not a state
+HI,nbdpn_2024_data_directory_pdf,2016,2017,not statewide
+NM,nbdpn_2024_data_directory_pdf,2016,2020,not statewide
+PR,nbdpn_2024_data_directory_pdf,2016,2020,not a state
+SC,nbdpn_2024_data_directory_pdf,2016,2020,not statewide
+WV,nbdpn_2024_data_directory_pdf,2016,2020,not statewide

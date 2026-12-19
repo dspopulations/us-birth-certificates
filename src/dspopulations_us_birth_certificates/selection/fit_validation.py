@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Sequence
 from pathlib import Path
 
 import numpy as np
@@ -17,31 +18,39 @@ from dspopulations_us_birth_certificates.selection.diagnostics import (
     summary_table,
 )
 
+# Reported quantities of the DSP models, checked beside their free parameters.
+DSP_FOCAL_NAMES: tuple[str, ...] = (
+    "rho_year",
+    "eta_year",
+    "recording_s",
+    "recording_s_year",
+    "expected_ds_count_year",
+    "expected_ds_count_total",
+    "prevalence_year",
+    "panel_loading_ds",
+    "recording_s_panel_ratio",
+    "recording_s_drift_ratio",
+)
 
-def validate_fit(idata, model, *, margin_tolerance: float = 1e-9):
+
+def validate_fit(
+    idata,
+    model,
+    *,
+    margin_tolerance: float = 1e-9,
+    focal_names: Sequence[str] = DSP_FOCAL_NAMES,
+):
     """Check every free parameter, reported quantities and sampler diagnostics.
 
     A pass is numerical validation only. It does not validate identification or
     external-data assumptions. Undefined diagnostics are exempted only for
     known deterministic constants, never for free parameters.
+
+    ``focal_names`` lists the reported quantities to check. It defaults to the
+    DSP outputs. A model outside the DSP registry passes its own names.
     """
     free = [variable.name for variable in model.free_RVs]
-    focal = [
-        name
-        for name in (
-            "rho_year",
-            "eta_year",
-            "recording_s",
-            "recording_s_year",
-            "expected_ds_count_year",
-            "expected_ds_count_total",
-            "prevalence_year",
-            "panel_loading_ds",
-            "recording_s_panel_ratio",
-            "recording_s_drift_ratio",
-        )
-        if name in idata.posterior
-    ]
+    focal = [name for name in focal_names if name in idata.posterior]
     missing = set(free) - set(idata.posterior)
     if missing:
         raise ValueError(f"posterior missing free parameters: {sorted(missing)}")

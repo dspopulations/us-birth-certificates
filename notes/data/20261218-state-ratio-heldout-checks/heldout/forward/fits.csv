@@ -1,0 +1,3 @@
+fit,windows,validation,max_rhat,min_ess,divergences,seconds
+trend,50,passed,1.0017767281687906,2021.2463368845838,0,53.3
+constant,50,passed,1.0018995343361745,2014.7048915269472,0,51.3

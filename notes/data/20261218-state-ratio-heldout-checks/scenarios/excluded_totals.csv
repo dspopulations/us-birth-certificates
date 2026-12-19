@@ -1,0 +1,289 @@
+scenario,geography_code,source_id,period_start,period_end,reason
+main,AZ,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+main,CA,nbdpn_2019_supplement_pdf,2012,2016,not statewide
+main,CO,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+main,GA-MACDP,nbdpn_2019_supplement_pdf,2012,2016,not a state
+main,HI,nbdpn_2019_supplement_pdf,2012,2012,not statewide
+main,KS,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+main,LA,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+main,ME,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+main,MI,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+main,MN,nbdpn_2019_supplement_pdf,2012,2016,live births per year differ from the later release
+main,MS,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+main,NJ,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+main,NM,nbdpn_2019_supplement_pdf,2012,2016,programme not in the later release
+main,NV,nbdpn_2019_supplement_pdf,2012,2016,programme not in the later release
+main,PR,nbdpn_2019_supplement_pdf,2012,2016,not a state
+main,WA,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+main,WV,nbdpn_2019_supplement_pdf,2012,2016,programme not in the later release
+main,CA,nbdpn_2026_all_states_pdf,2018,2022,not statewide
+main,GA-MACDP,nbdpn_2026_all_states_pdf,2018,2022,not a state
+main,HI,nbdpn_2026_all_states_pdf,2018,2019,not statewide
+main,PR,nbdpn_2026_all_states_pdf,2018,2022,not a state
+stated-outcomes,AK,nbdpn_2019_supplement_pdf,2012,2015,outcomes taken from the directory
+stated-outcomes,AR,nbdpn_2019_supplement_pdf,2012,2015,outcomes taken from the directory
+stated-outcomes,AZ,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+stated-outcomes,CA,nbdpn_2019_supplement_pdf,2012,2016,not statewide
+stated-outcomes,CO,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+stated-outcomes,DE,nbdpn_2019_supplement_pdf,2012,2016,outcomes taken from the directory
+stated-outcomes,FL,nbdpn_2019_supplement_pdf,2012,2016,outcomes taken from the directory
+stated-outcomes,GA-MACDP,nbdpn_2019_supplement_pdf,2012,2016,not a state
+stated-outcomes,HI,nbdpn_2019_supplement_pdf,2012,2012,not statewide
+stated-outcomes,IA,nbdpn_2019_supplement_pdf,2012,2016,outcomes taken from the directory
+stated-outcomes,IL,nbdpn_2019_supplement_pdf,2012,2016,outcomes taken from the directory
+stated-outcomes,IN,nbdpn_2019_supplement_pdf,2012,2016,outcomes taken from the directory
+stated-outcomes,KS,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+stated-outcomes,KY,nbdpn_2019_supplement_pdf,2012,2016,outcomes taken from the directory
+stated-outcomes,LA,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+stated-outcomes,MA,nbdpn_2019_supplement_pdf,2012,2016,outcomes taken from the directory
+stated-outcomes,MD,nbdpn_2019_supplement_pdf,2012,2016,outcomes taken from the directory
+stated-outcomes,ME,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+stated-outcomes,MI,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+stated-outcomes,MN,nbdpn_2019_supplement_pdf,2012,2016,live births per year differ from the later release
+stated-outcomes,MO,nbdpn_2019_supplement_pdf,2012,2016,outcomes taken from the directory
+stated-outcomes,MS,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+stated-outcomes,NC,nbdpn_2019_supplement_pdf,2012,2016,outcomes taken from the directory
+stated-outcomes,NE,nbdpn_2019_supplement_pdf,2012,2016,outcomes taken from the directory
+stated-outcomes,NJ,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+stated-outcomes,NM,nbdpn_2019_supplement_pdf,2012,2016,programme not in the later release
+stated-outcomes,NV,nbdpn_2019_supplement_pdf,2012,2016,programme not in the later release
+stated-outcomes,NY,nbdpn_2019_supplement_pdf,2012,2016,outcomes taken from the directory
+stated-outcomes,OH,nbdpn_2019_supplement_pdf,2012,2016,outcomes taken from the directory
+stated-outcomes,OK,nbdpn_2019_supplement_pdf,2012,2016,outcomes taken from the directory
+stated-outcomes,OR,nbdpn_2019_supplement_pdf,2012,2016,outcomes taken from the directory
+stated-outcomes,PR,nbdpn_2019_supplement_pdf,2012,2016,not a state
+stated-outcomes,RI,nbdpn_2019_supplement_pdf,2012,2016,outcomes taken from the directory
+stated-outcomes,SC,nbdpn_2019_supplement_pdf,2012,2016,outcomes taken from the directory
+stated-outcomes,TN,nbdpn_2019_supplement_pdf,2012,2016,outcomes taken from the directory
+stated-outcomes,TX,nbdpn_2019_supplement_pdf,2012,2016,outcomes taken from the directory
+stated-outcomes,UT,nbdpn_2019_supplement_pdf,2012,2016,outcomes taken from the directory
+stated-outcomes,VT,nbdpn_2019_supplement_pdf,2012,2016,outcomes taken from the directory
+stated-outcomes,WA,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+stated-outcomes,WI,nbdpn_2019_supplement_pdf,2012,2016,outcomes taken from the directory
+stated-outcomes,WV,nbdpn_2019_supplement_pdf,2012,2016,programme not in the later release
+stated-outcomes,AK,nbdpn_2026_all_states_pdf,2018,2022,outcomes taken from the directory
+stated-outcomes,AR,nbdpn_2026_all_states_pdf,2018,2022,outcomes taken from the directory
+stated-outcomes,CA,nbdpn_2026_all_states_pdf,2018,2022,not statewide
+stated-outcomes,CO,nbdpn_2026_all_states_pdf,2018,2022,outcomes taken from the directory
+stated-outcomes,DE,nbdpn_2026_all_states_pdf,2018,2022,outcomes taken from the directory
+stated-outcomes,GA,nbdpn_2026_all_states_pdf,2018,2022,outcomes taken from the directory
+stated-outcomes,GA-MACDP,nbdpn_2026_all_states_pdf,2018,2022,not a state
+stated-outcomes,HI,nbdpn_2026_all_states_pdf,2018,2019,not statewide
+stated-outcomes,IA,nbdpn_2026_all_states_pdf,2018,2021,outcomes taken from the directory
+stated-outcomes,IN,nbdpn_2026_all_states_pdf,2018,2022,outcomes taken from the directory
+stated-outcomes,KS,nbdpn_2026_all_states_pdf,2018,2022,outcomes taken from the directory
+stated-outcomes,KY,nbdpn_2026_all_states_pdf,2018,2022,outcomes taken from the directory
+stated-outcomes,LA,nbdpn_2026_all_states_pdf,2018,2022,outcomes taken from the directory
+stated-outcomes,MD,nbdpn_2026_all_states_pdf,2018,2022,outcomes taken from the directory
+stated-outcomes,MI,nbdpn_2026_all_states_pdf,2018,2022,outcomes taken from the directory
+stated-outcomes,MN,nbdpn_2026_all_states_pdf,2018,2022,outcomes taken from the directory
+stated-outcomes,MO,nbdpn_2026_all_states_pdf,2018,2022,outcomes taken from the directory
+stated-outcomes,MS,nbdpn_2026_all_states_pdf,2018,2022,outcomes taken from the directory
+stated-outcomes,NC,nbdpn_2026_all_states_pdf,2018,2022,outcomes taken from the directory
+stated-outcomes,NE,nbdpn_2026_all_states_pdf,2018,2022,outcomes taken from the directory
+stated-outcomes,NJ,nbdpn_2026_all_states_pdf,2018,2022,outcomes taken from the directory
+stated-outcomes,NY,nbdpn_2026_all_states_pdf,2018,2022,outcomes taken from the directory
+stated-outcomes,OH,nbdpn_2026_all_states_pdf,2018,2022,outcomes taken from the directory
+stated-outcomes,OK,nbdpn_2026_all_states_pdf,2018,2022,outcomes taken from the directory
+stated-outcomes,OR,nbdpn_2026_all_states_pdf,2018,2022,outcomes taken from the directory
+stated-outcomes,PR,nbdpn_2026_all_states_pdf,2018,2022,not a state
+stated-outcomes,SC,nbdpn_2026_all_states_pdf,2018,2022,outcomes taken from the directory
+stated-outcomes,TN,nbdpn_2026_all_states_pdf,2018,2022,outcomes taken from the directory
+stated-outcomes,UT,nbdpn_2026_all_states_pdf,2018,2022,outcomes taken from the directory
+stated-outcomes,VA,nbdpn_2026_all_states_pdf,2018,2022,outcomes taken from the directory
+stated-outcomes,VT,nbdpn_2026_all_states_pdf,2018,2022,outcomes taken from the directory
+stated-outcomes,WA,nbdpn_2026_all_states_pdf,2018,2022,outcomes taken from the directory
+stated-outcomes,WI,nbdpn_2026_all_states_pdf,2018,2022,outcomes taken from the directory
+without-ma,AZ,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+without-ma,CA,nbdpn_2019_supplement_pdf,2012,2016,not statewide
+without-ma,CO,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+without-ma,GA-MACDP,nbdpn_2019_supplement_pdf,2012,2016,not a state
+without-ma,HI,nbdpn_2019_supplement_pdf,2012,2012,not statewide
+without-ma,KS,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+without-ma,LA,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+without-ma,MA,nbdpn_2019_supplement_pdf,2012,2016,excluded by rule
+without-ma,ME,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+without-ma,MI,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+without-ma,MN,nbdpn_2019_supplement_pdf,2012,2016,live births per year differ from the later release
+without-ma,MS,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+without-ma,NJ,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+without-ma,NM,nbdpn_2019_supplement_pdf,2012,2016,programme not in the later release
+without-ma,NV,nbdpn_2019_supplement_pdf,2012,2016,programme not in the later release
+without-ma,PR,nbdpn_2019_supplement_pdf,2012,2016,not a state
+without-ma,WA,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+without-ma,WV,nbdpn_2019_supplement_pdf,2012,2016,programme not in the later release
+without-ma,CA,nbdpn_2026_all_states_pdf,2018,2022,not statewide
+without-ma,GA-MACDP,nbdpn_2026_all_states_pdf,2018,2022,not a state
+without-ma,HI,nbdpn_2026_all_states_pdf,2018,2019,not statewide
+without-ma,MA,nbdpn_2026_all_states_pdf,2018,2022,excluded by rule
+without-ma,PR,nbdpn_2026_all_states_pdf,2018,2022,not a state
+without-fl,AZ,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+without-fl,CA,nbdpn_2019_supplement_pdf,2012,2016,not statewide
+without-fl,CO,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+without-fl,FL,nbdpn_2019_supplement_pdf,2012,2016,excluded by rule
+without-fl,GA-MACDP,nbdpn_2019_supplement_pdf,2012,2016,not a state
+without-fl,HI,nbdpn_2019_supplement_pdf,2012,2012,not statewide
+without-fl,KS,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+without-fl,LA,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+without-fl,ME,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+without-fl,MI,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+without-fl,MN,nbdpn_2019_supplement_pdf,2012,2016,live births per year differ from the later release
+without-fl,MS,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+without-fl,NJ,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+without-fl,NM,nbdpn_2019_supplement_pdf,2012,2016,programme not in the later release
+without-fl,NV,nbdpn_2019_supplement_pdf,2012,2016,programme not in the later release
+without-fl,PR,nbdpn_2019_supplement_pdf,2012,2016,not a state
+without-fl,WA,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+without-fl,WV,nbdpn_2019_supplement_pdf,2012,2016,programme not in the later release
+without-fl,CA,nbdpn_2026_all_states_pdf,2018,2022,not statewide
+without-fl,FL,nbdpn_2026_all_states_pdf,2018,2022,excluded by rule
+without-fl,GA-MACDP,nbdpn_2026_all_states_pdf,2018,2022,not a state
+without-fl,HI,nbdpn_2026_all_states_pdf,2018,2019,not statewide
+without-fl,PR,nbdpn_2026_all_states_pdf,2018,2022,not a state
+without-wi,AZ,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+without-wi,CA,nbdpn_2019_supplement_pdf,2012,2016,not statewide
+without-wi,CO,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+without-wi,GA-MACDP,nbdpn_2019_supplement_pdf,2012,2016,not a state
+without-wi,HI,nbdpn_2019_supplement_pdf,2012,2012,not statewide
+without-wi,KS,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+without-wi,LA,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+without-wi,ME,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+without-wi,MI,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+without-wi,MN,nbdpn_2019_supplement_pdf,2012,2016,live births per year differ from the later release
+without-wi,MS,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+without-wi,NJ,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+without-wi,NM,nbdpn_2019_supplement_pdf,2012,2016,programme not in the later release
+without-wi,NV,nbdpn_2019_supplement_pdf,2012,2016,programme not in the later release
+without-wi,PR,nbdpn_2019_supplement_pdf,2012,2016,not a state
+without-wi,WA,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+without-wi,WI,nbdpn_2019_supplement_pdf,2012,2016,excluded by rule
+without-wi,WV,nbdpn_2019_supplement_pdf,2012,2016,programme not in the later release
+without-wi,CA,nbdpn_2026_all_states_pdf,2018,2022,not statewide
+without-wi,GA-MACDP,nbdpn_2026_all_states_pdf,2018,2022,not a state
+without-wi,HI,nbdpn_2026_all_states_pdf,2018,2019,not statewide
+without-wi,PR,nbdpn_2026_all_states_pdf,2018,2022,not a state
+without-wi,WI,nbdpn_2026_all_states_pdf,2018,2022,excluded by rule
+without-ma-fl-wi,AZ,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+without-ma-fl-wi,CA,nbdpn_2019_supplement_pdf,2012,2016,not statewide
+without-ma-fl-wi,CO,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+without-ma-fl-wi,FL,nbdpn_2019_supplement_pdf,2012,2016,excluded by rule
+without-ma-fl-wi,GA-MACDP,nbdpn_2019_supplement_pdf,2012,2016,not a state
+without-ma-fl-wi,HI,nbdpn_2019_supplement_pdf,2012,2012,not statewide
+without-ma-fl-wi,KS,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+without-ma-fl-wi,LA,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+without-ma-fl-wi,MA,nbdpn_2019_supplement_pdf,2012,2016,excluded by rule
+without-ma-fl-wi,ME,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+without-ma-fl-wi,MI,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+without-ma-fl-wi,MN,nbdpn_2019_supplement_pdf,2012,2016,live births per year differ from the later release
+without-ma-fl-wi,MS,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+without-ma-fl-wi,NJ,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+without-ma-fl-wi,NM,nbdpn_2019_supplement_pdf,2012,2016,programme not in the later release
+without-ma-fl-wi,NV,nbdpn_2019_supplement_pdf,2012,2016,programme not in the later release
+without-ma-fl-wi,PR,nbdpn_2019_supplement_pdf,2012,2016,not a state
+without-ma-fl-wi,WA,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+without-ma-fl-wi,WI,nbdpn_2019_supplement_pdf,2012,2016,excluded by rule
+without-ma-fl-wi,WV,nbdpn_2019_supplement_pdf,2012,2016,programme not in the later release
+without-ma-fl-wi,CA,nbdpn_2026_all_states_pdf,2018,2022,not statewide
+without-ma-fl-wi,FL,nbdpn_2026_all_states_pdf,2018,2022,excluded by rule
+without-ma-fl-wi,GA-MACDP,nbdpn_2026_all_states_pdf,2018,2022,not a state
+without-ma-fl-wi,HI,nbdpn_2026_all_states_pdf,2018,2019,not statewide
+without-ma-fl-wi,MA,nbdpn_2026_all_states_pdf,2018,2022,excluded by rule
+without-ma-fl-wi,PR,nbdpn_2026_all_states_pdf,2018,2022,not a state
+without-ma-fl-wi,WI,nbdpn_2026_all_states_pdf,2018,2022,excluded by rule
+with-california,AZ,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+with-california,CO,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+with-california,GA-MACDP,nbdpn_2019_supplement_pdf,2012,2016,not a state
+with-california,HI,nbdpn_2019_supplement_pdf,2012,2012,not statewide
+with-california,KS,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+with-california,LA,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+with-california,ME,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+with-california,MI,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+with-california,MN,nbdpn_2019_supplement_pdf,2012,2016,live births per year differ from the later release
+with-california,MS,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+with-california,NJ,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+with-california,NM,nbdpn_2019_supplement_pdf,2012,2016,programme not in the later release
+with-california,NV,nbdpn_2019_supplement_pdf,2012,2016,programme not in the later release
+with-california,PR,nbdpn_2019_supplement_pdf,2012,2016,not a state
+with-california,WA,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+with-california,WV,nbdpn_2019_supplement_pdf,2012,2016,programme not in the later release
+with-california,GA-MACDP,nbdpn_2026_all_states_pdf,2018,2022,not a state
+with-california,HI,nbdpn_2026_all_states_pdf,2018,2019,not statewide
+with-california,PR,nbdpn_2026_all_states_pdf,2018,2022,not a state
+keep-changed-definitions,CA,nbdpn_2019_supplement_pdf,2012,2016,not statewide
+keep-changed-definitions,GA-MACDP,nbdpn_2019_supplement_pdf,2012,2016,not a state
+keep-changed-definitions,HI,nbdpn_2019_supplement_pdf,2012,2012,not statewide
+keep-changed-definitions,LA,nbdpn_2019_supplement_pdf,2012,2016,live births per year differ from the later release
+keep-changed-definitions,MN,nbdpn_2019_supplement_pdf,2012,2016,live births per year differ from the later release
+keep-changed-definitions,NM,nbdpn_2019_supplement_pdf,2012,2016,programme not in the later release
+keep-changed-definitions,NV,nbdpn_2019_supplement_pdf,2012,2016,programme not in the later release
+keep-changed-definitions,PR,nbdpn_2019_supplement_pdf,2012,2016,not a state
+keep-changed-definitions,WV,nbdpn_2019_supplement_pdf,2012,2016,programme not in the later release
+keep-changed-definitions,CA,nbdpn_2026_all_states_pdf,2018,2022,not statewide
+keep-changed-definitions,GA-MACDP,nbdpn_2026_all_states_pdf,2018,2022,not a state
+keep-changed-definitions,HI,nbdpn_2026_all_states_pdf,2018,2019,not statewide
+keep-changed-definitions,PR,nbdpn_2026_all_states_pdf,2018,2022,not a state
+normal-approximation,AZ,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+normal-approximation,CA,nbdpn_2019_supplement_pdf,2012,2016,not statewide
+normal-approximation,CO,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+normal-approximation,GA-MACDP,nbdpn_2019_supplement_pdf,2012,2016,not a state
+normal-approximation,HI,nbdpn_2019_supplement_pdf,2012,2012,not statewide
+normal-approximation,KS,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+normal-approximation,LA,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+normal-approximation,ME,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+normal-approximation,MI,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+normal-approximation,MN,nbdpn_2019_supplement_pdf,2012,2016,live births per year differ from the later release
+normal-approximation,MS,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+normal-approximation,NJ,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+normal-approximation,NM,nbdpn_2019_supplement_pdf,2012,2016,programme not in the later release
+normal-approximation,NV,nbdpn_2019_supplement_pdf,2012,2016,programme not in the later release
+normal-approximation,PR,nbdpn_2019_supplement_pdf,2012,2016,not a state
+normal-approximation,WA,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+normal-approximation,WV,nbdpn_2019_supplement_pdf,2012,2016,programme not in the later release
+normal-approximation,CA,nbdpn_2026_all_states_pdf,2018,2022,not statewide
+normal-approximation,GA-MACDP,nbdpn_2026_all_states_pdf,2018,2022,not a state
+normal-approximation,HI,nbdpn_2026_all_states_pdf,2018,2019,not statewide
+normal-approximation,PR,nbdpn_2026_all_states_pdf,2018,2022,not a state
+overlapping-windows,AZ,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+overlapping-windows,CA,nbdpn_2019_supplement_pdf,2012,2016,not statewide
+overlapping-windows,CO,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+overlapping-windows,GA-MACDP,nbdpn_2019_supplement_pdf,2012,2016,not a state
+overlapping-windows,HI,nbdpn_2019_supplement_pdf,2012,2012,not statewide
+overlapping-windows,KS,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+overlapping-windows,LA,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+overlapping-windows,ME,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+overlapping-windows,MI,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+overlapping-windows,MN,nbdpn_2019_supplement_pdf,2012,2016,live births per year differ from the later release
+overlapping-windows,MS,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+overlapping-windows,NJ,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+overlapping-windows,NM,nbdpn_2019_supplement_pdf,2012,2016,programme not in the later release
+overlapping-windows,NV,nbdpn_2019_supplement_pdf,2012,2016,programme not in the later release
+overlapping-windows,PR,nbdpn_2019_supplement_pdf,2012,2016,not a state
+overlapping-windows,WA,nbdpn_2019_supplement_pdf,2012,2016,definition changed between releases
+overlapping-windows,WV,nbdpn_2019_supplement_pdf,2012,2016,programme not in the later release
+overlapping-windows,AZ,nbdpn_2022_state_data_pdf,2014,2018,definition changed between releases
+overlapping-windows,CA,nbdpn_2022_state_data_pdf,2014,2018,not statewide
+overlapping-windows,CO,nbdpn_2022_state_data_pdf,2014,2018,definition changed between releases
+overlapping-windows,GA-MACDP,nbdpn_2022_state_data_pdf,2014,2018,not a state
+overlapping-windows,KS,nbdpn_2022_state_data_pdf,2014,2018,definition changed between releases
+overlapping-windows,LA,nbdpn_2022_state_data_pdf,2014,2017,definition changed between releases
+overlapping-windows,ME,nbdpn_2022_state_data_pdf,2014,2017,definition changed between releases
+overlapping-windows,NJ,nbdpn_2022_state_data_pdf,2014,2018,definition changed between releases
+overlapping-windows,NM,nbdpn_2022_state_data_pdf,2014,2018,programme not in the later release
+overlapping-windows,OH,nbdpn_2022_state_data_pdf,2014,2018,definition changed between releases
+overlapping-windows,PR,nbdpn_2022_state_data_pdf,2014,2018,not a state
+overlapping-windows,WV,nbdpn_2022_state_data_pdf,2014,2018,programme not in the later release
+overlapping-windows,AZ,nbdpn_2024_data_directory_pdf,2016,2020,definition changed between releases
+overlapping-windows,CA,nbdpn_2024_data_directory_pdf,2016,2020,not statewide
+overlapping-windows,GA-MACDP,nbdpn_2024_data_directory_pdf,2016,2020,not a state
+overlapping-windows,HI,nbdpn_2024_data_directory_pdf,2016,2017,not statewide
+overlapping-windows,ME,nbdpn_2024_data_directory_pdf,2016,2020,definition changed between releases
+overlapping-windows,NH,nbdpn_2024_data_directory_pdf,2018,2020,programme not in the later release
+overlapping-windows,NM,nbdpn_2024_data_directory_pdf,2016,2020,programme not in the later release
+overlapping-windows,NV,nbdpn_2024_data_directory_pdf,2016,2020,programme not in the later release
+overlapping-windows,PR,nbdpn_2024_data_directory_pdf,2016,2020,not a state
+overlapping-windows,SC,nbdpn_2024_data_directory_pdf,2016,2020,not statewide
+overlapping-windows,WV,nbdpn_2024_data_directory_pdf,2016,2020,programme not in the later release
+overlapping-windows,CA,nbdpn_2026_all_states_pdf,2018,2022,not statewide
+overlapping-windows,GA-MACDP,nbdpn_2026_all_states_pdf,2018,2022,not a state
+overlapping-windows,HI,nbdpn_2026_all_states_pdf,2018,2019,not statewide
+overlapping-windows,PR,nbdpn_2026_all_states_pdf,2018,2022,not a state

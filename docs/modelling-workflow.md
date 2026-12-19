@@ -1,4 +1,7 @@
 > [!NOTE]
+> AI-assisted revision by Claude Code (Fable 5.2).
+
+> [!NOTE]
 > AI-assisted revision by Claude Code (Opus 5.5).
 
 > [!NOTE]
@@ -23,7 +26,7 @@ uv run python scripts/fit_selection_model.py --variant C --spec full --profile r
 
 This writes the run to `/mnt/scratch/usbc-output/selection/C/full/<timestamp>/`. An unset or empty variable keeps the existing `output/` default. Relative roots are relative to the working directory. The resolver expands `~` in the environment variable and in the new root options.
 
-The fitting commands (`fit_model.py`, `fit_selection_model.py` and `fit_core_reduction_model.py`) accept `--output-root` to override the environment variable. Their `--output-dir` option still selects an exact run directory and takes precedence over both. Subdirectories remain the same:
+The fitting commands (`fit_model.py`, `fit_selection_model.py`, `fit_core_reduction_model.py` and `fit_state_ratio_model.py`) accept `--output-root` to override the environment variable. Their `--output-dir` option still selects an exact run directory and takes precedence over both. Subdirectories remain the same:
 
 | Command | Path below the resolved root |
 | --- | --- |
@@ -31,6 +34,10 @@ The fitting commands (`fit_model.py`, `fit_selection_model.py` and `fit_core_red
 | `tune_model.py` | `tuning/<model_id>/` |
 | `fit_selection_model.py` | `selection/<variant>/<spec>/<timestamp>/` |
 | `fit_core_reduction_model.py` | `selection_core_reduction/<model_id>/<timestamp>/` |
+| `fit_state_ratio_model.py` | `state_ratio/SSR001/<timestamp>/` |
+| `check_state_ratio_heldout.py` | `state_ratio/heldout/<timestamp>/` |
+| `fit_state_ratio_scenarios.py` | `state_ratio/scenarios/<timestamp>/` |
+| `check_state_ratio_calibration.py` | `state_ratio/calibration/<timestamp>/` |
 | `run_all_selection_variants.py` | Selection runs as above, with logs in `selection/_run_logs/` |
 
 The batch command accepts `--output-root` and checks that same root when using `--skip-existing`. Selection analysis scripts that call `latest_fit_dir()` also discover runs under the environment root. An explicit `latest_fit_dir(root=...)` still names the selection directory itself.
@@ -112,6 +119,41 @@ uv run python scripts/run_selection_sensitivity.py
 The sensitivity command fits the full three-stage model against the same recorded counts in every scenario. It changes baseline prevalence, recording, termination or false positives one family at a time. These stress tests are specified in `selection/sensitivity.py`; they are not confidence ranges from external studies. Defaults use four chains with 1,500 tuning and 1,500 retained draws per chain. Results go to `selection_sensitivity/<timestamp>/` under the resolved output root. `--scenarios` selects named cases and `--output-dir` selects an exact new directory.
 
 Each case saves numerical validation, annual and total estimates, replicated-count checks and recording-anchor diagnostics. The command combines cells with identical model probabilities, which leaves the posterior unchanged. Clinical-stratum checks need the original cells and are not part of this study. A failed numerical check remains visible and gives a non-zero exit status after all cases finish. Read the [evidence note](../notes/20261108-model-review-evidence.md) before interpreting the estimates.
+
+## State ratio model
+
+`SSR001` models certificate and surveillance counts by state. It estimates the ratio of certificate prevalence to surveillance prevalence by state and year. The ratio is not recording sensitivity. The [model inventory](models/README.md#state-ratio-model) gives the equations, rules, outputs and limits.
+
+```bash
+uv run python scripts/fit_state_ratio_model.py --prior-only
+uv run python scripts/fit_state_ratio_model.py --draws 4000 --tune 2000 --target-accept 0.99
+uv run python scripts/fit_state_ratio_model.py --help
+```
+
+The command reads the tracked CDC WONDER extracts and the [surveillance tables](surveillance-data.md) under `data/`. It does not need `data/us_births.db`. Rebuild the surveillance tables first if their sources changed.
+
+Run the prior-only command first and read `prior_ranges.csv`. The prior ranges should cover the observed ranges. Then inspect `validation.json`, `manifest.json` and `tables/fit_checks.csv` before reading any estimate. At the profile default a fit can fail numerical validation by a narrow margin, so the fit command above sets more draws and a higher target acceptance. Report scenario fits side by side.
+
+```bash
+uv run python scripts/check_state_ratio_heldout.py --draws 4000 --tune 2000 --target-accept 0.99
+uv run python scripts/check_state_ratio_heldout.py --help
+```
+
+The held-out command refits the model once for each state with a programme, and twice for the years after 2020. It then fits every count once. It compares that fit with the annual registries, with the totals of other releases, with counts by maternal age and race, and with two linked studies. `--check` selects one or more of the six checks. The command accepts `--output-root` and `--output-dir` as the fit command does. Read `status.json` first. Then read the summaries as the [inventory](models/README.md#held-out-checks) describes.
+
+```bash
+uv run python scripts/fit_state_ratio_scenarios.py --draws 4000 --tune 2000 --target-accept 0.99
+uv run python scripts/fit_state_ratio_scenarios.py --help
+```
+
+The scenario command refits the model under each scenario of the design and sets the fits side by side. `--scenario` selects one or more scenarios, and the main fit always runs. Read `status.json` and `scenarios.csv` first. Then read `headline.csv` and `state_shifts.csv` as the [inventory](models/README.md#scenarios) describes. Do not pool draws across scenarios.
+
+```bash
+uv run python scripts/check_state_ratio_calibration.py --jobs 4 --draws 4000 --tune 2000 --target-accept 0.99
+uv run python scripts/check_state_ratio_calibration.py --help
+```
+
+The calibration command draws every parameter from the model's priors, simulates counts on the real design and fits them. It records where each true value ranks among the posterior draws and how often the intervals hold it. It tests the code and the sampler, not the model's assumptions. Read `status.json` and `simulations.csv` first, because some simulated counts are hard to sample. Then read `variables.csv` as the [inventory](models/README.md#simulation-based-calibration) describes. Every state ratio command takes `--level-form` to choose the form of the state levels. The default is `non_centred`.
 
 ## Descriptive and classifier comparisons
 

@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "ai_assisted": "Claude Code (Fable 5.2)",
+  "model_id": "state_ratio",
+  "model_name": "SSR001",
+  "started_at": "2026-12-19T16:44:04.228822+00:00",
+  "finished_at": "2026-12-19T16:45:14.581074+00:00",
+  "git_commit": "32be791db69ef4ce4b929d643e1c493007221326",
+  "git_dirty": true,
+  "python": "3.14.10",
+  "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "packages": {
+    "pymc": "6.5.0",
+    "pytensor": "3.4.1",
+    "nutpie": "0.16.11",
+    "arviz": "1.3.0",
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "pandas": "3.1.2",
+    "dse-research-utils": "0.19.5"
+  },
+  "input_sha256": {
+    "certificate_state_year": "ce4fe320527d35c933a67fc3af498eb214c3454877e93bda376bbec37f9e358e",
+    "certificate_national_year": "6b7322e79c5efe2faa4335729a0c3c85370a74d519546107c00ef3d159529866",
+    "comparison": "5261dfe9466e883a4759692e4b114d70379c9e8f1609c68c09069b994a788dab",
+    "profiles": "d00825633ff8a12403d0d5c48b2c1cdc1148ae6f0a1d7fa82ded05ff19e5602a",
+    "surveillance_estimates": "95de1f8dfa731d6308081bbfc993cc9152e18584e2afc6f450f634c11c2d66f3",
+    "certificate_state_race": "648b0c67fb6f85fedb007360137c3c2b332f7c4694a2ce531b061e17494d8b04"
+  },
+  "source_sha256": {
+    "scripts/check_state_ratio_heldout.py": "4c64be5f8f2cfaf2a2c12073d1ca335498406c53dc1d2a30d5969eeea0ce396e",
+    "src/dspopulations_us_birth_certificates/selection/state_ratio.py": "275d9b0ef48ec2ee10fb5e0b24c7be5c86e1288d839a0611fd63a75c4a2cb494",
+    "src/dspopulations_us_birth_certificates/selection/state_ratio_checks.py": "c73518e37bbc0f9b360f6d387f6b41732d2d16293b4350f9d12a3ed6844ee1ec",
+    "src/dspopulations_us_birth_certificates/selection/state_ratio_data.py": "278b6a252e092fcf3672eb26bb736342ad93a6f1b9d7332ada94fde5adb27611",
+    "src/dspopulations_us_birth_certificates/selection/state_ratio_strata.py": "6b723c8cb2e2b81e0608be654bf77789df1cc6db53d23119f09d8941b70d27f9",
+    "src/dspopulations_us_birth_certificates/surveillance/compare.py": "3c985b35c45969a9317db881e21a0f305c30c70df7ac170df71500c2643183e3"
+  },
+  "lockfile_sha256": "8215100838d73658912f2a3993b3adf4e58fcb3a68bc4e529cb72119c07d52af",
+  "artefact_sha256": {
+    "config.json": "54d387c143fd466cf84fc19f0285c4d60c07b7929d37490b4413dba8a19ad736",
+    "full_fit/fits.csv": "37bf8f96a7aef7ceed04d62e03a63a99f42bce77de8a2199af17e6e3fb1fe749",
+    "linked_studies/studies.csv": "894353edcbd720df8e24e3826ca3b3743293d06c70e53c73dd22b5c4455bfbf9",
+    "status.json": "f32bb345d40004e88be789b8f14f204374595aa2ae709e8b27adfe5497aadcfe",
+    "strata/age_groups.csv": "94cc7be8bc09ec5c45fe7f95f25dc44fd38f6417e427a75c836b320cba393692",
+    "strata/age_relation.csv": "bfaa5f5e6a665cb59e37cf3ef98c6804806ba9ca67e26ef3aa0e17f9dfd75975",
+    "strata/age_summary.csv": "63e43f1ffe41f220b289db1226023e564dbfcbf25e3c72992ea788a15e8acc15",
+    "strata/race_groups.csv": "b6ea54fb9d2ea2efb99ea2d1af687e107ccc1a91e4ef5e6ec23453b89e618b6d",
+    "strata/race_summary.csv": "28def884bab5fee09106b4017c9e70d67890a6abcd6d03eb9f3a5c5bf02870e7"
+  },
+  "scope": "Tests of prediction for counts left out of a fit. A pass does not show that the ratio measures recording. Registry counts and the totals of other releases share years with the fitted windows, so they are not independent of the fit. Counts by maternal age and race come from the tables that give the fitted totals. The linked studies cover earlier years and test plausibility only.",
+  "status": "passed"
+}

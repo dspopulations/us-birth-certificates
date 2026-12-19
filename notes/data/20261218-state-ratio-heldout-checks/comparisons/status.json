@@ -1,0 +1,10 @@
+{
+  "status": "passed",
+  "scope": "numerical validation of each fit",
+  "fits": {
+    "full_fit": 1
+  },
+  "fits_failed_validation": {
+    "full_fit": []
+  }
+}

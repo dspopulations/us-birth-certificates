@@ -1,0 +1,51 @@
+{
+  "model_id": "state_ratio",
+  "model_name": "SSR001",
+  "likelihood": "negative_binomial",
+  "surveillance_likelihood": "count",
+  "reference_outcome": "fetal_deaths",
+  "reference_case_finding": "active",
+  "ratio_trend": true,
+  "level_form": "non_centred",
+  "priors": {
+    "prevalence_level": 0.0014,
+    "prevalence_level_sigma": 0.5,
+    "prevalence_state_sigma": 0.3,
+    "prevalence_trend_sigma": 0.03,
+    "prevalence_state_trend_sigma": 0.03,
+    "ratio_level": 0.5,
+    "ratio_level_sigma": 0.75,
+    "ratio_state_sigma": 0.5,
+    "ratio_trend_sigma": 0.05,
+    "ratio_state_trend_sigma": 0.05,
+    "programme_type_sigma": 0.5,
+    "surveillance_extra_cv_sigma": 0.1,
+    "certificate_extra_cv_sigma": 0.2
+  },
+  "checks": [
+    "registries",
+    "other-releases"
+  ],
+  "states": [],
+  "other_releases": [
+    "nbdpn_2022_state_data_pdf",
+    "nbdpn_2024_data_directory_pdf"
+  ],
+  "run_config": {
+    "name": "reporting",
+    "draws": 4000,
+    "tune": 2000,
+    "chains": 4,
+    "target_accept": 0.99,
+    "prior_predictive_samples": 1000,
+    "posterior_predictive": true,
+    "nuts_sampler": "nutpie",
+    "random_seed": 47
+  },
+  "inputs_from": {
+    "certificate_state_year": "data/us-births-wonder-state-year-2016-2024.csv",
+    "certificate_national_year": "data/us-births-wonder-national-year-2016-2024.csv",
+    "comparison": "data/surveillance/state-certificate-comparison.csv",
+    "profiles": "data/surveillance/programme-profiles.csv"
+  }
+}

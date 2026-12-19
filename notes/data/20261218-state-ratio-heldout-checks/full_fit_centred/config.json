@@ -1,0 +1,84 @@
+{
+  "model_id": "state_ratio",
+  "model_name": "SSR001",
+  "likelihood": "negative_binomial",
+  "surveillance_likelihood": "count",
+  "reference_outcome": "fetal_deaths",
+  "reference_case_finding": "active",
+  "ratio_trend": true,
+  "priors": {
+    "prevalence_level": 0.0014,
+    "prevalence_level_sigma": 0.5,
+    "prevalence_state_sigma": 0.3,
+    "prevalence_trend_sigma": 0.03,
+    "prevalence_state_trend_sigma": 0.03,
+    "ratio_level": 0.5,
+    "ratio_level_sigma": 0.75,
+    "ratio_state_sigma": 0.5,
+    "ratio_trend_sigma": 0.05,
+    "ratio_state_trend_sigma": 0.05,
+    "programme_type_sigma": 0.5,
+    "surveillance_extra_cv_sigma": 0.1,
+    "certificate_extra_cv_sigma": 0.2
+  },
+  "title": "State ratio of certificate to surveillance prevalence, stage 1",
+  "rules": {
+    "earlier_release": "nbdpn_2019_supplement_pdf",
+    "later_release": "nbdpn_2026_all_states_pdf",
+    "other_releases": [],
+    "keep_changed_definitions": false,
+    "stated_outcomes_only": false,
+    "exclude": [],
+    "include_partial": [],
+    "window_weighting": "births",
+    "latent_years": [
+      2012,
+      2024
+    ],
+    "reference_year": 2020
+  },
+  "inputs": {
+    "states": 51,
+    "latent_years": [
+      2012,
+      2024
+    ],
+    "certificate_years": [
+      2016,
+      2024
+    ],
+    "certificate_cells": 459,
+    "certificate_cells_hidden": 86,
+    "certificate_cases_visible": 17304,
+    "programmes": 36,
+    "programmes_with_two_windows": 24,
+    "windows": 60,
+    "windows_weighted_by_births": 36,
+    "windows_sharing_years": 0,
+    "surveillance_cases": 35454,
+    "outcome_groups": {
+      "fetal_deaths": 27,
+      "terminations": 22,
+      "live_births": 11
+    },
+    "case_finding": {
+      "passive_with_confirmation": 18,
+      "active": 17,
+      "mixed": 13,
+      "passive_without_confirmation": 12
+    },
+    "excluded_totals": {
+      "definition changed between releases": 9,
+      "not statewide": 4,
+      "not a state": 4,
+      "programme not in the later release": 3,
+      "live births per year differ from the later release": 1
+    }
+  },
+  "inputs_from": {
+    "certificate_state_year": "data/us-births-wonder-state-year-2016-2024.csv",
+    "certificate_national_year": "data/us-births-wonder-national-year-2016-2024.csv",
+    "comparison": "data/surveillance/state-certificate-comparison.csv",
+    "profiles": "data/surveillance/programme-profiles.csv"
+  }
+}

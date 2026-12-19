@@ -1,0 +1,50 @@
+{
+  "status": "passed",
+  "scope": "numerical_only_not_scientific_validation",
+  "failures": [],
+  "convergence": {
+    "max_rhat": 1.0017936606200208,
+    "min_ess": 1782.1047901334398,
+    "rhat_threshold": 1.01,
+    "ess_threshold": 400.0,
+    "rhat_ok": true,
+    "ess_ok": true,
+    "finite_diagnostics": true,
+    "all_ok": true
+  },
+  "checked_variables": [
+    "outcome_effect",
+    "case_finding_effect",
+    "prevalence_log_level",
+    "prevalence_log_level_state_sd",
+    "programme_log_prevalence",
+    "prevalence_log_level_state_raw",
+    "ratio_log_level",
+    "ratio_log_level_state_sd",
+    "certificate_log_prevalence",
+    "prevalence_trend",
+    "prevalence_trend_state_sd",
+    "prevalence_trend_state_raw",
+    "ratio_trend",
+    "ratio_trend_state_sd",
+    "ratio_trend_state_raw",
+    "surveillance_extra_cv",
+    "certificate_extra_cv",
+    "national_ratio",
+    "national_ratio_annual_change",
+    "national_surveillance_prevalence",
+    "ratio",
+    "surveillance_prevalence"
+  ],
+  "constant_exemptions": [],
+  "divergences": 0,
+  "bfmi": [
+    0.6998101341411268,
+    0.6710954278547615,
+    0.6826473260862599,
+    0.6467192148075462
+  ],
+  "max_treedepth_hits": null,
+  "warnings": [],
+  "max_margin_error": 0.0
+}

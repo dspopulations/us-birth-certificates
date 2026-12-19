@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "ai_assisted": "Claude Code (Fable 5.2)",
+  "model_id": "state_ratio",
+  "model_name": "SSR001",
+  "started_at": "2026-12-19T16:45:18.714845+00:00",
+  "finished_at": "2026-12-19T16:57:31.961152+00:00",
+  "git_commit": "32be791db69ef4ce4b929d643e1c493007221326",
+  "git_dirty": true,
+  "python": "3.14.10",
+  "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "packages": {
+    "pymc": "6.5.0",
+    "pytensor": "3.4.1",
+    "nutpie": "0.16.11",
+    "arviz": "1.3.0",
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "pandas": "3.1.2",
+    "dse-research-utils": "0.19.5"
+  },
+  "input_sha256": {
+    "certificate_state_year": "ce4fe320527d35c933a67fc3af498eb214c3454877e93bda376bbec37f9e358e",
+    "certificate_national_year": "6b7322e79c5efe2faa4335729a0c3c85370a74d519546107c00ef3d159529866",
+    "comparison": "5261dfe9466e883a4759692e4b114d70379c9e8f1609c68c09069b994a788dab",
+    "profiles": "d00825633ff8a12403d0d5c48b2c1cdc1148ae6f0a1d7fa82ded05ff19e5602a"
+  },
+  "source_sha256": {
+    "scripts/fit_state_ratio_scenarios.py": "34d69ef353ee3bf24e1d16ae391caaa3b54147e37e11b670a6b0db640a97d85a",
+    "src/dspopulations_us_birth_certificates/selection/state_ratio.py": "275d9b0ef48ec2ee10fb5e0b24c7be5c86e1288d839a0611fd63a75c4a2cb494",
+    "src/dspopulations_us_birth_certificates/selection/state_ratio_checks.py": "c73518e37bbc0f9b360f6d387f6b41732d2d16293b4350f9d12a3ed6844ee1ec",
+    "src/dspopulations_us_birth_certificates/selection/state_ratio_data.py": "278b6a252e092fcf3672eb26bb736342ad93a6f1b9d7332ada94fde5adb27611",
+    "src/dspopulations_us_birth_certificates/selection/state_ratio_scenarios.py": "e52d7349a37b0c2f27a6125f8495df625a4e96c1c9811949e5ddb5c48e3f7383",
+    "src/dspopulations_us_birth_certificates/surveillance/compare.py": "3c985b35c45969a9317db881e21a0f305c30c70df7ac170df71500c2643183e3"
+  },
+  "lockfile_sha256": "8215100838d73658912f2a3993b3adf4e58fcb3a68bc4e529cb72119c07d52af",
+  "artefact_sha256": {
+    "config.json": "cd77e70bed221586a3e514c6f5868755bb35af435d7841cc00d064f84182ec06",
+    "excluded_totals.csv": "7ac2fbbf14635cfa970968a40185e0c8de77576eeecd269efcfa95ec78f68343",
+    "fit_checks.csv": "b373a46b7df4ee41f882a47324c423dbb1184265c4aa23790a80c02f02c53f8e",
+    "headline.csv": "576625cb1653f44e8f536197729d7ff978d6c3a2daca549ec53be9792e3cff3e",
+    "national_ratio.csv": "5be5d1d94f11519233b4e0e0dce7c73168a7bcb82b829f1ff5af12aab38afcf1",
+    "parameters.csv": "78b1125d90d0ba3d965fb3c437ad7ab8732fe65f4478ae5d023c8f239de84698",
+    "ratio_by_programme_type.csv": "31c22aef7223b091c5d46623d7f70d2ac89a7f596f1fa71c9d0ddb9bd2a54818",
+    "scenarios.csv": "0e4dfc64194071ba802407d4638e47158ca7bcd1a62b5e4e1b922c0a7d9466d2",
+    "state_ratios.csv": "ccc5fdc6077f62cb83870c94157d4bf2cedec4bbe33afbf682cc10c7bf6c0a69",
+    "state_shifts.csv": "b7dc1f390a69306598c8eb45933df8cc975bfe0bc4715f6f981a73e30beda345",
+    "status.json": "1fec3852b8842e80c1f2ff158f1dbb6f551069bd2d9e14bbcb9aab4b5a591a06",
+    "surveillance_fit.csv": "d9564dfc75ca5b4da754d8b9ca49fa62725446703e39a52504977286b154378a",
+    "windows.csv": "5ebb5e4a28c2fd41556434ae2ce63db9fa96c65376a18faa6810bfc95006336d"
+  },
+  "scope": "Separate refits of one model under changed rules. Draws are not pooled across scenarios. A scenario shows how far a result depends on a choice. It does not show which choice is right.",
+  "status": "passed"
+}
