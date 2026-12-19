@@ -494,6 +494,27 @@ def test_run_simulation_is_repeatable_and_keeps_a_failed_fit() -> None:
     assert not np.allclose(ranks["truth"], other["truth"])
 
 
+def test_a_task_checks_its_settings_before_any_fit() -> None:
+    task = CalibrationTask(
+        inputs=synthetic_inputs(),
+        specification=StateRatioSpecification(),
+        run_config=_config(),
+        seed=47,
+        simulation=0,
+        sampler=_prior_as_posterior,
+    )
+    # The simulator draws independent window counts, which the normal
+    # surveillance likelihood does not assume.
+    normal = StateRatioSpecification(surveillance_likelihood="normal")
+    with pytest.raises(ValueError, match="surveillance_likelihood='count'"):
+        replace(task, specification=normal)
+    # Four chains of 1,500 draws keep between 4 and 6,000 draws.
+    for rank_draws in (3, 6004):
+        with pytest.raises(ValueError, match="rank_draws"):
+            replace(task, rank_draws=rank_draws)
+    assert replace(task, rank_draws=4).rank_draws == 4
+
+
 def _load_script():
     spec = importlib.util.spec_from_file_location(
         "check_state_ratio_calibration", SCRIPT_PATH
@@ -602,3 +623,56 @@ def test_script_writes_ranks_and_summaries(
         in manifest["source_sha256"]
     )
     assert not list(out.rglob("*.nc"))
+
+
+def test_script_stops_before_any_fit_when_rank_draws_cannot_be_kept(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    script = _load_script()
+    monkeypatch.chdir(REPO_ROOT)
+    monkeypatch.setattr(script.setup, "init_script", lambda: None)
+
+    def no_fit(model, config):
+        raise AssertionError("no fit should run")
+
+    monkeypatch.setattr(script, "sample_posterior", no_fit)
+    out = tmp_path / "calibration"
+    # Two kept draws cannot cover the profile's four chains.
+    with pytest.raises(ValueError, match="rank_draws"):
+        script.main(["--rank-draws", "2", "--output-dir", str(out)])
+    assert not (out / "config.json").exists()
+
+
+def test_script_keeps_finished_simulations_when_one_fails(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    script = _load_script()
+    monkeypatch.chdir(REPO_ROOT)
+    monkeypatch.setattr(script.setup, "init_script", lambda: None)
+    monkeypatch.setattr(script, "sample_posterior", _prior_as_posterior)
+    real = script.run_simulation
+
+    def fails_on_the_last(task):
+        if task.simulation == 7:
+            raise RuntimeError("the sampler failed")
+        return real(task)
+
+    monkeypatch.setattr(script, "run_simulation", fails_on_the_last)
+    out = tmp_path / "calibration"
+    with pytest.raises(RuntimeError, match="the sampler failed"):
+        script.main(
+            [
+                "--simulations",
+                "3",
+                "--first-simulation",
+                "5",
+                "--rank-draws",
+                "40",
+                "--output-dir",
+                str(out),
+            ]
+        )
+    simulations = pd.read_csv(out / "simulations.csv")
+    assert list(simulations["simulation"]) == [5, 6]
+    assert set(pd.read_csv(out / "ranks.csv")["simulation"]) == {5, 6}
+    assert not (out / "status.json").exists()

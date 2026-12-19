@@ -311,6 +311,19 @@ def test_an_earlier_total_must_cover_the_state(
         assert inputs.describe()["programmes_with_two_windows"] == 1
 
 
+@pytest.mark.parametrize("end", [2011, 2010])
+def test_a_total_that_ends_before_it_starts_is_rejected(end: int) -> None:
+    # The coverage rule divides by the period's length. A reversed period must
+    # stop the load, not divide by zero or drop the total as too small.
+    comparison = _earlier_total("AA", 200_000, None)
+    row = (comparison.source_id == EARLIER_RELEASE) & (
+        comparison.geography_code == "AA"
+    )
+    comparison.loc[row, "period_end"] = end
+    with pytest.raises(ValueError, match="ends before it starts"):
+        synthetic_inputs(comparison=comparison)
+
+
 def test_a_partial_programme_keeps_its_earlier_total() -> None:
     """A programme that a scenario adds is not statewide in any release."""
     earlier = _total(EARLIER_RELEASE, "CC", 2012, 2016, 300, 200_000, statewide=False)

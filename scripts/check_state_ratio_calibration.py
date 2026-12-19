@@ -3,7 +3,7 @@
 
 """Run simulation-based calibration for the stage 1 state ratio model.
 
-AI-assisted by Claude Code (Fable 5.2).
+AI-assisted by Claude Code (Fable 5.2), revised with Claude Code (Opus 5.5).
 Run from the repository root. The script reads tracked aggregate CSVs only.
 
 This is check 3 of the design note, for stage 1. Each simulation draws every
@@ -33,7 +33,7 @@ import json
 import multiprocessing
 import platform
 import sys
-from collections.abc import Iterator, Sequence
+from collections.abc import Generator, Sequence
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from dataclasses import asdict, replace
 from datetime import UTC, datetime
@@ -201,7 +201,7 @@ def show(frame: pd.DataFrame, *, digits: int = 3) -> None:
 
 def run_tasks(
     tasks: Sequence[CalibrationTask], jobs: int
-) -> Iterator[tuple[dict[str, Any], pd.DataFrame]]:
+) -> Generator[tuple[dict[str, Any], pd.DataFrame]]:
     """Run the simulations and yield each result as it finishes."""
     if jobs == 1:
         for task in tasks:
@@ -211,8 +211,16 @@ def run_tasks(
     # pool is shared between processes.
     context = multiprocessing.get_context("spawn")
     with ProcessPoolExecutor(max_workers=jobs, mp_context=context) as pool:
-        for future in as_completed([pool.submit(run_simulation, t) for t in tasks]):
-            yield future.result()
+        futures = [pool.submit(run_simulation, t) for t in tasks]
+        try:
+            for future in as_completed(futures):
+                yield future.result()
+        except BaseException:
+            # A failed simulation stops the run. Fits that have not started
+            # are cancelled, so the error is not held back until they finish.
+            # Fits already running end before the process exits.
+            pool.shutdown(wait=False, cancel_futures=True)
+            raise
 
 
 def _tables(
@@ -223,6 +231,16 @@ def _tables(
         "simulation", kind="stable", ignore_index=True
     )
     return simulations, table
+
+
+def save_partial(
+    rows: list[dict[str, Any]], ranks: list[pd.DataFrame], out: Path
+) -> None:
+    """Save the simulations that have finished, before the summaries."""
+    if rows:
+        simulations, table = _tables(rows, ranks)
+        save_csv(simulations, out / "simulations.csv")
+        save_csv(table, out / "ranks.csv")
 
 
 def _manifest(
@@ -301,6 +319,19 @@ def main(argv: list[str] | None = None) -> int:
     hashes = {name: sha256_file(path) for name, path in paths.items()}
     inputs = load_state_ratio_inputs(rules, data_dir=ns.data_dir)
     numbers = range(ns.first_simulation, ns.first_simulation + ns.simulations)
+    # A task checks its settings when it is made, before any fit runs.
+    tasks = [
+        CalibrationTask(
+            inputs=inputs,
+            specification=specification,
+            run_config=run_config,
+            seed=ns.random_seed,
+            simulation=number,
+            sampler=sample_posterior,
+            rank_draws=ns.rank_draws,
+        )
+        for number in numbers
+    ]
     save_json(
         {
             **specification.to_dict(),
@@ -319,32 +350,25 @@ def main(argv: list[str] | None = None) -> int:
         out / "config.json",
     )
 
-    tasks = [
-        CalibrationTask(
-            inputs=inputs,
-            specification=specification,
-            run_config=run_config,
-            seed=ns.random_seed,
-            simulation=number,
-            sampler=sample_posterior,
-            rank_draws=ns.rank_draws,
-        )
-        for number in numbers
-    ]
     cli_output.section(f"{len(tasks)} simulations")
     rows: list[dict[str, Any]] = []
     ranks: list[pd.DataFrame] = []
-    for row, table in run_tasks(tasks, ns.jobs):
-        rows.append(row)
-        ranks.append(table)
-        cli_output.info(
-            f"{len(rows)}/{len(tasks)}: simulation {row['simulation']}, "
-            f"validation {row['validation']}, {row['seconds']} s"
-        )
-        if len(rows) % SAVE_EVERY == 0 and len(rows) < len(tasks):
-            simulations, table = _tables(rows, ranks)
-            save_csv(simulations, out / "simulations.csv")
-            save_csv(table, out / "ranks.csv")
+    results = run_tasks(tasks, ns.jobs)
+    try:
+        for row, table in results:
+            rows.append(row)
+            ranks.append(table)
+            cli_output.info(
+                f"{len(rows)}/{len(tasks)}: simulation {row['simulation']}, "
+                f"validation {row['validation']}, {row['seconds']} s"
+            )
+            if len(rows) % SAVE_EVERY == 0 and len(rows) < len(tasks):
+                save_partial(rows, ranks, out)
+    except BaseException:
+        # Keep the simulations that finished, then stop the fits still queued.
+        save_partial(rows, ranks, out)
+        results.close()
+        raise
     if {name: sha256_file(path) for name, path in paths.items()} != hashes:
         raise RuntimeError("An input file changed during the simulations")
 

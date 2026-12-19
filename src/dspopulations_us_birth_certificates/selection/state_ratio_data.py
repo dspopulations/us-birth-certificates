@@ -3,7 +3,8 @@
 
 """Inputs for the state-level model of certificate and surveillance counts.
 
-AI-assisted module by Claude Code (Fable 5.2).
+AI-assisted module by Claude Code (Fable 5.2), revised with Claude Code
+(Opus 5.5).
 
 The model reads tracked aggregate files only:
 
@@ -374,6 +375,10 @@ def _window_row(total: Any, profile: Any, source_id: str) -> dict[str, Any]:
         raise ValueError(f"{label}: cases and live births must be present")
     if float(cases) != int(cases) or float(births) != int(births):
         raise ValueError(f"{label}: cases and live births must be whole numbers")
+    # Rules that compare births per year divide by the period's length, so
+    # the order is checked here, before any rule reads the period.
+    if int(total.period_end) < int(total.period_start):
+        raise ValueError(f"{label}: the window ends before it starts")
     return {
         "geography_code": code,
         "source_id": source_id,

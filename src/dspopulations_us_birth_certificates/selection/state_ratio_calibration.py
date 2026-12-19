@@ -3,7 +3,7 @@
 
 """Simulation-based calibration of the stage 1 state ratio model.
 
-AI-assisted by Claude Code (Fable 5.2).
+AI-assisted by Claude Code (Fable 5.2), revised with Claude Code (Opus 5.5).
 
 This is check 3 of the design note, for stage 1. One simulation:
 
@@ -326,15 +326,25 @@ def _posterior(idata: Any, target: _Target) -> np.ndarray:
     return array
 
 
+def check_rank_draws(rank_draws: int, chains: int, draws: int) -> None:
+    """Check that ``rank_draws`` fits ``chains`` chains of ``draws`` draws.
+
+    Each chain gives ``rank_draws // chains`` kept draws. That must be at
+    least one, and no more than the draws in a chain.
+    """
+    per_chain = rank_draws // chains
+    if per_chain < 1 or per_chain > draws:
+        raise ValueError(
+            f"rank_draws must lie between the number of chains ({chains}) and "
+            f"the number of draws ({chains * draws})"
+        )
+
+
 def _thin(values: np.ndarray, rank_draws: int) -> np.ndarray:
     """Keep ``rank_draws`` draws, spread evenly over each chain."""
     n_chain, n_draw = values.shape[:2]
+    check_rank_draws(rank_draws, n_chain, n_draw)
     per_chain = rank_draws // n_chain
-    if per_chain < 1 or per_chain > n_draw:
-        raise ValueError(
-            f"rank_draws must lie between the number of chains ({n_chain}) and "
-            f"the number of draws ({n_chain * n_draw})"
-        )
     step = n_draw // per_chain
     kept = values[:, step - 1 :: step][:, :per_chain]
     return kept.reshape((-1, values.shape[2]))
@@ -396,7 +406,11 @@ def simulation_seeds(seed: int, simulation: int) -> tuple[int, int, int]:
 
 @dataclass(frozen=True)
 class CalibrationTask:
-    """All that one simulation needs. It can pass to another process."""
+    """All that one simulation needs. It can pass to another process.
+
+    The checks here run before any fit, so a bad setting stops a run before
+    it spends time on fits.
+    """
 
     inputs: StateRatioInputs
     specification: StateRatioSpecification
@@ -405,6 +419,18 @@ class CalibrationTask:
     simulation: int
     sampler: Callable[[Any, Any], Any]
     rank_draws: int = DEFAULT_RANK_DRAWS
+
+    def __post_init__(self) -> None:
+        # The simulator draws each surveillance window as an independent
+        # count, as the count likelihood assumes. The normal likelihood
+        # correlates windows that share years, so the simulated counts would
+        # not follow the model, and the ranks would be uneven by construction.
+        if self.specification.surveillance_likelihood != "count":
+            raise ValueError(
+                "the calibration simulates independent surveillance counts; "
+                "it needs surveillance_likelihood='count'"
+            )
+        check_rank_draws(self.rank_draws, self.run_config.chains, self.run_config.draws)
 
 
 def run_simulation(task: CalibrationTask) -> tuple[dict[str, Any], pd.DataFrame]:
@@ -650,6 +676,7 @@ __all__ = [
     "CalibrationTask",
     "PriorDraw",
     "calibration_summaries",
+    "check_rank_draws",
     "default_bins",
     "draw_prior",
     "rank_bins",
