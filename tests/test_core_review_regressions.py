@@ -197,6 +197,42 @@ def test_margin_solver_values_and_gradients_at_zero_and_wide_offsets():
         assert gradient == pytest.approx(expected, abs=1e-8)
 
 
+def test_margin_solver_gradient_is_implicit_derivative_at_converged_roots():
+    """The gradient must not follow the solver's rounding-level branch tests.
+
+    Before the fix, the reverse pass could take a bisection or bracket-update
+    branch that the forward pass did not take. The gradient then included part
+    of an initial bracket end's derivative. About a quarter of these synthetic
+    cases, and of DSP003's posterior draws, failed with errors near 0.5. The
+    affected DSP003 fits needed step sizes near 0.003.
+    """
+    import pytensor
+    import pytensor.tensor as pt
+
+    target, offset, weight = pt.dvector(), pt.dvector(), pt.dmatrix()
+    result = calibrated_age_intercept(target, offset, weight)
+    gradients = pt.grad(result.sum(), [target, offset, weight])
+    # pt.grad returns a list for a list of wrt inputs, but its annotation is wider.
+    fn = pytensor.function([target, offset, weight], [result, *gradients])  # ty: ignore[not-iterable]
+    rng = np.random.default_rng(20261219)
+    n_age, n_year = 12, 20
+    for _ in range(50):
+        offsets = np.cumsum(rng.normal(0.0, 0.3, n_age))
+        offsets -= offsets.mean()
+        weights = rng.dirichlet(np.ones(n_age), size=n_year)
+        targets = rng.normal(-0.5, 0.3, n_year)
+        intercept, d_target, d_offset, d_weight = fn(targets, offsets, weights)
+        r = expit(intercept[:, None] + offsets)
+        assert (weights * r).sum(axis=1) == pytest.approx(expit(targets), abs=1e-14)
+        slope = (weights * r * (1 - r)).sum(axis=1)
+        expected_target = expit(targets) * (1 - expit(targets)) / slope
+        expected_offset = -(weights * r * (1 - r) / slope[:, None]).sum(axis=0)
+        expected_weight = -r / slope[:, None]
+        assert d_target == pytest.approx(expected_target, abs=1e-10)
+        assert d_offset == pytest.approx(expected_offset, abs=1e-10)
+        assert d_weight == pytest.approx(expected_weight, abs=1e-10)
+
+
 def test_overlap_correlation_and_birth_weighted_means():
     design = window_design(np.array([0, 1]), 2)
     correlation = window_error_correlation(design)
