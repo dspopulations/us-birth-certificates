@@ -44,6 +44,7 @@ The October documentation review removed completed task lists, duplicate instruc
 - [Post-anchor recording drift](20260804-dsp009-post-anchor-recording-drift.md).
 - [Anomaly panel](20260804-dsp010-anomaly-panel-recording-factor.md) and [Texas trend inputs](20260804-dsp010-control-prevalence-trend-pins.md).
 - [September implementation fixes and required refits](20260905-dsp-code-review-fixes.md).
+- [DSP003 sampling failure and the margin solver's gradient](20261219-dsp003-margin-solver-gradient.md). It traces the December 2026 DSP003 validation failures to a wrong gradient in the bracketed margin solver. It also records the fix and a passing reporting refit.
 - [Design for a state-level model of certificate and surveillance counts](20261217-state-surveillance-model-design.md). It proposes a model and its checks. Stage 1 is built as `SSR001`; no fit has been reviewed, and the later stages are not built.
 - [Held-out checks of the stage 1 state ratio model](20261218-state-ratio-heldout-checks.md). It records one unreviewed run of six checks of `SSR001`, repeated on 19 December 2026 after a correction to the fitted windows: leave one state out, forward in time, annual registries, other releases, counts by maternal age and race, and two linked studies. It also records ten scenario fits set side by side, a simulation-based calibration of the model, and what the results imply under the design note's rules.
 
