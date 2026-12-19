@@ -32,6 +32,57 @@ DSP_FOCAL_NAMES: tuple[str, ...] = (
     "recording_s_drift_ratio",
 )
 
+# Per-iteration flags that mark a trajectory stopped by the maximum tree depth
+# before it turned back. The PyMC sampler writes the first and nutpie the
+# second. Both are false when the trajectory turned back or diverged.
+TREEDEPTH_FLAGS: tuple[str, ...] = ("reached_max_treedepth", "maxdepth_reached")
+
+
+def _recorded_max_treedepth(stats) -> int | None:
+    """Return the maximum tree depth that nutpie stores with its statistics.
+
+    nutpie writes its settings as JSON in the ``inference_library_settings``
+    attribute. The PyMC sampler records no depth, so this returns ``None``.
+    """
+    raw = getattr(stats, "attrs", {}).get("inference_library_settings")
+    if not isinstance(raw, str):
+        return None
+    try:
+        depth = json.loads(raw)["settings"]["maxdepth"]
+    except ValueError, KeyError, TypeError:
+        return None
+    if isinstance(depth, bool) or not isinstance(depth, int) or depth < 1:
+        return None
+    return depth
+
+
+def max_treedepth_hits(stats) -> dict:
+    """Count iterations that reached the sampler's maximum tree depth.
+
+    A sampler flag is used when present. Without one, an iteration counts when
+    its leapfrog steps reach ``2**max_depth - 1``, the most a tree of that depth
+    holds. That count is an upper bound: it also includes trajectories that
+    used every step and then turned back at the last doubling.
+
+    Returns ``max_treedepth_hits``, ``max_treedepth_source`` (the
+    ``sample_stats`` field counted) and ``max_treedepth`` (the recorded limit).
+    All three are ``None`` when nothing can be counted.
+    """
+    depth = _recorded_max_treedepth(stats) if stats is not None else None
+    hits = source = None
+    if stats is not None:
+        flag = next((name for name in TREEDEPTH_FLAGS if name in stats), None)
+        if flag is not None:
+            hits, source = int(stats[flag].sum()), flag
+        elif "n_steps" in stats and depth is not None:
+            hits = int((stats["n_steps"] >= 2**depth - 1).sum())
+            source = "n_steps"
+    return {
+        "max_treedepth_hits": hits,
+        "max_treedepth_source": source,
+        "max_treedepth": depth,
+    }
+
 
 def validate_fit(
     idata,
@@ -44,7 +95,8 @@ def validate_fit(
 
     A pass is numerical validation only. It does not validate identification or
     external-data assumptions. Undefined diagnostics are exempted only for
-    known deterministic constants, never for free parameters.
+    known deterministic constants, never for free parameters. Iterations that
+    reach the maximum tree depth give a warning, not a failure.
 
     ``focal_names`` lists the reported quantities to check. It defaults to the
     DSP outputs. A model outside the DSP registry passes its own names.
@@ -75,7 +127,6 @@ def validate_fit(
     stats = getattr(idata, "sample_stats", None)
     divergences = None
     bfmi = []
-    max_depth_hits = None
     if stats is None or "diverging" not in stats:
         failures.append("divergence diagnostics unavailable")
     else:
@@ -89,8 +140,7 @@ def validate_fit(
             failures.append("energy diagnostic BFMI below 0.3 or undefined")
     else:
         failures.append("energy diagnostic unavailable")
-    if stats is not None and "reached_max_treedepth" in stats:
-        max_depth_hits = int(stats["reached_max_treedepth"].sum())
+    depth = max_treedepth_hits(stats)
     margin_error = 0.0
     if "rho_year_margin_error" in idata.posterior:
         margin_error = float(
@@ -113,9 +163,9 @@ def validate_fit(
         "constant_exemptions": list(constants),
         "divergences": divergences,
         "bfmi": bfmi,
-        "max_treedepth_hits": max_depth_hits,
+        **depth,
         "warnings": ["maximum tree depth reached; inspect efficiency"]
-        if max_depth_hits
+        if depth["max_treedepth_hits"]
         else [],
         "max_margin_error": margin_error,
     }
@@ -136,5 +186,6 @@ def write_validation(directory: Path, result: dict) -> None:
     directory.mkdir(parents=True, exist_ok=True)
     write_text_atomically(
         directory / "validation.json",
-        json.dumps(clean(result), indent=2, allow_nan=False), encoding="utf-8"
+        json.dumps(clean(result), indent=2, allow_nan=False),
+        encoding="utf-8",
     )

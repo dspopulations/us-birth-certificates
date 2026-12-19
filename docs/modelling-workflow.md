@@ -89,6 +89,8 @@ DSP007–DSP010 require the extracted surveillance anchor. DSP010 also requires 
 
 Core runs write to `output/selection_core_reduction/<model_id>/<timestamp>/`. Inspect `validation.json`, `manifest.json`, the saved configuration and predictive checks before using estimates. An 89% interval on an expected count does not describe all uncertainty in the unknown realised count. Old fits without the current provenance and validation remain unvalidated.
 
+`validation.json` also counts the iterations that reached the sampler's maximum tree depth. The sampler ends each trajectory when it starts to turn back. A trajectory that reaches the depth limit ends before that, so sampling is less efficient. The count gives a warning, not a failure. `max_treedepth_source` names the sample statistic counted: `reached_max_treedepth` from the PyMC sampler or `maxdepth_reached` from nutpie. Without either flag, the count uses `n_steps` and the limit nutpie records in `max_treedepth`. An iteration counts when its steps reach `2**max_treedepth - 1`. That count is an upper bound, because it also includes trajectories that turned back in their last doubling.
+
 ```bash
 uv run python scripts/audit_anchored_chain_health.py --strict
 uv run python scripts/compare_core_reduction_models.py --help
