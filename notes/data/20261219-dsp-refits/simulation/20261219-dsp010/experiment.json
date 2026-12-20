@@ -1,0 +1,311 @@
+{
+  "models": [
+    "DSP010"
+  ],
+  "replicates_per_model": 60,
+  "seed": 1001,
+  "completed": [
+    {
+      "model": "DSP010",
+      "seed": 1001,
+      "status": "passed"
+    },
+    {
+      "model": "DSP010",
+      "seed": 1003,
+      "status": "passed"
+    },
+    {
+      "model": "DSP010",
+      "seed": 1005,
+      "status": "passed"
+    },
+    {
+      "model": "DSP010",
+      "seed": 1007,
+      "status": "passed"
+    },
+    {
+      "model": "DSP010",
+      "seed": 1009,
+      "status": "passed"
+    },
+    {
+      "model": "DSP010",
+      "seed": 1011,
+      "status": "passed"
+    },
+    {
+      "model": "DSP010",
+      "seed": 1013,
+      "status": "passed"
+    },
+    {
+      "model": "DSP010",
+      "seed": 1015,
+      "status": "passed"
+    },
+    {
+      "model": "DSP010",
+      "seed": 1017,
+      "status": "failed"
+    },
+    {
+      "model": "DSP010",
+      "seed": 1019,
+      "status": "passed"
+    },
+    {
+      "model": "DSP010",
+      "seed": 1021,
+      "status": "passed"
+    },
+    {
+      "model": "DSP010",
+      "seed": 1023,
+      "status": "passed"
+    },
+    {
+      "model": "DSP010",
+      "seed": 1025,
+      "status": "passed"
+    },
+    {
+      "model": "DSP010",
+      "seed": 1027,
+      "status": "passed"
+    },
+    {
+      "model": "DSP010",
+      "seed": 1029,
+      "status": "passed"
+    },
+    {
+      "model": "DSP010",
+      "seed": 1031,
+      "status": "passed"
+    },
+    {
+      "model": "DSP010",
+      "seed": 1033,
+      "status": "passed"
+    },
+    {
+      "model": "DSP010",
+      "seed": 1035,
+      "status": "passed"
+    },
+    {
+      "model": "DSP010",
+      "seed": 1037,
+      "status": "passed"
+    },
+    {
+      "model": "DSP010",
+      "seed": 1039,
+      "status": "passed"
+    },
+    {
+      "model": "DSP010",
+      "seed": 1041,
+      "status": "passed"
+    },
+    {
+      "model": "DSP010",
+      "seed": 1043,
+      "status": "passed"
+    },
+    {
+      "model": "DSP010",
+      "seed": 1045,
+      "status": "passed"
+    },
+    {
+      "model": "DSP010",
+      "seed": 1047,
+      "status": "passed"
+    },
+    {
+      "model": "DSP010",
+      "seed": 1049,
+      "status": "passed"
+    },
+    {
+      "model": "DSP010",
+      "seed": 1051,
+      "status": "passed"
+    },
+    {
+      "model": "DSP010",
+      "seed": 1053,
+      "status": "passed"
+    },
+    {
+      "model": "DSP010",
+      "seed": 1055,
+      "status": "passed"
+    },
+    {
+      "model": "DSP010",
+      "seed": 1057,
+      "status": "passed"
+    },
+    {
+      "model": "DSP010",
+      "seed": 1059,
+      "status": "passed"
+    },
+    {
+      "model": "DSP010",
+      "seed": 1061,
+      "status": "failed"
+    },
+    {
+      "model": "DSP010",
+      "seed": 1063,
+      "status": "passed"
+    },
+    {
+      "model": "DSP010",
+      "seed": 1065,
+      "status": "passed"
+    },
+    {
+      "model": "DSP010",
+      "seed": 1067,
+      "status": "passed"
+    },
+    {
+      "model": "DSP010",
+      "seed": 1069,
+      "status": "failed"
+    },
+    {
+      "model": "DSP010",
+      "seed": 1071,
+      "status": "passed"
+    },
+    {
+      "model": "DSP010",
+      "seed": 1073,
+      "status": "passed"
+    },
+    {
+      "model": "DSP010",
+      "seed": 1075,
+      "status": "failed"
+    },
+    {
+      "model": "DSP010",
+      "seed": 1077,
+      "status": "passed"
+    },
+    {
+      "model": "DSP010",
+      "seed": 1079,
+      "status": "passed"
+    },
+    {
+      "model": "DSP010",
+      "seed": 1081,
+      "status": "passed"
+    },
+    {
+      "model": "DSP010",
+      "seed": 1083,
+      "status": "passed"
+    },
+    {
+      "model": "DSP010",
+      "seed": 1085,
+      "status": "passed"
+    },
+    {
+      "model": "DSP010",
+      "seed": 1087,
+      "status": "passed"
+    },
+    {
+      "model": "DSP010",
+      "seed": 1089,
+      "status": "passed"
+    },
+    {
+      "model": "DSP010",
+      "seed": 1091,
+      "status": "passed"
+    },
+    {
+      "model": "DSP010",
+      "seed": 1093,
+      "status": "passed"
+    },
+    {
+      "model": "DSP010",
+      "seed": 1095,
+      "status": "failed"
+    },
+    {
+      "model": "DSP010",
+      "seed": 1097,
+      "status": "passed"
+    },
+    {
+      "model": "DSP010",
+      "seed": 1099,
+      "status": "passed"
+    },
+    {
+      "model": "DSP010",
+      "seed": 1101,
+      "status": "passed"
+    },
+    {
+      "model": "DSP010",
+      "seed": 1103,
+      "status": "passed"
+    },
+    {
+      "model": "DSP010",
+      "seed": 1105,
+      "status": "passed"
+    },
+    {
+      "model": "DSP010",
+      "seed": 1107,
+      "status": "passed"
+    },
+    {
+      "model": "DSP010",
+      "seed": 1109,
+      "status": "passed"
+    },
+    {
+      "model": "DSP010",
+      "seed": 1111,
+      "status": "passed"
+    },
+    {
+      "model": "DSP010",
+      "seed": 1113,
+      "status": "passed"
+    },
+    {
+      "model": "DSP010",
+      "seed": 1115,
+      "status": "passed"
+    },
+    {
+      "model": "DSP010",
+      "seed": 1117,
+      "status": "passed"
+    },
+    {
+      "model": "DSP010",
+      "seed": 1119,
+      "status": "passed"
+    }
+  ],
+  "interpretation": "regression_pilot",
+  "caution": "Do not count correlated cells or years as independent simulation repetitions."
+}

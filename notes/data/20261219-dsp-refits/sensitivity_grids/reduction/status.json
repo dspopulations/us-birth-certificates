@@ -1,0 +1,33 @@
+{
+  "status": "failed",
+  "fits": {
+    "DSP004/base": {
+      "exit_code": 0,
+      "validation_status": "passed"
+    },
+    "DSP004/f_zero": {
+      "exit_code": 0,
+      "validation_status": "passed"
+    },
+    "DSP004/f_high": {
+      "exit_code": 0,
+      "validation_status": "passed"
+    },
+    "DSP004/wide_reduction": {
+      "exit_code": 2,
+      "validation_status": "failed"
+    },
+    "DSP004/error_corr_0.9": {
+      "exit_code": 0,
+      "validation_status": "passed"
+    },
+    "DSP004/shift_m0.4": {
+      "exit_code": 0,
+      "validation_status": "passed"
+    },
+    "DSP004/shift_p0.4": {
+      "exit_code": 0,
+      "validation_status": "passed"
+    }
+  }
+}

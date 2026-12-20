@@ -1,0 +1,4 @@
+grid,base,fit,model_id,axis,validation_status,quantity,mean,lo,hi,interval_prob,base_mean,base_lo,base_hi,diff_from_base,pct_from_base,width_ratio
+reduction,DSP004,wide_reduction,DSP004,reduction_sigma,passed,expected_livebirths_2016_2024,45686.53205957235,40942.423856320514,50061.84862183945,0.89,,,,,,
+reduction,DSP004,wide_reduction,DSP004,reduction_sigma,passed,recording_2016,0.3305332776550471,0.30015869748114776,0.36735619380352047,0.89,,,,,,
+reduction,DSP004,wide_reduction,DSP004,reduction_sigma,passed,recording_2024,0.3305332776550471,0.30015869748114776,0.36735619380352047,0.89,,,,,,

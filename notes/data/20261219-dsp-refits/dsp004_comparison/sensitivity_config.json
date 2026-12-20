@@ -1,0 +1,334 @@
+{
+  "reference_dir": "output/selection_core_reduction/sensitivity_grids/20261220-reduction/DSP004/base",
+  "scenario_dirs": [
+    "output/selection_core_reduction/sensitivity_grids/20261220-reduction/DSP004/f_zero",
+    "output/selection_core_reduction/sensitivity_grids/20261220-reduction/DSP004/f_high",
+    "output/selection_core_reduction/sensitivity_grids/20261220-reduction-wide/DSP004/wide_reduction",
+    "output/selection_core_reduction/sensitivity_grids/20261220-reduction/DSP004/error_corr_0.9",
+    "output/selection_core_reduction/sensitivity_grids/20261220-reduction/DSP004/shift_m0.4",
+    "output/selection_core_reduction/sensitivity_grids/20261220-reduction/DSP004/shift_p0.4"
+  ],
+  "model_id": "DSP004",
+  "allowed_varying_priors": [
+    "false_positive_rate",
+    "reduction_calibration_shift_logit",
+    "reduction_error_correlation",
+    "reduction_sigma"
+  ],
+  "sampling_budgets_may_differ": true,
+  "all_fits_healthy": true,
+  "reporting_interval_prob": 0.89,
+  "false_positive_rate_definition": "fixed probability that a non-DS birth is recorded as DS",
+  "reduction_prior_width_definition": "logit-scale uncertainty around surveillance-derived yearly combined-reduction means",
+  "reduction_error_correlation_definition": "equicorrelation between yearly logit-scale reduction-prior errors; marginal yearly prior variances are preserved",
+  "reduction_calibration_shift_logit_definition": "fixed logit-scale shift applied to the complete surveillance-derived reduction trajectory",
+  "standardized_trajectory_error_index_definition": "within each posterior draw, mean across years of rho_logit_year minus its shifted surveillance-prior location, divided by that year's marginal prior standard deviation; a derived index, not a separately estimated calibration parameter",
+  "standardized_trajectory_error_index_dependence_definition": "Pearson correlation across posterior draws with recording_s and, when saved, recording_s_logit",
+  "model_implied_expected_missed_true_cases_definition": "draw-wise expected true DS livebirths not recorded by the certificate recording component; uses sum_y true_count_year * (1 - recording_s_year) when available; the scalar true_count_total * (1 - recording_s) fallback is valid only for constant-recording models and is unavailable otherwise",
+  "model_implied_expected_missed_true_cases_interval": "equal-tailed posterior interval at reporting_interval_prob",
+  "materiality_thresholds": {
+    "true_ds_mean_absolute_percent_difference": 5.0,
+    "true_ds_interval_width_percent_increase": 25.0,
+    "recording_s_mean_absolute_difference": 0.05,
+    "model_implied_expected_missed_true_cases_mean_absolute_percent_difference": 10.0
+  },
+  "aggregate_materiality_drives_joint_corner_decisions": true,
+  "decomposition_materiality_is_reported_separately": true,
+  "materiality_requires_healthy_reference_and_candidate_fits": true,
+  "materiality_proximity_within_two_combined_mcse_evaluated": false,
+  "materiality_proximity_note": "saved reporting contracts do not expose compatible Monte Carlo standard errors for every decision metric",
+  "axes_are_separate_assumptions": true,
+  "plot_layout_rule": "horizontal calibration_id forest/point plots when only coherent-calibration factors vary; original false-positive/prior-width line plots when calibration factors are invariant; categorical fallback for mixed grids",
+  "raw_loo_or_waic_compared": false,
+  "ppc_evidence_scope": "native in-sample posterior-predictive checks; not held-out evidence",
+  "posterior_summary_contrasts_are_not_paired": true,
+  "scenario_envelope_is_not_a_posterior_interval": true,
+  "false_positive_rate_levels": [
+    0.0,
+    7.8e-05,
+    0.00012
+  ],
+  "reduction_prior_width_levels": [
+    {
+      "observed_reduction_sigma_logit": 0.2,
+      "extrapolated_reduction_sigma_logit": 0.45
+    },
+    {
+      "observed_reduction_sigma_logit": 0.4,
+      "extrapolated_reduction_sigma_logit": 0.9
+    }
+  ],
+  "reduction_error_correlation_levels": [
+    0.0,
+    0.9
+  ],
+  "reduction_calibration_shift_logit_levels": [
+    -0.4,
+    0.0,
+    0.4
+  ],
+  "factor_names": [
+    "false_positive_rate",
+    "reduction_prior_width",
+    "reduction_error_correlation",
+    "reduction_calibration_shift_logit"
+  ],
+  "observed_factor_combinations": [
+    {
+      "false_positive_rate": 0.0,
+      "observed_reduction_sigma_logit": 0.2,
+      "extrapolated_reduction_sigma_logit": 0.45,
+      "reduction_error_correlation": 0.0,
+      "reduction_calibration_shift_logit": 0.0
+    },
+    {
+      "false_positive_rate": 7.8e-05,
+      "observed_reduction_sigma_logit": 0.2,
+      "extrapolated_reduction_sigma_logit": 0.45,
+      "reduction_error_correlation": 0.0,
+      "reduction_calibration_shift_logit": -0.4
+    },
+    {
+      "false_positive_rate": 7.8e-05,
+      "observed_reduction_sigma_logit": 0.2,
+      "extrapolated_reduction_sigma_logit": 0.45,
+      "reduction_error_correlation": 0.0,
+      "reduction_calibration_shift_logit": 0.0
+    },
+    {
+      "false_positive_rate": 7.8e-05,
+      "observed_reduction_sigma_logit": 0.2,
+      "extrapolated_reduction_sigma_logit": 0.45,
+      "reduction_error_correlation": 0.0,
+      "reduction_calibration_shift_logit": 0.4
+    },
+    {
+      "false_positive_rate": 7.8e-05,
+      "observed_reduction_sigma_logit": 0.2,
+      "extrapolated_reduction_sigma_logit": 0.45,
+      "reduction_error_correlation": 0.9,
+      "reduction_calibration_shift_logit": 0.0
+    },
+    {
+      "false_positive_rate": 7.8e-05,
+      "observed_reduction_sigma_logit": 0.4,
+      "extrapolated_reduction_sigma_logit": 0.9,
+      "reduction_error_correlation": 0.0,
+      "reduction_calibration_shift_logit": 0.0
+    },
+    {
+      "false_positive_rate": 0.00012,
+      "observed_reduction_sigma_logit": 0.2,
+      "extrapolated_reduction_sigma_logit": 0.45,
+      "reduction_error_correlation": 0.0,
+      "reduction_calibration_shift_logit": 0.0
+    }
+  ],
+  "missing_factor_combinations": [
+    {
+      "false_positive_rate": 0.0,
+      "observed_reduction_sigma_logit": 0.2,
+      "extrapolated_reduction_sigma_logit": 0.45,
+      "reduction_error_correlation": 0.0,
+      "reduction_calibration_shift_logit": -0.4
+    },
+    {
+      "false_positive_rate": 0.0,
+      "observed_reduction_sigma_logit": 0.2,
+      "extrapolated_reduction_sigma_logit": 0.45,
+      "reduction_error_correlation": 0.0,
+      "reduction_calibration_shift_logit": 0.4
+    },
+    {
+      "false_positive_rate": 0.0,
+      "observed_reduction_sigma_logit": 0.2,
+      "extrapolated_reduction_sigma_logit": 0.45,
+      "reduction_error_correlation": 0.9,
+      "reduction_calibration_shift_logit": -0.4
+    },
+    {
+      "false_positive_rate": 0.0,
+      "observed_reduction_sigma_logit": 0.2,
+      "extrapolated_reduction_sigma_logit": 0.45,
+      "reduction_error_correlation": 0.9,
+      "reduction_calibration_shift_logit": 0.0
+    },
+    {
+      "false_positive_rate": 0.0,
+      "observed_reduction_sigma_logit": 0.2,
+      "extrapolated_reduction_sigma_logit": 0.45,
+      "reduction_error_correlation": 0.9,
+      "reduction_calibration_shift_logit": 0.4
+    },
+    {
+      "false_positive_rate": 0.0,
+      "observed_reduction_sigma_logit": 0.4,
+      "extrapolated_reduction_sigma_logit": 0.9,
+      "reduction_error_correlation": 0.0,
+      "reduction_calibration_shift_logit": -0.4
+    },
+    {
+      "false_positive_rate": 0.0,
+      "observed_reduction_sigma_logit": 0.4,
+      "extrapolated_reduction_sigma_logit": 0.9,
+      "reduction_error_correlation": 0.0,
+      "reduction_calibration_shift_logit": 0.0
+    },
+    {
+      "false_positive_rate": 0.0,
+      "observed_reduction_sigma_logit": 0.4,
+      "extrapolated_reduction_sigma_logit": 0.9,
+      "reduction_error_correlation": 0.0,
+      "reduction_calibration_shift_logit": 0.4
+    },
+    {
+      "false_positive_rate": 0.0,
+      "observed_reduction_sigma_logit": 0.4,
+      "extrapolated_reduction_sigma_logit": 0.9,
+      "reduction_error_correlation": 0.9,
+      "reduction_calibration_shift_logit": -0.4
+    },
+    {
+      "false_positive_rate": 0.0,
+      "observed_reduction_sigma_logit": 0.4,
+      "extrapolated_reduction_sigma_logit": 0.9,
+      "reduction_error_correlation": 0.9,
+      "reduction_calibration_shift_logit": 0.0
+    },
+    {
+      "false_positive_rate": 0.0,
+      "observed_reduction_sigma_logit": 0.4,
+      "extrapolated_reduction_sigma_logit": 0.9,
+      "reduction_error_correlation": 0.9,
+      "reduction_calibration_shift_logit": 0.4
+    },
+    {
+      "false_positive_rate": 7.8e-05,
+      "observed_reduction_sigma_logit": 0.2,
+      "extrapolated_reduction_sigma_logit": 0.45,
+      "reduction_error_correlation": 0.9,
+      "reduction_calibration_shift_logit": -0.4
+    },
+    {
+      "false_positive_rate": 7.8e-05,
+      "observed_reduction_sigma_logit": 0.2,
+      "extrapolated_reduction_sigma_logit": 0.45,
+      "reduction_error_correlation": 0.9,
+      "reduction_calibration_shift_logit": 0.4
+    },
+    {
+      "false_positive_rate": 7.8e-05,
+      "observed_reduction_sigma_logit": 0.4,
+      "extrapolated_reduction_sigma_logit": 0.9,
+      "reduction_error_correlation": 0.0,
+      "reduction_calibration_shift_logit": -0.4
+    },
+    {
+      "false_positive_rate": 7.8e-05,
+      "observed_reduction_sigma_logit": 0.4,
+      "extrapolated_reduction_sigma_logit": 0.9,
+      "reduction_error_correlation": 0.0,
+      "reduction_calibration_shift_logit": 0.4
+    },
+    {
+      "false_positive_rate": 7.8e-05,
+      "observed_reduction_sigma_logit": 0.4,
+      "extrapolated_reduction_sigma_logit": 0.9,
+      "reduction_error_correlation": 0.9,
+      "reduction_calibration_shift_logit": -0.4
+    },
+    {
+      "false_positive_rate": 7.8e-05,
+      "observed_reduction_sigma_logit": 0.4,
+      "extrapolated_reduction_sigma_logit": 0.9,
+      "reduction_error_correlation": 0.9,
+      "reduction_calibration_shift_logit": 0.0
+    },
+    {
+      "false_positive_rate": 7.8e-05,
+      "observed_reduction_sigma_logit": 0.4,
+      "extrapolated_reduction_sigma_logit": 0.9,
+      "reduction_error_correlation": 0.9,
+      "reduction_calibration_shift_logit": 0.4
+    },
+    {
+      "false_positive_rate": 0.00012,
+      "observed_reduction_sigma_logit": 0.2,
+      "extrapolated_reduction_sigma_logit": 0.45,
+      "reduction_error_correlation": 0.0,
+      "reduction_calibration_shift_logit": -0.4
+    },
+    {
+      "false_positive_rate": 0.00012,
+      "observed_reduction_sigma_logit": 0.2,
+      "extrapolated_reduction_sigma_logit": 0.45,
+      "reduction_error_correlation": 0.0,
+      "reduction_calibration_shift_logit": 0.4
+    },
+    {
+      "false_positive_rate": 0.00012,
+      "observed_reduction_sigma_logit": 0.2,
+      "extrapolated_reduction_sigma_logit": 0.45,
+      "reduction_error_correlation": 0.9,
+      "reduction_calibration_shift_logit": -0.4
+    },
+    {
+      "false_positive_rate": 0.00012,
+      "observed_reduction_sigma_logit": 0.2,
+      "extrapolated_reduction_sigma_logit": 0.45,
+      "reduction_error_correlation": 0.9,
+      "reduction_calibration_shift_logit": 0.0
+    },
+    {
+      "false_positive_rate": 0.00012,
+      "observed_reduction_sigma_logit": 0.2,
+      "extrapolated_reduction_sigma_logit": 0.45,
+      "reduction_error_correlation": 0.9,
+      "reduction_calibration_shift_logit": 0.4
+    },
+    {
+      "false_positive_rate": 0.00012,
+      "observed_reduction_sigma_logit": 0.4,
+      "extrapolated_reduction_sigma_logit": 0.9,
+      "reduction_error_correlation": 0.0,
+      "reduction_calibration_shift_logit": -0.4
+    },
+    {
+      "false_positive_rate": 0.00012,
+      "observed_reduction_sigma_logit": 0.4,
+      "extrapolated_reduction_sigma_logit": 0.9,
+      "reduction_error_correlation": 0.0,
+      "reduction_calibration_shift_logit": 0.0
+    },
+    {
+      "false_positive_rate": 0.00012,
+      "observed_reduction_sigma_logit": 0.4,
+      "extrapolated_reduction_sigma_logit": 0.9,
+      "reduction_error_correlation": 0.0,
+      "reduction_calibration_shift_logit": 0.4
+    },
+    {
+      "false_positive_rate": 0.00012,
+      "observed_reduction_sigma_logit": 0.4,
+      "extrapolated_reduction_sigma_logit": 0.9,
+      "reduction_error_correlation": 0.9,
+      "reduction_calibration_shift_logit": -0.4
+    },
+    {
+      "false_positive_rate": 0.00012,
+      "observed_reduction_sigma_logit": 0.4,
+      "extrapolated_reduction_sigma_logit": 0.9,
+      "reduction_error_correlation": 0.9,
+      "reduction_calibration_shift_logit": 0.0
+    },
+    {
+      "false_positive_rate": 0.00012,
+      "observed_reduction_sigma_logit": 0.4,
+      "extrapolated_reduction_sigma_logit": 0.9,
+      "reduction_error_correlation": 0.9,
+      "reduction_calibration_shift_logit": 0.4
+    }
+  ],
+  "factorial_grid_complete": false,
+  "incomplete_factorial_grid_allowed": true
+}

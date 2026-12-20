@@ -1,0 +1,206 @@
+{
+  "model_id": "DSP009",
+  "model_slug": "anchor_s_revision_drift_exact_age",
+  "family_id": "selection_core_reduction",
+  "recording_model": "revision",
+  "reduction_model": "anchor",
+  "age_model": "single_year",
+  "recording_drift": "post_anchor",
+  "recording_panel": "none",
+  "recorded_definition": "confirmed_or_pending",
+  "theta_model": "morris_double_logistic_by_age_code",
+  "age_endpoint_convention": {
+    "12": "10-12; Morris evaluated at age 12",
+    "50": "50+; Morris evaluated at age 50"
+  },
+  "template_id": "selection_core_reduction",
+  "comparison_parent": "DSP008",
+  "year_range": [
+    2004,
+    2024
+  ],
+  "priors": {
+    "theta_lb_age": [
+      0.00066,
+      0.0007,
+      0.0008399999999999999,
+      0.00148,
+      0.004719999999999999,
+      0.015220000000000001,
+      0.03071
+    ],
+    "reduction_mean": [],
+    "reduction_logit": [],
+    "reduction_sigma": [],
+    "recording_s_logit": 0.0,
+    "recording_s_sigma": 1.0,
+    "recording_s_year_sigma": 0.35,
+    "recording_s_drift_sigma": 0.06,
+    "reduction_age_step_sigma": 0.1,
+    "false_positive_rate": 7.8e-05,
+    "reduction_source": "",
+    "extrapolated_reduction_start": 2020,
+    "reduction_error_correlation": 0.0,
+    "reduction_calibration_shift_logit": 0.0,
+    "theta_lb_age_used": false,
+    "reduction_prior_enters_likelihood": false,
+    "recording_drift_enters_likelihood": true,
+    "recording_panel_enters_likelihood": false
+  },
+  "surveillance_anchor": {
+    "source": "output/degraaf_surveillance/expected_births_anchor.csv",
+    "half_width": 2,
+    "mid_years": [
+      2004,
+      2005,
+      2006,
+      2007,
+      2008,
+      2009,
+      2010,
+      2011,
+      2012,
+      2013,
+      2014,
+      2016,
+      2018
+    ],
+    "n_windows": 13,
+    "log_prevalence": [
+      -6.685401674639327,
+      -6.66945536203477,
+      -6.677250793910149,
+      -6.672948602328341,
+      -6.6824351853017205,
+      -6.671901490966766,
+      -6.682275814229338,
+      -6.672807322744592,
+      -6.662303521818084,
+      -6.648786885741487,
+      -6.61717321482582,
+      -6.6330206359177,
+      -6.609281575147527
+    ],
+    "prevalence_per10k": [
+      12.490129561932106,
+      12.690897572791311,
+      12.592351150331433,
+      12.646642559728518,
+      12.527236409424756,
+      12.659891938415466,
+      12.529233047624277,
+      12.648429398344117,
+      12.781986181770836,
+      12.95592854689328,
+      13.372056009976346,
+      13.161813706693597,
+      13.478000947565842
+    ],
+    "window_weighting": "births",
+    "window_births": [
+      [
+        4027376.0,
+        4096092.0,
+        4118907.0,
+        4145619.0,
+        4273225.0
+      ],
+      [
+        4096092.0,
+        4118907.0,
+        4145619.0,
+        4273225.0,
+        4324008.0
+      ],
+      [
+        4118907.0,
+        4145619.0,
+        4273225.0,
+        4324008.0,
+        4255156.0
+      ],
+      [
+        4145619.0,
+        4273225.0,
+        4324008.0,
+        4255156.0,
+        4137836.0
+      ],
+      [
+        4273225.0,
+        4324008.0,
+        4255156.0,
+        4137836.0,
+        4007105.0
+      ],
+      [
+        4324008.0,
+        4255156.0,
+        4137836.0,
+        4007105.0,
+        3961220.0
+      ],
+      [
+        4255156.0,
+        4137836.0,
+        4007105.0,
+        3961220.0,
+        3960796.0
+      ],
+      [
+        4137836.0,
+        4007105.0,
+        3961220.0,
+        3960796.0,
+        3940764.0
+      ],
+      [
+        4007105.0,
+        3961220.0,
+        3960796.0,
+        3940764.0,
+        3998175.0
+      ],
+      [
+        3961220.0,
+        3960796.0,
+        3940764.0,
+        3998175.0,
+        3988733.0
+      ],
+      [
+        3960796.0,
+        3940764.0,
+        3998175.0,
+        3988733.0,
+        3956112.0
+      ],
+      [
+        3998175.0,
+        3988733.0,
+        3956112.0,
+        3864754.0,
+        3801534.0
+      ],
+      [
+        3956112.0,
+        3864754.0,
+        3801534.0,
+        3757582.0,
+        3619826.0
+      ]
+    ],
+    "covered_span_in_window_widths": 3.8,
+    "hyperpriors": {
+      "level_sigma": 0.02,
+      "trend_sigma": 0.01,
+      "obs_sigma": 0.05,
+      "obs_sigma_fixed": 0.1,
+      "forecast_flat": false,
+      "overlap_share": 1.0,
+      "level_prior_prevalence": 0.0013
+    }
+  },
+  "anomaly_panel": null,
+  "notes": ""
+}

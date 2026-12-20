@@ -1,0 +1,8 @@
+grid,base,fit,model_id,axis,description,exit_code,seconds,validation_status,max_rhat,min_ess,divergences,max_treedepth_hits,min_bfmi
+panel,DSP010,base,DSP010,base,"The base fit, refitted in the grid.",0,159.5,passed,1.0027301498586803,1305.813755796492,0,50,0.9254549799959874
+panel,DSP010,shared_trend,DSP010,shared_prevalence_trend,A shared control prevalence trend with prior SD 0.004 log a year instead of none.,0,168.3,passed,1.0028044515116719,1300.728563446961,0,40,0.9241922887684192
+panel,DSP010,loading_fixed_1,DSP010,loading,Down syndrome loading fixed at 1 instead of estimated.,0,174.6,passed,1.0050136842990436,1130.8348472501696,0,43,0.9139491883513726
+panel,DSP010,without_ca_hypo,DSP010,controls,Controls without hypospadias.,0,178.9,passed,1.002024761925245,1357.8718336220013,0,62,0.8963609250141755
+panel,DSP010,without_ca_clpal,DSP010,controls,Controls without cleft palate alone.,0,209.4,passed,1.0031388960207508,1836.4103550598973,0,80,0.9032868410194574
+panel,DSP010,without_ca_cleft,DSP010,controls,Controls without cleft lip with or without cleft palate.,0,187.9,passed,1.0019609013921773,1485.5102497967641,0,74,0.9127086102107168
+panel,DSP010,without_ca_limb,DSP010,controls,Controls without limb reduction defect.,0,180.8,passed,1.0026259128470845,1564.2812816518383,0,65,0.9294558739143463

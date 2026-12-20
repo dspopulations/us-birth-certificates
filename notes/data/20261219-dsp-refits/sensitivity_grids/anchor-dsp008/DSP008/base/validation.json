@@ -1,0 +1,47 @@
+{
+  "status": "passed",
+  "scope": "numerical_only_not_scientific_validation",
+  "failures": [],
+  "convergence": {
+    "max_rhat": 1.0018345971178757,
+    "min_ess": 2313.1327265372174,
+    "rhat_threshold": 1.01,
+    "ess_threshold": 400.0,
+    "rhat_ok": true,
+    "ess_ok": true,
+    "finite_diagnostics": true,
+    "all_ok": true
+  },
+  "checked_variables": [
+    "anchor_log_level_start",
+    "anchor_log_slope_start",
+    "anchor_level_sigma",
+    "anchor_trend_sigma",
+    "anchor_level_innovation_raw",
+    "anchor_trend_innovation_raw",
+    "recording_s_logit",
+    "recording_s_unrevised_offset",
+    "rho_year",
+    "eta_year",
+    "recording_s",
+    "recording_s_year",
+    "expected_ds_count_year",
+    "expected_ds_count_total",
+    "prevalence_year"
+  ],
+  "constant_exemptions": [],
+  "divergences": 0,
+  "bfmi": [
+    0.937289756311577,
+    0.9548477524060225,
+    0.9324261743092682,
+    0.9155767963443716
+  ],
+  "max_treedepth_hits": 77,
+  "max_treedepth_source": "maxdepth_reached",
+  "max_treedepth": 10,
+  "warnings": [
+    "maximum tree depth reached; inspect efficiency"
+  ],
+  "max_margin_error": 0.0
+}

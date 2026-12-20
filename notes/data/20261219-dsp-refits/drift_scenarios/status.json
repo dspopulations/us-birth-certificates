@@ -1,0 +1,21 @@
+{
+  "status": "passed",
+  "scenarios": {
+    "no_drift": {
+      "exit_code": 0,
+      "validation_status": "passed"
+    },
+    "default_drift": {
+      "exit_code": 0,
+      "validation_status": "passed"
+    },
+    "wide_drift": {
+      "exit_code": 0,
+      "validation_status": "passed"
+    },
+    "flat_prevalence": {
+      "exit_code": 0,
+      "validation_status": "passed"
+    }
+  }
+}

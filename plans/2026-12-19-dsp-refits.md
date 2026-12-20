@@ -3,7 +3,7 @@
 
 # Plan for refitting the DSP models
 
-Drafted on 19 December 2026. Phases 0 to 2 ran on 19 December 2026. DSP003 was fitted again on 20 December after a gradient fix, and phase 3 ran the same day. The [refit note](../notes/20261219-dsp-refits.md) records the results. Phase 4 has not run.
+Drafted on 19 December 2026. Phases 0 to 2 ran on 19 December 2026. DSP003 was fitted again on 20 December after a gradient fix, and phases 3 and 4 ran the same day. The [refit note](../notes/20261219-dsp-refits.md) records the results. The decisions below remain open.
 
 ## Why refit
 

@@ -1,0 +1,136 @@
+{
+  "ai_assisted": "Claude Code (Opus 5.5)",
+  "model_id": "DSP009",
+  "years": [
+    2004,
+    2024
+  ],
+  "profile": "reporting",
+  "random_seed": 47,
+  "last_anchored_year": 2020,
+  "drift_steps_to_final_year": 4,
+  "registry_trend_pct_per_year": [
+    -3.4,
+    -5.8,
+    -1.0
+  ],
+  "registry_trend_years": [
+    2016,
+    2023
+  ],
+  "registry_source": "notes/data/20261211-surveillance-recording-evidence/registry_pooled_trends.csv",
+  "registry_change_logit_final_year": -0.20563176654926574,
+  "comparison_level": 0.35,
+  "interpretation": "Allocation checks. Report side by side; do not pool draws or treat their range as a credible interval.",
+  "scenarios": [
+    {
+      "name": "no_drift",
+      "drift_sigma": 0.0,
+      "forecast_flat": false,
+      "description": "No drift after the last window, so the post-window decline goes to prevalence. Reproduces the DSP008 recording structure.",
+      "prior_drift_sd_final_year": 0.0,
+      "registry_change_in_prior_sd": null,
+      "fit_arguments": [
+        "DSP009",
+        "--profile",
+        "reporting",
+        "--years",
+        "2004-2024",
+        "--random-seed",
+        "47",
+        "--recording-s-drift-sigma",
+        "0",
+        "--draws",
+        "4000",
+        "--tune",
+        "4000",
+        "--target-accept",
+        "0.99",
+        "--duckdb-path",
+        "data/staging/natality/us_births.db"
+      ]
+    },
+    {
+      "name": "default_drift",
+      "drift_sigma": 0.06,
+      "forecast_flat": false,
+      "description": "Current default step scale. A fall of the pooled registry size is about 1.7 prior standard deviations by 2024.",
+      "prior_drift_sd_final_year": 0.12,
+      "registry_change_in_prior_sd": 1.7135980545772145,
+      "fit_arguments": [
+        "DSP009",
+        "--profile",
+        "reporting",
+        "--years",
+        "2004-2024",
+        "--random-seed",
+        "47",
+        "--recording-s-drift-sigma",
+        "0.06",
+        "--draws",
+        "4000",
+        "--tune",
+        "4000",
+        "--target-accept",
+        "0.99",
+        "--duckdb-path",
+        "data/staging/natality/us_births.db"
+      ]
+    },
+    {
+      "name": "wide_drift",
+      "drift_sigma": 0.15,
+      "forecast_flat": false,
+      "description": "Wider step scale. A fall of the pooled registry size is within one prior standard deviation by 2024.",
+      "prior_drift_sd_final_year": 0.3,
+      "registry_change_in_prior_sd": 0.6854392218308858,
+      "fit_arguments": [
+        "DSP009",
+        "--profile",
+        "reporting",
+        "--years",
+        "2004-2024",
+        "--random-seed",
+        "47",
+        "--recording-s-drift-sigma",
+        "0.15",
+        "--draws",
+        "4000",
+        "--tune",
+        "4000",
+        "--target-accept",
+        "0.99",
+        "--duckdb-path",
+        "data/staging/natality/us_births.db"
+      ]
+    },
+    {
+      "name": "flat_prevalence",
+      "drift_sigma": 0.2,
+      "forecast_flat": true,
+      "description": "Prevalence held at its last anchored level, so the post-window decline goes to recording. Expected live births then follow births by construction.",
+      "prior_drift_sd_final_year": 0.4,
+      "registry_change_in_prior_sd": 0.5140794163731643,
+      "fit_arguments": [
+        "DSP009",
+        "--profile",
+        "reporting",
+        "--years",
+        "2004-2024",
+        "--random-seed",
+        "47",
+        "--recording-s-drift-sigma",
+        "0.2",
+        "--anchor-forecast-flat",
+        "--draws",
+        "4000",
+        "--tune",
+        "4000",
+        "--target-accept",
+        "0.99",
+        "--duckdb-path",
+        "data/staging/natality/us_births.db"
+      ]
+    }
+  ]
+}

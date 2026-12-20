@@ -3,7 +3,7 @@
 
 # Refits of the DSP models
 
-Work dated 19 and 20 December 2026, following the [refit plan](../plans/2026-12-19-dsp-refits.md). This note records phase 0, the checks before any refit; phase 1, one main fit of each model; phase 2, the DSP009 drift scenarios; and phase 3, the sensitivity grids. No fit has been reviewed. Do not report these estimates.
+Work dated 19 and 20 December 2026, following the [refit plan](../plans/2026-12-19-dsp-refits.md). This note records phase 0, the checks before any refit; phase 1, one main fit of each model; phase 2, the DSP009 drift scenarios; phase 3, the sensitivity grids; and phase 4, the comparison with the August fits. No fit has been reviewed. Do not report these estimates.
 
 ## Summary
 
@@ -25,8 +25,10 @@ Work dated 19 and 20 December 2026, following the [refit plan](../plans/2026-12-
 - **Confirmed flags alone do not fit the anchor.** The share of revised-certificate flags marked confirmed rose from 31% to 46% over 2004–2020. Under constant recording, the models read that rise as rising prevalence and miss the last window by 20%.
 - **The DSP010 controls disagree, but the totals hold.** Leaving out one control at a time puts the fall in Down syndrome recording over 2016–2024 between 2.4% and 6.0%. Every total lies within 0.9% of the base.
 - **The DSP004 grid repeats August's changes.** Every fit lies within 0.3% of its August counterpart. Shifting the reduction prior by ±0.4 on the logit scale moves the total by 13% to 15%.
+- **No refit's total differs from August's by more than 1%.** Of 20 refits with a matching August fit, the 11 without an anchor lie within 0.3%. The seven anchored fits whose windows share errors lie 0.6% to 0.9% lower, with intervals 1.25 to 1.71 times as wide. The two with independent errors match August.
+- **The refits bear on the open decisions but settle none.** The evidence for each is set out under phase 4.
 
-So a difference between a refit and its August fit comes from the September code changes and Monte Carlo error. The data change is too small to matter.
+A difference between a refit and its August fit combines the September code changes, the database change and Monte Carlo error. The database change is small: 59 live births out of 82.2 million, and no change in recorded cases.
 
 ## The database
 
@@ -82,7 +84,7 @@ The rank of a true value among its posterior draws should be even between 0 and 
 - **The lean did not repeat.** A second run fitted 60 more DSP010 simulations, with seeds from 1001. In its 55 fits that passed validation, recording sensitivity had a mean rank fraction of 0.49 (z = −0.4), and no quantity had a z beyond ±1.1. Across all 74 DSP010 fits that passed, the mean was 0.55 (z = 1.4). The lean in the pilot looks like chance.
 - **DSP010 fits fail narrowly on the scales of its control conditions.** Six of the 80 DSP010 fits failed validation: one in the pilot and five in the second run. Five failed on `panel_condition_trend_scale` and one on `panel_idiosyncratic_scale`. The largest R-hat was 1.013 and the smallest effective sample size 311, with no divergences. These fits kept 1,000 draws per chain. The DSP010 refits will keep 4,000 after 6,000 tuning steps.
 
-The simulation outputs are in `output/dsp_simulation/20261219/` and `output/dsp_simulation/20261219-dsp010/` of the working copy. They are not tracked.
+The simulation outputs are in `output/dsp_simulation/20261219/` and `output/dsp_simulation/20261219-dsp010/` of the working copy. Only their `experiment.json` files are tracked, in [`simulation/`](data/20261219-dsp-refits/simulation/).
 
 ## Phase 1: main fits
 
@@ -154,7 +156,7 @@ DSP003 is an age-allocation diagnostic. The fix shows that it samples, not that 
 
 In DSP008 and DSP010, 8% of iterations used the full 1,023 leapfrog steps. But most of those paths turned back in their last doubling, so they were not cut short. The sampler cut the path short at its depth limit in 0.5% of DSP008 iterations and 0.3% of DSP010 iterations. The August fits gave 0.6% and 0.2%. The nutpie sampler records this as `maxdepth_reached`, but the validation gate reads only the PyMC name, `reached_max_treedepth`. So the gate recorded no hits for the fits of 19 December. A change merged on 20 December makes the gate read both names and record which it counted. The new DSP003 fit's record shows no hits, counted from `maxdepth_reached`.
 
-The fits are in `output/selection_core_reduction/<model>/20261219-*/` of the working copy, with the DSP003 refit in `DSP003/20261220-main/`, and the chain audit in `output/anchored_chain_audit/20261219-main/`. They are not tracked yet. Phase 4 keeps their summary tables.
+The fits are in `output/selection_core_reduction/<model>/20261219-*/` of the working copy, with the DSP003 refit in `DSP003/20261220-main/`, and the chain audit in `output/anchored_chain_audit/20261219-main/`. Their summary tables are in [`main_fits/`](data/20261219-dsp-refits/main_fits/) and [`other_fits/`](data/20261219-dsp-refits/other_fits/).
 
 ## Phase 2: drift scenarios
 
@@ -224,7 +226,7 @@ DSP010 infers recording change from control conditions that share the certificat
 
 DSP010 covers the whole country, and its controls carry pinned Texas prevalence trends. So the anomaly panel does not support a national recording fall of the Texas size. It does not rule one out either: its loading on Down syndrome runs from 0.24 to 1.67.
 
-The drift fits are in `output/selection_core_reduction/drift_scenarios/20261219-main/` of the working copy, and the chain audit in `output/anchored_chain_audit/20261219-drift/`. They are not tracked yet.
+The drift fits are in `output/selection_core_reduction/drift_scenarios/20261219-main/` of the working copy, and the chain audit in `output/anchored_chain_audit/20261219-drift/`. Their summary tables are in [`drift_scenarios/`](data/20261219-dsp-refits/drift_scenarios/).
 
 ## Phase 3: sensitivities
 
@@ -351,4 +353,75 @@ The age pattern still does not fit. Only one of seven age bands lies inside its 
 
 ### Phase 3 outputs
 
-The fits are in `output/selection_core_reduction/sensitivity_grids/20261220-*/` of the working copy: one directory for each queue and one for the retry. Each holds `plan.json`, `status.json`, `sensitivity_fits.csv` and `sensitivity_grid.csv`. The chain audit is in `output/anchored_chain_audit/20261220-sensitivity/`, and the DSP004 comparison in `output/selection_core_reduction/sensitivities/DSP004/20261220-phase3/`. They are not tracked yet.
+The fits are in `output/selection_core_reduction/sensitivity_grids/20261220-*/` of the working copy: one directory for each queue and one for the retry. Each holds `plan.json`, `status.json`, `sensitivity_fits.csv` and `sensitivity_grid.csv`. The chain audit is in `output/anchored_chain_audit/20261220-sensitivity/`, and the DSP004 comparison in `output/selection_core_reduction/sensitivities/DSP004/20261220-phase3/`. Their summary tables are in [`sensitivity_grids/`](data/20261219-dsp-refits/sensitivity_grids/), [`chain_audit/`](data/20261219-dsp-refits/chain_audit/) and [`dsp004_comparison/`](data/20261219-dsp-refits/dsp004_comparison/).
+
+## Phase 4: comparison with August
+
+This section sets 20 refits beside the August fits with the same settings. A difference between the two combines the September code changes, the database change and Monte Carlo error. The section describes the differences. It names a source only where a refit tested it.
+
+| Fit | Model | 2016–2024 expected live births | August | Change | Interval width against August | Recording | August recording |
+| --- | --- | --- | --- | ---: | ---: | ---: | ---: |
+| Main fit | DSP001 | 43,751 (41,419 to 46,045) | 43,828 (41,444 to 46,130) | −0.18% | 0.99 | 0.344 | 0.344 |
+| Main fit | DSP002 | 44,538 (41,467 to 47,632) | 44,535 (41,376 to 47,617) | +0.01% | 0.99 | 0.341 | 0.341 |
+| Main fit | DSP003 | 41,853 (39,554 to 44,118) | 41,834 (39,585 to 44,007) | +0.05% | 1.03 | 0.364 | 0.364 |
+| Main fit | DSP004 | 44,281 (41,935 to 46,562) | 44,280 (41,934 to 46,562) | 0.00% | 1.00 | 0.340 | 0.340 |
+| Main fit | DSP005 | 45,021 (41,911 to 48,089) | 45,059 (41,839 to 48,169) | −0.08% | 0.98 | 0.337 | 0.337 |
+| False-positive rate 0 | DSP004 | 44,507 (42,172 to 46,862) | 44,507 (42,172 to 46,862) | 0.00% | 1.00 | 0.401 | 0.401 |
+| False-positive rate 0.00012 | DSP004 | 44,190 (41,882 to 46,422) | 44,228 (42,020 to 46,507) | −0.08% | 1.01 | 0.314 | 0.313 |
+| Reduction prior widths doubled | DSP004 | 45,687 (40,942 to 50,062) | 45,802 (40,897 to 50,161) | −0.25% | 0.98 | 0.331 | 0.330 |
+| Yearly reduction errors correlated at 0.9 | DSP004 | 40,894 (38,923 to 43,016) | 40,883 (38,859 to 42,921) | +0.03% | 1.01 | 0.368 | 0.368 |
+| Reduction shifted by −0.4 | DSP004 | 50,200 (48,209 to 52,207) | 50,190 (48,178 to 52,177) | +0.02% | 1.00 | 0.300 | 0.300 |
+| Reduction shifted by +0.4 | DSP004 | 37,652 (35,040 to 40,176) | 37,610 (35,023 to 40,262) | +0.11% | 0.98 | 0.400 | 0.401 |
+| Main fit | DSP008 | 44,255 (42,322 to 46,240) | 44,544 (43,295 to 45,819) | −0.65% | 1.55 | 0.339 | 0.336 |
+| Main fit | DSP010 | 45,282 (42,998 to 47,728) | 45,666 (43,879 to 47,665) | −0.84% | 1.25 | 0.340 | 0.337 |
+| Loading fixed at 1 | DSP010 | 45,331 (43,114 to 47,631) | 45,742 (44,047 to 47,483) | −0.90% | 1.31 | 0.340 | 0.337 |
+| Default drift | DSP009 | 45,070 (42,804 to 47,454) | 45,370 (43,612 to 47,201) | −0.66% | 1.30 | 0.339 | 0.336 |
+| Flat prevalence | DSP009 | 45,430 (43,351 to 47,590) | 45,795 (44,316 to 47,303) | −0.80% | 1.42 | 0.339 | 0.336 |
+| Observation SD 0.10 | DSP008 | 44,001 (40,468 to 47,746) | 44,405 (42,318 to 46,582) | −0.91% | 1.71 | 0.341 | 0.338 |
+| Observation SD 0.10 | DSP009 | 44,782 (41,004 to 48,839) | 45,184 (42,744 to 47,763) | −0.89% | 1.56 | 0.341 | 0.338 |
+| Independent window errors | DSP008 | 44,537 (43,289 to 45,820) | 44,544 (43,295 to 45,819) | −0.02% | 1.00 | 0.336 | 0.336 |
+| Independent window errors | DSP009 | 45,373 (43,640 to 47,170) | 45,370 (43,612 to 47,201) | +0.01% | 0.98 | 0.336 | 0.336 |
+
+Each total sums a fit's annual expected live births over 2016–2024 from its saved draws, with an 89% equal-tailed interval. Recording is the posterior mean of `recording_s`, the revised-certificate level. In DSP009 it is the level before any drift. The [comparison table](data/20261219-dsp-refits/august_comparison.csv) names each August run. August ran three of these settings twice on the same day. The table uses the first run, and the second lies within 0.05% of it.
+
+### Fits without an anchor change little
+
+The 11 fits of DSP001 to DSP005 lie within 0.25% of their August totals. Their interval widths lie within 3% of August's, and their recording within 0.001. The DSP004 base and its fit without false positives give August's totals to within one birth.
+
+### Anchored fits whose windows share errors lie lower, with wider intervals
+
+Seven anchored fits treat overlapping windows as sharing errors. Their totals lie 0.65% to 0.91% below August's. Their intervals are 1.25 to 1.71 times as wide, and their recording is 0.002 to 0.004 higher. The two fits with an observation SD of 0.10 show the largest changes in both.
+
+### Anchored fits with independent errors match August
+
+August's likelihood treated the surveillance windows as independent. The DSP008 and DSP009 fits with independent errors lie within 0.02% of August, with the same interval widths, within 2%, and the same recording. These two fits differ from their phase 1 and phase 2 counterparts only in the shared errors. So they are the only refits that test one source of difference. The other anchored fits were not tested in the same way.
+
+### Fits without a match
+
+DSP006 has no August fit. DSP007 has none for 2016–2024, and its August fit for 2004–2024 estimated the observation scale. DSP009 without drift and with wide drift have none. Nor do the other fits of the anchor and panel grids.
+
+### Evidence for the open decisions
+
+The plan leaves four decisions open. The refits bear on each, but settle none.
+
+- **Which drift scenario is the main one.** The four scenarios' 2016–2024 totals lie within 2.8% of each other. None reaches the pooled registry fall in recording, and each lies closer to the state ratio model's national ratio, which has not been reviewed. Across the DSP010 control sets, Down syndrome recording falls 2.4% to 6.0% over 2016–2024. Each interval reaches no fall.
+- **Which observation scale to report.** The SD sets the width of every anchored interval. At 0.20 the DSP008 interval is 3.4 times as wide as at 0.05, and the totals move 2.4% at most. The chain audit marked both fits at 0.20 as suspect, for a few draws. No source gives the value. The plan's known limits record a larger gap to published national estimates.
+- **Which recorded cases count.** With confirmed flags only, the totals rise by 23%, and DSP008 misses the last window by 20%. The share of revised-certificate flags marked confirmed rose from 31% to 46% over 2004–2020. Under constant recording, only the count of all flags fits the anchor. No fit let the confirmed share change with time.
+- **Whether to calibrate on the real design.** The simulation check used a small synthetic design and found no lean that held up. DSP010 needed more draws than it kept. All refits on the real design passed numerical validation, but that does not test calibration.
+
+### Tracked outputs
+
+[`notes/data/20261219-dsp-refits/`](data/20261219-dsp-refits/) keeps the small files from phases 1 to 4:
+
+| Path | Contents |
+| --- | --- |
+| `main_fits/` | The nine main fits of phase 1: configuration, run settings, validation, manifest, annual summary and tables |
+| `other_fits/` | The other five fits of phase 1: configuration, run settings, validation, manifest and headline table |
+| `drift_scenarios/` | The phase 2 plan, status and summary, and the four fits, kept as in `main_fits/` |
+| `sensitivity_grids/` | Each phase 3 queue's plan, status and summary tables, and each fit, kept as in `other_fits/` |
+| `chain_audit/` | The chain audit tables of each phase |
+| `dsp004_comparison/` | The tables from `compare_core_reduction_sensitivities.py` for the DSP004 grid |
+| `simulation/` | The settings and cautions of the two simulation runs |
+| `august_comparison.csv` | The phase 4 table, with the run paths |
+
+The folder leaves out the draws (`idata.nc`), the cell tables (`cells.parquet`), plots and rendered reports. It also leaves out every table in which a cell holds fewer than 10 recorded cases. That drops the predictive checks by single year of age (`core_ppc_by_age.csv`) and by single year of age and year (`core_ppc_by_age_year.csv`) for every model with single ages, and the DSP004 comparison by single year of age and year. The tables kept hold at least 403 recorded cases a cell. Paths in the JSON files are relative to the working copy.

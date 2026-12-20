@@ -1,0 +1,41 @@
+{
+  "status": "passed",
+  "fits": {
+    "DSP008/base": {
+      "exit_code": 0,
+      "validation_status": "passed"
+    },
+    "DSP008/obs_sigma_0.10": {
+      "exit_code": 0,
+      "validation_status": "passed"
+    },
+    "DSP008/obs_sigma_0.20": {
+      "exit_code": 0,
+      "validation_status": "passed"
+    },
+    "DSP008/independent_errors": {
+      "exit_code": 0,
+      "validation_status": "passed"
+    },
+    "DSP008/non_overlapping": {
+      "exit_code": 0,
+      "validation_status": "passed"
+    },
+    "DSP008/level_prior_0.0010": {
+      "exit_code": 0,
+      "validation_status": "passed"
+    },
+    "DSP008/level_prior_0.0016": {
+      "exit_code": 0,
+      "validation_status": "passed"
+    },
+    "DSP008/equal_years": {
+      "exit_code": 0,
+      "validation_status": "passed"
+    },
+    "DSP008/confirmed_only": {
+      "exit_code": 0,
+      "validation_status": "passed"
+    }
+  }
+}

@@ -1,0 +1,2 @@
+parameter,prior_mean,prior_centre,prior_lo,prior_hi,prior_sigma_logit,posterior_mean,posterior_lo,posterior_hi,interval_prob
+recording_s,0.5046771091322634,0.5067361875498968,0.1704040758789819,0.834335295201513,1.0,0.3373623137320748,0.31442477995161244,0.36398435608455143,0.89

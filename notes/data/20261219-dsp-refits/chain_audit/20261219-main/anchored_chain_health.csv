@@ -1,0 +1,4 @@
+run,model_id,recording_drift,recording_panel,obs_sigma_fixed,forecast_flat,chains,draws,recording_s_spread_pct,worst_chain_eta_max,worst_chain_draw_share_eta_above_1_5,max_rhat,min_ess_bulk,verdict
+output/selection_core_reduction/DSP007/20261219-main,DSP007,none,none,0.05,False,4,4000,0.1945,0.7883,0.0,1.0016,2939,CLEAN
+output/selection_core_reduction/DSP008/20261219-main,DSP008,none,none,0.05,False,4,4000,0.2214,0.8197,0.0,1.0018,2313,CLEAN
+output/selection_core_reduction/DSP010/20261219-main,DSP010,none,anomaly,0.05,False,4,4000,0.1296,0.8198,0.0,1.0042,931,CLEAN

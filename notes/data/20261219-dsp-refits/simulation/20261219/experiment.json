@@ -1,0 +1,414 @@
+{
+  "models": [
+    "DSP003",
+    "DSP008",
+    "DSP009",
+    "DSP010"
+  ],
+  "replicates_per_model": 20,
+  "seed": 47,
+  "completed": [
+    {
+      "model": "DSP003",
+      "seed": 47,
+      "status": "passed"
+    },
+    {
+      "model": "DSP003",
+      "seed": 49,
+      "status": "passed"
+    },
+    {
+      "model": "DSP003",
+      "seed": 51,
+      "status": "passed"
+    },
+    {
+      "model": "DSP003",
+      "seed": 53,
+      "status": "passed"
+    },
+    {
+      "model": "DSP003",
+      "seed": 55,
+      "status": "passed"
+    },
+    {
+      "model": "DSP003",
+      "seed": 57,
+      "status": "passed"
+    },
+    {
+      "model": "DSP003",
+      "seed": 59,
+      "status": "passed"
+    },
+    {
+      "model": "DSP003",
+      "seed": 61,
+      "status": "passed"
+    },
+    {
+      "model": "DSP003",
+      "seed": 63,
+      "status": "passed"
+    },
+    {
+      "model": "DSP003",
+      "seed": 65,
+      "status": "passed"
+    },
+    {
+      "model": "DSP003",
+      "seed": 67,
+      "status": "passed"
+    },
+    {
+      "model": "DSP003",
+      "seed": 69,
+      "status": "passed"
+    },
+    {
+      "model": "DSP003",
+      "seed": 71,
+      "status": "passed"
+    },
+    {
+      "model": "DSP003",
+      "seed": 73,
+      "status": "passed"
+    },
+    {
+      "model": "DSP003",
+      "seed": 75,
+      "status": "passed"
+    },
+    {
+      "model": "DSP003",
+      "seed": 77,
+      "status": "passed"
+    },
+    {
+      "model": "DSP003",
+      "seed": 79,
+      "status": "passed"
+    },
+    {
+      "model": "DSP003",
+      "seed": 81,
+      "status": "passed"
+    },
+    {
+      "model": "DSP003",
+      "seed": 83,
+      "status": "passed"
+    },
+    {
+      "model": "DSP003",
+      "seed": 85,
+      "status": "passed"
+    },
+    {
+      "model": "DSP008",
+      "seed": 47,
+      "status": "passed"
+    },
+    {
+      "model": "DSP008",
+      "seed": 49,
+      "status": "passed"
+    },
+    {
+      "model": "DSP008",
+      "seed": 51,
+      "status": "passed"
+    },
+    {
+      "model": "DSP008",
+      "seed": 53,
+      "status": "passed"
+    },
+    {
+      "model": "DSP008",
+      "seed": 55,
+      "status": "passed"
+    },
+    {
+      "model": "DSP008",
+      "seed": 57,
+      "status": "passed"
+    },
+    {
+      "model": "DSP008",
+      "seed": 59,
+      "status": "passed"
+    },
+    {
+      "model": "DSP008",
+      "seed": 61,
+      "status": "passed"
+    },
+    {
+      "model": "DSP008",
+      "seed": 63,
+      "status": "passed"
+    },
+    {
+      "model": "DSP008",
+      "seed": 65,
+      "status": "passed"
+    },
+    {
+      "model": "DSP008",
+      "seed": 67,
+      "status": "passed"
+    },
+    {
+      "model": "DSP008",
+      "seed": 69,
+      "status": "passed"
+    },
+    {
+      "model": "DSP008",
+      "seed": 71,
+      "status": "passed"
+    },
+    {
+      "model": "DSP008",
+      "seed": 73,
+      "status": "passed"
+    },
+    {
+      "model": "DSP008",
+      "seed": 75,
+      "status": "passed"
+    },
+    {
+      "model": "DSP008",
+      "seed": 77,
+      "status": "passed"
+    },
+    {
+      "model": "DSP008",
+      "seed": 79,
+      "status": "passed"
+    },
+    {
+      "model": "DSP008",
+      "seed": 81,
+      "status": "passed"
+    },
+    {
+      "model": "DSP008",
+      "seed": 83,
+      "status": "passed"
+    },
+    {
+      "model": "DSP008",
+      "seed": 85,
+      "status": "passed"
+    },
+    {
+      "model": "DSP009",
+      "seed": 47,
+      "status": "passed"
+    },
+    {
+      "model": "DSP009",
+      "seed": 49,
+      "status": "passed"
+    },
+    {
+      "model": "DSP009",
+      "seed": 51,
+      "status": "passed"
+    },
+    {
+      "model": "DSP009",
+      "seed": 53,
+      "status": "passed"
+    },
+    {
+      "model": "DSP009",
+      "seed": 55,
+      "status": "passed"
+    },
+    {
+      "model": "DSP009",
+      "seed": 57,
+      "status": "passed"
+    },
+    {
+      "model": "DSP009",
+      "seed": 59,
+      "status": "passed"
+    },
+    {
+      "model": "DSP009",
+      "seed": 61,
+      "status": "passed"
+    },
+    {
+      "model": "DSP009",
+      "seed": 63,
+      "status": "passed"
+    },
+    {
+      "model": "DSP009",
+      "seed": 65,
+      "status": "passed"
+    },
+    {
+      "model": "DSP009",
+      "seed": 67,
+      "status": "passed"
+    },
+    {
+      "model": "DSP009",
+      "seed": 69,
+      "status": "passed"
+    },
+    {
+      "model": "DSP009",
+      "seed": 71,
+      "status": "passed"
+    },
+    {
+      "model": "DSP009",
+      "seed": 73,
+      "status": "passed"
+    },
+    {
+      "model": "DSP009",
+      "seed": 75,
+      "status": "passed"
+    },
+    {
+      "model": "DSP009",
+      "seed": 77,
+      "status": "passed"
+    },
+    {
+      "model": "DSP009",
+      "seed": 79,
+      "status": "passed"
+    },
+    {
+      "model": "DSP009",
+      "seed": 81,
+      "status": "passed"
+    },
+    {
+      "model": "DSP009",
+      "seed": 83,
+      "status": "passed"
+    },
+    {
+      "model": "DSP009",
+      "seed": 85,
+      "status": "passed"
+    },
+    {
+      "model": "DSP010",
+      "seed": 47,
+      "status": "passed"
+    },
+    {
+      "model": "DSP010",
+      "seed": 49,
+      "status": "passed"
+    },
+    {
+      "model": "DSP010",
+      "seed": 51,
+      "status": "passed"
+    },
+    {
+      "model": "DSP010",
+      "seed": 53,
+      "status": "passed"
+    },
+    {
+      "model": "DSP010",
+      "seed": 55,
+      "status": "passed"
+    },
+    {
+      "model": "DSP010",
+      "seed": 57,
+      "status": "passed"
+    },
+    {
+      "model": "DSP010",
+      "seed": 59,
+      "status": "passed"
+    },
+    {
+      "model": "DSP010",
+      "seed": 61,
+      "status": "passed"
+    },
+    {
+      "model": "DSP010",
+      "seed": 63,
+      "status": "passed"
+    },
+    {
+      "model": "DSP010",
+      "seed": 65,
+      "status": "passed"
+    },
+    {
+      "model": "DSP010",
+      "seed": 67,
+      "status": "failed"
+    },
+    {
+      "model": "DSP010",
+      "seed": 69,
+      "status": "passed"
+    },
+    {
+      "model": "DSP010",
+      "seed": 71,
+      "status": "passed"
+    },
+    {
+      "model": "DSP010",
+      "seed": 73,
+      "status": "passed"
+    },
+    {
+      "model": "DSP010",
+      "seed": 75,
+      "status": "passed"
+    },
+    {
+      "model": "DSP010",
+      "seed": 77,
+      "status": "passed"
+    },
+    {
+      "model": "DSP010",
+      "seed": 79,
+      "status": "passed"
+    },
+    {
+      "model": "DSP010",
+      "seed": 81,
+      "status": "passed"
+    },
+    {
+      "model": "DSP010",
+      "seed": 83,
+      "status": "passed"
+    },
+    {
+      "model": "DSP010",
+      "seed": 85,
+      "status": "passed"
+    }
+  ],
+  "interpretation": "regression_pilot",
+  "caution": "Do not count correlated cells or years as independent simulation repetitions."
+}

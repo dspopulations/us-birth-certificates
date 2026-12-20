@@ -1,0 +1,10 @@
+grid,base,fit,model_id,axis,description,exit_code,seconds,validation_status,max_rhat,min_ess,divergences,max_treedepth_hits,min_bfmi
+anchor,DSP009_default_drift,base,DSP009,base,"The base fit, refitted in the grid.",0,115.7,passed,1.0014647797302731,2126.375701783901,0,11,0.9391332437028111
+anchor,DSP009_default_drift,obs_sigma_0.10,DSP009,observation_sd,Surveillance observation SD 0.10 instead of 0.05.,0,120.6,passed,1.0018678095631732,2154.014313412738,0,32,0.931034823433705
+anchor,DSP009_default_drift,obs_sigma_0.20,DSP009,observation_sd,Surveillance observation SD 0.20 instead of 0.05.,0,124.6,passed,1.0033100194131244,2238.943417501724,0,48,0.9359775015532119
+anchor,DSP009_default_drift,independent_errors,DSP009,window_error_correlation,Independent window errors instead of errors shared by overlapping windows.,0,118.0,passed,1.003714696569953,1515.870958015043,0,26,0.936595939935893
+anchor,DSP009_default_drift,non_overlapping,DSP009,windows,A non-overlapping subset of surveillance windows instead of all.,0,112.1,passed,1.0023957166382922,1794.17440104797,0,46,0.9620497658398046
+anchor,DSP009_default_drift,level_prior_0.0010,DSP009,level_prior,Starting prevalence prior median 0.0010 instead of 0.0013.,0,112.2,passed,1.0023277447373982,1954.4040803269725,0,14,0.9298824053176592
+anchor,DSP009_default_drift,level_prior_0.0016,DSP009,level_prior,Starting prevalence prior median 0.0016 instead of 0.0013.,0,117.0,passed,1.003822290155218,2097.290248013064,0,20,0.9213204874061085
+anchor,DSP009_default_drift,equal_years,DSP009,window_weights,Equal weight for each year of a window instead of birth weights.,0,115.4,passed,1.0021233358088961,1849.7690840014402,0,17,0.8806469295138893
+anchor,DSP009_default_drift,confirmed_only,DSP009,recorded_cases,Confirmed certificate flags only; pending flags count as non-cases.,0,119.1,passed,1.0032069510052006,1705.8879078666846,0,30,0.9239405501412691

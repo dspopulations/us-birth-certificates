@@ -81,11 +81,11 @@ The [model inventory](models/README.md) describes DSP001–DSP010 and their assu
 
 ```bash
 uv run python scripts/fit_core_reduction_model.py DSP004 --profile reporting --render
-uv run python scripts/fit_core_reduction_model.py DSP008 --years 2004-2024 --profile reporting --render
+uv run python scripts/fit_core_reduction_model.py DSP008 --years 2004-2024 --profile reporting --draws 4000 --tune 4000 --target-accept 0.99 --render
 uv run python scripts/fit_core_reduction_model.py --help
 ```
 
-DSP007–DSP010 require the extracted surveillance anchor. DSP010 also requires the anomaly panel and its condition table. See the [source extraction note](../notes/20260803-degraaf-surveillance-workbook-extraction.md) and [panel note](../notes/20260804-dsp010-anomaly-panel-recording-factor.md) for source requirements.
+The [model inventory](models/README.md#sampler-settings) gives the sampler settings that passed for each model. DSP007–DSP010 require the extracted surveillance anchor. DSP010 also requires the anomaly panel and its condition table. See the [source extraction note](../notes/20260803-degraaf-surveillance-workbook-extraction.md) and [panel note](../notes/20260804-dsp010-anomaly-panel-recording-factor.md) for source requirements.
 
 Core runs write to `output/selection_core_reduction/<model_id>/<timestamp>/`. Inspect `validation.json`, `manifest.json`, the saved configuration and predictive checks before using estimates. An 89% interval on an expected count does not describe all uncertainty in the unknown realised count. Old fits without the current provenance and validation remain unvalidated.
 
@@ -115,7 +115,7 @@ uv run python scripts/run_dsp_sensitivities.py --grids anchor --bases DSP008
 
 The `anchor` grid varies the observation SD, the error correlation between windows, the windows used, the starting prevalence prior, the window weights and the recorded cases, from DSP008 and from DSP009 with the default drift. The `panel` grid gives DSP010 a shared prevalence trend, a fixed loading of one and each set of three controls. The `reduction` grid varies the DSP004 false-positive rate and reduction priors. `--bases` and `--fits` choose a subset, and `--duckdb-path` passes a births database to every fit. Runs write to `output/selection_core_reduction/sensitivity_grids/<timestamp>/`: `plan.json`, one directory per fit under its base, `sensitivity_fits.csv` with each fit's validation, `sensitivity_grid.csv` with each quantity's change from the base, and `status.json`. Audit the anchored fits with `audit_anchored_chain_health.py --strict`. Pass the DSP004 base and its fits to `compare_core_reduction_sensitivities.py` for the fuller table. Report each fit beside its base.
 
-Model comparisons must use compatible cohorts, likelihoods and external-data assumptions. Do not pool draws from calibration scenarios or label their outer range as a credible interval. September changes to the surveillance likelihood and calibration solver require new fits; see the [code-review fixes](../notes/20260905-dsp-code-review-fixes.md).
+Model comparisons must use compatible cohorts, likelihoods and external-data assumptions. Do not pool draws from calibration scenarios or label their outer range as a credible interval. Do not compare August 2026 fits with current fits as if the code were unchanged. The [December 2026 refits](../notes/20261219-dsp-refits.md) replace them and set the two side by side.
 
 ## Three-stage selection model
 

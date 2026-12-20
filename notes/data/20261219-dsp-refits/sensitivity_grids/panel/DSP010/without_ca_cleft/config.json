@@ -1,0 +1,439 @@
+{
+  "model_id": "DSP010",
+  "model_slug": "anchor_s_revision_panel_exact_age",
+  "family_id": "selection_core_reduction",
+  "recording_model": "revision",
+  "reduction_model": "anchor",
+  "age_model": "single_year",
+  "recording_drift": "none",
+  "recording_panel": "anomaly",
+  "recorded_definition": "confirmed_or_pending",
+  "theta_model": "morris_double_logistic_by_age_code",
+  "age_endpoint_convention": {
+    "12": "10-12; Morris evaluated at age 12",
+    "50": "50+; Morris evaluated at age 50"
+  },
+  "template_id": "selection_core_reduction",
+  "comparison_parent": "DSP008",
+  "year_range": [
+    2004,
+    2024
+  ],
+  "priors": {
+    "theta_lb_age": [
+      0.00066,
+      0.0007,
+      0.0008399999999999999,
+      0.00148,
+      0.004719999999999999,
+      0.015220000000000001,
+      0.03071
+    ],
+    "reduction_mean": [],
+    "reduction_logit": [],
+    "reduction_sigma": [],
+    "recording_s_logit": 0.0,
+    "recording_s_sigma": 1.0,
+    "recording_s_year_sigma": 0.35,
+    "recording_s_drift_sigma": 0.06,
+    "reduction_age_step_sigma": 0.1,
+    "false_positive_rate": 7.8e-05,
+    "reduction_source": "",
+    "extrapolated_reduction_start": 2020,
+    "reduction_error_correlation": 0.0,
+    "reduction_calibration_shift_logit": 0.0,
+    "theta_lb_age_used": false,
+    "reduction_prior_enters_likelihood": false,
+    "recording_drift_enters_likelihood": false,
+    "recording_panel_enters_likelihood": true,
+    "panel_loading_estimated": true,
+    "panel_common_prevalence_trend_estimated": false,
+    "panel_loading_scale": "log_odds_of_recording_sensitivity",
+    "panel_prevalence_trend_identification": "not identified by controls alone; joint DS likelihood may update the prior"
+  },
+  "surveillance_anchor": {
+    "source": "output/degraaf_surveillance/expected_births_anchor.csv",
+    "half_width": 2,
+    "mid_years": [
+      2004,
+      2005,
+      2006,
+      2007,
+      2008,
+      2009,
+      2010,
+      2011,
+      2012,
+      2013,
+      2014,
+      2016,
+      2018
+    ],
+    "n_windows": 13,
+    "log_prevalence": [
+      -6.685401674639327,
+      -6.66945536203477,
+      -6.677250793910149,
+      -6.672948602328341,
+      -6.6824351853017205,
+      -6.671901490966766,
+      -6.682275814229338,
+      -6.672807322744592,
+      -6.662303521818084,
+      -6.648786885741487,
+      -6.61717321482582,
+      -6.6330206359177,
+      -6.609281575147527
+    ],
+    "prevalence_per10k": [
+      12.490129561932106,
+      12.690897572791311,
+      12.592351150331433,
+      12.646642559728518,
+      12.527236409424756,
+      12.659891938415466,
+      12.529233047624277,
+      12.648429398344117,
+      12.781986181770836,
+      12.95592854689328,
+      13.372056009976346,
+      13.161813706693597,
+      13.478000947565842
+    ],
+    "window_weighting": "births",
+    "window_births": [
+      [
+        4027376.0,
+        4096092.0,
+        4118907.0,
+        4145619.0,
+        4273225.0
+      ],
+      [
+        4096092.0,
+        4118907.0,
+        4145619.0,
+        4273225.0,
+        4324008.0
+      ],
+      [
+        4118907.0,
+        4145619.0,
+        4273225.0,
+        4324008.0,
+        4255156.0
+      ],
+      [
+        4145619.0,
+        4273225.0,
+        4324008.0,
+        4255156.0,
+        4137836.0
+      ],
+      [
+        4273225.0,
+        4324008.0,
+        4255156.0,
+        4137836.0,
+        4007105.0
+      ],
+      [
+        4324008.0,
+        4255156.0,
+        4137836.0,
+        4007105.0,
+        3961220.0
+      ],
+      [
+        4255156.0,
+        4137836.0,
+        4007105.0,
+        3961220.0,
+        3960796.0
+      ],
+      [
+        4137836.0,
+        4007105.0,
+        3961220.0,
+        3960796.0,
+        3940764.0
+      ],
+      [
+        4007105.0,
+        3961220.0,
+        3960796.0,
+        3940764.0,
+        3998175.0
+      ],
+      [
+        3961220.0,
+        3960796.0,
+        3940764.0,
+        3998175.0,
+        3988733.0
+      ],
+      [
+        3960796.0,
+        3940764.0,
+        3998175.0,
+        3988733.0,
+        3956112.0
+      ],
+      [
+        3998175.0,
+        3988733.0,
+        3956112.0,
+        3864754.0,
+        3801534.0
+      ],
+      [
+        3956112.0,
+        3864754.0,
+        3801534.0,
+        3757582.0,
+        3619826.0
+      ]
+    ],
+    "covered_span_in_window_widths": 3.8,
+    "hyperpriors": {
+      "level_sigma": 0.02,
+      "trend_sigma": 0.01,
+      "obs_sigma": 0.05,
+      "obs_sigma_fixed": 0.05,
+      "forecast_flat": false,
+      "overlap_share": 1.0,
+      "level_prior_prevalence": 0.0013
+    }
+  },
+  "anomaly_panel": {
+    "source": "us_births 2016-2024",
+    "conditions_source": "data/us-births-anomaly-panel-conditions-pinned.csv",
+    "conditions": [
+      "ca_hypo",
+      "ca_clpal",
+      "ca_limb"
+    ],
+    "labels": [
+      "Hypospadias",
+      "Cleft palate alone",
+      "Limb reduction defect"
+    ],
+    "years": [
+      2016,
+      2017,
+      2018,
+      2019,
+      2020,
+      2021,
+      2022,
+      2023,
+      2024
+    ],
+    "year_idx": [
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20
+    ],
+    "flags": [
+      [
+        2456.0,
+        915.0,
+        549.0
+      ],
+      [
+        2317.0,
+        928.0,
+        526.0
+      ],
+      [
+        2238.0,
+        920.0,
+        487.0
+      ],
+      [
+        2070.0,
+        865.0,
+        441.0
+      ],
+      [
+        2008.0,
+        846.0,
+        440.0
+      ],
+      [
+        1956.0,
+        847.0,
+        427.0
+      ],
+      [
+        1910.0,
+        821.0,
+        424.0
+      ],
+      [
+        1843.0,
+        798.0,
+        406.0
+      ],
+      [
+        1842.0,
+        775.0,
+        433.0
+      ]
+    ],
+    "births": [
+      3949284.0,
+      3859817.0,
+      3795427.0,
+      3752114.0,
+      3614661.0,
+      3662380.0,
+      3668528.0,
+      3596748.0,
+      3628799.0
+    ],
+    "expected_share": [
+      [
+        0.00055388121681679,
+        0.00023006668146134817,
+        0.00012432830477770185
+      ],
+      [
+        0.0005544278934958532,
+        0.00023012117956924388,
+        0.00012403734247555206
+      ],
+      [
+        0.0005550820231576035,
+        0.0002301113580755028,
+        0.00012366752051760305
+      ],
+      [
+        0.0005554853717851532,
+        0.00023012689598505873,
+        0.00012344317270428302
+      ],
+      [
+        0.0005560054453324774,
+        0.00023011639268714012,
+        0.0001232009695911116
+      ],
+      [
+        0.0005568085755256849,
+        0.00023009744283887168,
+        0.00012273242854126876
+      ],
+      [
+        0.0005571760616892342,
+        0.00023010692729371815,
+        0.00012267742428074066
+      ],
+      [
+        0.0005573534057133429,
+        0.00023008753188721786,
+        0.0001226654179935914
+      ],
+      [
+        0.0005577234521295146,
+        0.0002301380943500295,
+        0.00012252598581654104
+      ]
+    ],
+    "reference_year": 2016,
+    "n_condition": 3,
+    "n_year": 9,
+    "flags_per_year": [
+      3920,
+      3771,
+      3645,
+      3376,
+      3294,
+      3230,
+      3155,
+      3047,
+      3050
+    ],
+    "true_trend_log_per_year": [
+      0.0,
+      -0.001177,
+      -0.006476
+    ],
+    "excluded_conditions": [
+      {
+        "condition": "ca_gast",
+        "reason": "Has no material reduction channel and would otherwise qualify as a control. Excluded because its true US birth prevalence is genuinely falling after a long rise: its composition-adjusted recorded rate falls 25.9% over 2016-2018 to 2022-2024. Attributing that to recording would be wrong. Prevalence trend pinned to -0.03798 log per year (SE 0.00533) from Texas Birth Defects Registry Annual Report, Table 2A, deliveries 1999-2022 (Texas DSHS, September 2025); active surveillance, diagnoses abstracted from medical records, 2010-2022."
+      },
+      {
+        "condition": "ca_cchd",
+        "reason": "Ascertainment changed independently of the shared item: universal newborn pulse-oximetry screening was phased in across the states over 2011-2018. Its composition-adjusted recorded rate rose 14.6% over 2016-2018 to 2022-2024 while every control fell. Retained as a named negative control rather than dropped silently. Prevalence trend not pinned: no active-surveillance series extracted for this condition."
+      },
+      {
+        "condition": "ca_anen",
+        "reason": "Near-universal termination after prenatal detection makes the recorded rate a reduction signal rather than a recording signal. Prevalence trend not pinned: no active-surveillance series extracted for this condition."
+      },
+      {
+        "condition": "ca_mnsb",
+        "reason": "Substantial termination after prenatal detection. Prevalence trend not pinned: no active-surveillance series extracted for this condition."
+      },
+      {
+        "condition": "ca_cdh",
+        "reason": "Reliably detected prenatally with some termination; the recorded rate mixes both channels. Prevalence trend not pinned: no active-surveillance series extracted for this condition."
+      },
+      {
+        "condition": "ca_omph",
+        "reason": "Frequently associated with a chromosomal abnormality and so shares the Down syndrome detection-and-termination channel directly. Prevalence trend not pinned: no active-surveillance series extracted for this condition."
+      },
+      {
+        "condition": "ca_disor",
+        "reason": "Shares the Down syndrome prenatal-detection and termination channel directly and responds to the same NIPT rollout; it is a co-outcome rather than a control. Not populated in the current extract in any case. Prevalence trend not pinned: no active-surveillance series extracted for this condition."
+      }
+    ],
+    "heterogeneity": {
+      "available": true,
+      "span_years": 3,
+      "early_years": [
+        2016,
+        2017,
+        2018
+      ],
+      "late_years": [
+        2022,
+        2023,
+        2024
+      ],
+      "condition_log_change": {
+        "ca_hypo": -0.16777282272526034,
+        "ca_clpal": -0.08022159566110938,
+        "ca_limb": -0.1379313006815841
+      },
+      "condition_se": {
+        "ca_hypo": 0.017926628659835252,
+        "ca_clpal": 0.027921969618660527,
+        "ca_limb": 0.03784138611267188
+      },
+      "fixed_effect_log_change": -0.14163023155927296,
+      "fixed_effect_se": 0.014012800618481954,
+      "q_statistic": 6.973120865384061,
+      "degrees_of_freedom": 2,
+      "i_squared": 0.7131843777542431,
+      "tau": 0.042351731888016185,
+      "random_effect_log_change": -0.13083137264723255,
+      "random_effect_se": 0.0292174542377965
+    },
+    "hyperpriors": {
+      "panel_prevalence_trend_sigma": 0.0,
+      "panel_loading_sigma": 0.5,
+      "panel_loading_fixed": null,
+      "panel_factor_sigma": 0.03,
+      "panel_condition_trend_sigma": 0.02,
+      "panel_idiosyncratic_sigma": 0.05
+    }
+  },
+  "notes": ""
+}
