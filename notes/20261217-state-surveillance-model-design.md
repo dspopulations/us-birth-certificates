@@ -12,6 +12,8 @@ Status on 18 December 2026: stage 1 is built as `SSR001`, with steps 1 to 3 of t
 
 Status on 19 December 2026: the built model adds one rule to those [below](#which-surveillance-counts-enter-the-fit). An earlier or other total must cover the state, as the 2026 total must. Minnesota's 2012–2016 total covers about 39% of the live births per year of its 2018–2022 total, so the main fit drops it. The main fit then has 24 programmes with two windows, not the 25 stated below. The model inventory gives the rule. The simulation-based calibration of [check 3](#numerical-and-simulation-checks) is also built for stage 1, as its own script. Its case for stage 2 waits for stage 2. The built model also offers a non-centred form of the state levels. The results note records a calibration run with each form. The non-centred form is now the default, and the results note repeats its other runs with it.
 
+Status on 20 December 2026: a [later design note](20261220-surveillance-cross-reference-design.md) bears on stages 2 and 3. Programmes that count terminations report about the same rate as those that do not, so the termination share `kT` cannot be set to 1. It also proposes building the stage 3 level from programmes that exclude terminations.
+
 ## Summary
 
 - **The current Bayesian models do not read the surveillance database.** DSP007–DSP010 anchor to national five-year windows from the de Graaf workbook. The last window is centred on 2018. The workbook gives no uncertainty, so by default the models fix the observation error at 0.05 on the log scale.

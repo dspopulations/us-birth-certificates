@@ -1,0 +1,36 @@
+geography_code,outcomes,outcome_group,outcomes_basis,case_finding,surveillance_cases,surveillance_live_births,surveillance_prevalence_per_10000,certificate_cases,certificate_live_births,certificate_prevalence_per_10000,certificate_to_surveillance,has_certificate
+AK,excludes terminations,live births only,directory,passive,65,48376,13.4,,48103,,,False
+AZ,excludes terminations,live births and fetal deaths,report,mixed,625,401453,15.6,256,393508,6.50558565518363,0.4178699004848694,True
+CO,excludes terminations,live births and fetal deaths,directory,passive,425,312733,13.6,254,312580,8.125919764540278,0.5979395919350529,True
+FL,excludes terminations,live births only,report,mixed,1398,1085278,12.9,247,1091908,2.262095341365756,0.17560817652981006,True
+GA,excludes terminations,live births and fetal deaths,directory,mixed,1010,624652,16.2,283,625219,4.526413944553829,0.27994391319737016,True
+IL,excludes terminations,live births and fetal deaths,report,passive,1008,678991,14.8,501,678780,7.380889242464422,0.4971783102807698,True
+IN,excludes terminations,live births only,directory,passive,538,393256,13.7,298,400716,7.436688327893071,0.5435915065193155,True
+KS,excludes terminations,live births and fetal deaths,directory,passive,273,167900,16.3,110,175138,6.280761456679875,0.3862783328119235,True
+KY,excludes terminations,live births and fetal deaths,directory,passive,330,263206,12.5,153,263188,5.813334954481207,0.4636680727361153,True
+LA,excludes terminations,live births and fetal deaths,directory,mixed,388,280181,13.8,156,289800,5.383022774327122,0.3887166762715844,True
+ME,excludes terminations,live births only,report,mixed,55,58226,9.4,,59728,,,False
+MI,excludes terminations,live births and fetal deaths,directory,passive,794,524873,15.1,202,529293,3.816411703914467,0.2522835592277957,True
+MN,excludes terminations,live births and fetal deaths,directory,active,512,312726,16.4,235,325254,7.225122519630812,0.4413054033347784,True
+MO,excludes terminations,live births and fetal deaths,directory,passive,577,352884,16.4,168,353119,4.757602961041462,0.2909674113178779,True
+MS,excludes terminations,live births and fetal deaths,directory,passive,336,178967,18.8,,178940,,,False
+NE,excludes terminations,live births and fetal deaths,directory,passive,233,123488,18.9,110,123488,8.907748121274942,0.4721030042918455,True
+NJ,excludes terminations,live births and fetal deaths,directory,passive,559,501840,11.1,373,503152,7.413266766305212,0.6655230400720228,True
+NY,excludes terminations,live births and fetal deaths,directory,mixed,1418,1070019,13.3,555,1075631,5.159762037352959,0.3893542606097585,True
+OH,excludes terminations,live births and fetal deaths,directory,passive,908,657350,13.8,482,656808,7.338522064286671,0.5312750527487713,True
+OR,excludes terminations,live births only,directory,passive,321,200051,16.0,166,204273,8.126379893573796,0.5064456149811002,True
+TN,excludes terminations,live births and fetal deaths,directory,passive,607,403830,15.0,137,403872,3.3921638538943033,0.2256766934296765,True
+VA,excludes terminations,live births only,directory,passive,522,483188,10.8,205,483476,4.240127741604547,0.39248636843111456,True
+VT,excludes terminations,live births and fetal deaths,directory,passive,30,26610,11.3,,26626,,,False
+WA,excludes terminations,live births only,directory,passive,527,421442,12.5,255,421310,6.052550378581092,0.48402256862428317,True
+WI,excludes terminations,live births and fetal deaths,directory,mixed,342,317309,10.8,288,309792,9.296560272699102,0.862538667710491,True
+AR,includes terminations,"live births, fetal deaths and terminations",directory,active,245,179806,13.6,,180269,,,False
+DE,includes terminations,"live births, fetal deaths and terminations",directory,active,78,52059,15.0,,52873,,,False
+MA,includes terminations,"live births, fetal deaths and terminations",report,active,1174,342374,34.3,215,342375,6.279664110989412,0.183134047728781,True
+MD,includes terminations,"live births, fetal deaths and terminations",directory,passive,294,346744,8.5,155,346879,4.46841694077762,0.5270057019431956,True
+NC,includes terminations,"live births, fetal deaths and terminations",directory,active,794,596503,13.3,297,596437,4.979570348586691,0.3740968075117137,True
+OK,includes terminations,"live births, fetal deaths and terminations",directory,active,316,243287,13.0,132,243308,5.42522235191609,0.41768546529449674,True
+RI,includes terminations,"live births, fetal deaths and terminations",report,mixed,98,51476,19.0,,51515,,,False
+SC,includes terminations,"live births, fetal deaths and terminations",directory,active,381,284433,13.4,163,284416,5.731041854185419,0.4278470938875384,True
+TX,includes terminations,"live births, fetal deaths and terminations",report,active,2824,1886045,15.0,698,1887748,3.6975274242112826,0.24694416114718726,True
+UT,includes terminations,"live births, fetal deaths and terminations",directory,mixed,429,232260,18.5,338,232217,14.55535124474091,0.7880246806768121,True

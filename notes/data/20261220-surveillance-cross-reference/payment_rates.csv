@@ -1,0 +1,16 @@
+payment,age_band,births,recorded,confirmed,recorded_per_10000
+Medicaid,25-34,7094608,2404,1001,3.39
+Medicaid,35-39,1425840,1953,910,13.7
+Medicaid,40 and over,362429,1700,827,46.91
+Medicaid,all ages,13909994,7435,3272,5.35
+Medicaid,under 25,5027117,1378,534,2.74
+Private,25-34,10697738,3246,1382,3.03
+Private,35-39,3393327,2822,1423,8.32
+Private,40 and over,744031,1925,972,25.87
+Private,all ages,16806867,8507,4005,5.06
+Private,under 25,1971771,514,228,2.61
+Self-pay,25-34,823390,319,123,3.87
+Self-pay,35-39,239231,337,107,14.09
+Self-pay,40 and over,66480,323,105,48.59
+Self-pay,all ages,1443970,1058,358,7.33
+Self-pay,under 25,314869,79,23,2.51

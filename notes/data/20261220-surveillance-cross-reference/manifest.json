@@ -1,0 +1,37 @@
+{
+  "ai_assisted": "Claude Code (Opus 5.5)",
+  "generated_at": "2026-12-20T13:18:54+00:00",
+  "git_commit": "cae9bce670f54d4b3426e63594a0d0eeec15a718",
+  "python": "3.14.10",
+  "packages": {
+    "duckdb": "2.0.1",
+    "pandas": "3.1.2"
+  },
+  "queries": {
+    "programme_types.sql": {
+      "sha256": "412d520cbfe01ea6aa0499046e93d8bdabb8284d8231d90f074b5f020873f211",
+      "outputs": [
+        "programme_type_states.csv",
+        "programme_type_summary.csv"
+      ]
+    },
+    "payment.sql": {
+      "sha256": "086bbd9056c579589e4eac3b82ff17127eeb6b57f137083c2d282fa291acfeed",
+      "outputs": [
+        "payment_rates.csv",
+        "medicaid_vs_private.csv",
+        "medicaid_vs_private_by_race.csv"
+      ]
+    }
+  },
+  "input_sha256": {
+    "data/surveillance/state-certificate-comparison.csv": "5261dfe9466e883a4759692e4b114d70379c9e8f1609c68c09069b994a788dab",
+    "data/surveillance/programme-profiles.csv": "d00825633ff8a12403d0d5c48b2c1cdc1148ae6f0a1d7fa82ded05ff19e5602a",
+    "data/staging/natality/us_births.db (main checkout, gitignored)": "216a4a4cc7f80678554a452cd67abfd8d0dbf2fbf2879970a8f9561159cc74b2"
+  },
+  "recorded": "Confirmed or pending Down syndrome checkbox (ca_down_c C or P) among live births, 2016-2024. Births with no checkbox value are left out.",
+  "payment": "pay_rec: 1 Medicaid, 2 Private insurance, 3 Self-pay. Other and unknown payment sources are left out.",
+  "observed_over_expected": "Medicaid recorded cases divided by those expected if private-insurance rates at the same single year of maternal age (and the same maternal race and Hispanic origin, in the by-race table) applied to Medicaid births.",
+  "programmes": "Statewide programmes in the 2026 NBDPN state pages, 2018-2022 windows. Outcome flags and case finding from the profile for the same source.",
+  "small_cells": "Every saved cell holds at least 23 recorded cases or a surveillance or certificate count published by its source."
+}
