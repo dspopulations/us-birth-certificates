@@ -35,4 +35,6 @@ Use the [model inventory](../docs/models/README.md) for model roles and the [wor
 
 The [surveillance database](../notes/20261210-surveillance-database.md) and the [recording evidence note](../notes/20261211-surveillance-recording-evidence.md) compare certificate and surveillance counts by state. The stage 1 [state ratio model](../notes/20261218-state-ratio-heldout-checks.md) fits those counts. Its results are unreviewed.
 
+The [paper plan](2026-12-20-papers.md) takes stock of these results and proposes three papers: recorded trends, how completely certificates record Down syndrome, and national estimates. The first has a drafted manuscript.
+
 The [research-note index](../notes/readme.md) identifies the supporting source checks and historical fits. Earlier proposed aims and completed implementation tasks are not the current work plan.

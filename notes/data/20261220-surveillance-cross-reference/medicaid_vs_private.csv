@@ -1,0 +1,6 @@
+age_band,medicaid_births,medicaid_recorded,expected_from_private,observed_over_expected,medicaid_confirmed,observed_over_expected_confirmed
+25-34,7094608,2404,2046.7,1.175,1001,1.177
+35-39,1425840,1953,1207.7,1.617,910,1.491
+40 and over,362429,1700,945.6,1.798,827,1.731
+all ages,13909994,7435,5566.6,1.336,3272,1.285
+under 25,5027117,1378,1366.5,1.008,534,0.878

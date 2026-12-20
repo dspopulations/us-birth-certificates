@@ -1,0 +1,16 @@
+race,age_band,medicaid_births,medicaid_recorded,expected_from_private,observed_over_expected,medicaid_confirmed,observed_over_expected_confirmed
+Hispanic,25-34,2359428,819,598.7,1.368,352,1.265
+Hispanic,35-39,524804,852,507.0,1.681,401,1.72
+Hispanic,40 and over,146987,790,465.8,1.696,382,1.634
+Hispanic,all ages,4798256,2947,2106.4,1.399,1319,1.31
+Hispanic,under 25,1767037,486,534.9,0.909,184,0.704
+non-Hispanic Black,25-34,1560408,420,316.3,1.328,172,1.07
+non-Hispanic Black,35-39,299300,326,238.8,1.365,151,1.326
+non-Hispanic Black,40 and over,74708,264,172.3,1.533,137,1.431
+non-Hispanic Black,all ages,3047869,1248,892.6,1.398,573,1.27
+non-Hispanic Black,under 25,1113453,238,165.2,1.44,113,1.401
+non-Hispanic White,25-34,2539120,965,817.7,1.18,405,1.233
+non-Hispanic White,35-39,458111,626,420.8,1.488,290,1.336
+non-Hispanic White,40 and over,103737,512,296.7,1.725,240,1.619
+non-Hispanic White,all ages,4897829,2656,2050.8,1.295,1141,1.254
+non-Hispanic White,under 25,1796861,553,515.6,1.073,206,0.954

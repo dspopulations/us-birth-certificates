@@ -1,0 +1,8 @@
+group,states,states_with_certificate_count,surveillance_live_births,surveillance_per_10000,certificate_per_10000,pooled_ratio
+all statewide,35,28,14103816,14.49,5.48,0.379
+excludes terminations,25,21,9888829,13.96,5.65,0.406
+includes terminations,10,7,4214987,15.74,5.08,0.322
+"includes terminations, without MA",9,6,3872613,14.1,4.97,0.354
+live births and fetal deaths,18,16,7199012,14.41,6.07,0.424
+live births only,7,5,2689817,12.74,4.5,0.351
+"live births, fetal deaths and terminations",10,7,4214987,15.74,5.08,0.322
