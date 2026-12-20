@@ -1,7 +1,9 @@
 -- Surveillance and certificate prevalence by programme type, 2018-2022.
--- Run from the repository root with the DuckDB CLI or Python client. Reads tracked CSVs only.
+-- Reads tracked CSVs only. Run from the repository root; it writes the two CSVs beside this file:
+--   duckdb < notes/data/20261220-surveillance-cross-reference/programme_types.sql
 -- One row per statewide programme in the 2026 NBDPN state pages. Outcome flags and case finding
 -- come from the profile for the same source, which uses the 2026 submission where it states them.
+-- Case finding is the profile's `ascertainment` category, the one the state ratio model (SSR001) uses.
 
 create or replace temp view states as
 with c as (
@@ -11,7 +13,7 @@ with c as (
       and source_id like 'nbdpn_2026_state_html_%'
 ), p as (
     select source_id, geography_code, outcomes_basis, includes_terminations, includes_fetal_deaths,
-           lower(coalesce(surveillance_method, '')) as method
+           ascertainment
     from read_csv_auto('data/surveillance/programme-profiles.csv')
     where source_id like 'nbdpn_2026_state_html_%'
 )
@@ -21,21 +23,20 @@ select c.geography_code,
             when p.includes_fetal_deaths then 'live births and fetal deaths'
             else 'live births only' end as outcome_group,
        p.outcomes_basis,
-       case when p.method like '%active%' and p.method like '%passive%' then 'mixed'
-            when p.method like '%active%' then 'active'
-            when p.method like '%passive%' then 'passive' else 'unknown' end as case_finding,
+       coalesce(p.ascertainment, 'unknown') as case_finding,
        c.surveillance_cases, c.surveillance_live_births, c.surveillance_prevalence_per_10000,
        c.certificate_cases, c.certificate_live_births, c.certificate_prevalence_per_10000,
        c.certificate_to_surveillance,
        c.certificate_cases is not null and coalesce(c.certificate_years_suppressed, 0) = 0 as has_certificate
 from c join p using (source_id, geography_code);
 
--- programme_type_states.csv
-select * from states order by outcomes, geography_code;
+copy (select * from states order by outcomes, geography_code)
+to 'notes/data/20261220-surveillance-cross-reference/programme_type_states.csv' (header);
 
 -- programme_type_summary.csv: pooled rates by outcome group, with and without Massachusetts.
 -- The pooled ratio divides certificate cases by those implied by each state's surveillance rate,
 -- over states with an unsuppressed certificate count.
+copy (
 with g as (
     select 'all statewide' as grp, * from states
     union all select outcomes, * from states
@@ -51,4 +52,5 @@ select grp as "group",
              / sum(certificate_live_births) filter (where has_certificate) * 1e4, 2) as certificate_per_10000,
        round(sum(certificate_cases) filter (where has_certificate)
              / sum(certificate_live_births * surveillance_cases / surveillance_live_births) filter (where has_certificate), 3) as pooled_ratio
-from g group by grp order by grp;
+from g group by grp order by grp
+) to 'notes/data/20261220-surveillance-cross-reference/programme_type_summary.csv' (header);

@@ -1,5 +1,6 @@
 -- Recorded Down syndrome by payment source for delivery, 2016-2024.
--- Run against the accepted natality database (gitignored), for example
+-- Run from the repository root against the accepted natality database (gitignored). It writes the
+-- three CSVs beside this file:
 --   duckdb -readonly data/staging/natality/us_births.db < notes/data/20261220-surveillance-cross-reference/payment.sql
 -- Recorded means the confirmed or pending checkbox (ca_down_c C or P). Births with no checkbox value are left out.
 -- pay_rec: 1 Medicaid, 2 Private insurance, 3 Self-pay. mracehisp_c: 1 non-Hispanic White, 2 non-Hispanic Black, 5 Hispanic.
@@ -16,11 +17,12 @@ from us_births
 where year between 2016 and 2024 and ca_down_c is not null and pay_rec in (1, 2, 3)
 group by all;
 
--- payment_rates.csv
+copy (
 select payment, coalesce(age_band, 'all ages') as age_band, sum(births)::bigint as births,
        sum(recorded)::bigint as recorded, sum(confirmed)::bigint as confirmed,
        round(sum(recorded) / sum(births) * 1e4, 2) as recorded_per_10000
-from cells group by grouping sets ((payment, age_band), (payment)) order by payment, age_band;
+from cells group by grouping sets ((payment, age_band), (payment)) order by payment, age_band
+) to 'notes/data/20261220-surveillance-cross-reference/payment_rates.csv' (header);
 
 -- medicaid_vs_private.csv and medicaid_vs_private_by_race.csv:
 -- Medicaid recorded cases against those expected if private-insurance rates at the same single year
@@ -39,8 +41,15 @@ select case m.race when 1 then 'non-Hispanic White' when 2 then 'non-Hispanic Bl
 from m left join p using (race, age)
 where m.race in (1, 2, 5);
 
+create or replace temp view oe as
 select race, coalesce(age_band, 'all ages') as age_band,
        sum(b)::bigint as medicaid_births, sum(r)::bigint as medicaid_recorded,
        round(sum(e), 1) as expected_from_private, round(sum(r) / sum(e), 3) as observed_over_expected,
        sum(c)::bigint as medicaid_confirmed, round(sum(c) / sum(ec), 3) as observed_over_expected_confirmed
-from oe_cells group by grouping sets ((race, age_band), (race)) order by race, age_band;
+from oe_cells group by grouping sets ((race, age_band), (race));
+
+copy (select * exclude (race) from oe where race = 'all' order by age_band)
+to 'notes/data/20261220-surveillance-cross-reference/medicaid_vs_private.csv' (header);
+
+copy (select * from oe where race <> 'all' order by race, age_band)
+to 'notes/data/20261220-surveillance-cross-reference/medicaid_vs_private_by_race.csv' (header);

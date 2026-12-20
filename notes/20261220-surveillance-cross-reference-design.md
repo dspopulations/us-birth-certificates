@@ -7,12 +7,12 @@ Design dated 20 December 2026. It asks two questions. Can the surveillance datab
 
 ## Summary
 
-- **The current intervals are narrower than the evidence allows.** The anchored DSP models give expected live births for 2016–2024 an 89% interval of about ±4.5%. That interval assumes the de Graaf anchor has the right level and a fixed observation error. Published national estimates lie 15% to 30% above the anchor. Without Massachusetts, the state ratio model's level for its reference programme type has an interval of about ±14%. Using the surveillance data well will probably widen the intervals before it narrows them.
+- **The current intervals are narrower than the evidence allows.** DSP008, one of the anchored DSP models, gives expected live births for 2016–2024 an 89% interval of about ±4.5%. DSP010 gives about ±5%. These intervals assume the de Graaf anchor has the right level and a fixed observation error. Published national estimates lie 15% to 30% above the anchor. Without Massachusetts, the state ratio model's level for its reference programme type has an interval of about ±14%. Using the surveillance data well will probably widen the intervals before it narrows them.
 - **The level is the main uncertainty, and it must come from outside the certificates.** In the models without an anchor, shifting the reduction prior moves the total by 13% to 15%. Recording drift moves it by under 3%, and false positives by under 1%.
 - **Programmes that count terminations seem to count few of them.** Without Massachusetts, they report 14.1 per 10,000 live births. Programmes that exclude terminations report 14.0. If every termination were counted, the count could not fall below the rate expected from maternal age with no terminations, about 21.9 nationally. So totals from these programmes say little about prenatal reduction.
 - **The split by maternal age agrees with the de Graaf age estimates.** In programmes that exclude terminations, mothers aged 35 or over have 4.6 to 4.9 times the rate of younger mothers. De Graaf's 2018 estimates give 4.6 for live births and 6.8 with no terminations.
 - **Five approaches could help, in this order of value.** A national level built from state counts, a calibration of case finding, the age split in the DSP models, the annual registries for drift, and false-positive priors from linked studies. The first two act on the level. The third fixes the age pattern but not the total.
-- **Race can be studied now.** Within states, recording for Black mothers is 0.82 of that for White mothers. A new extract of births by state, race and maternal age would let the surveillance counts show live births against expectation by race.
+- **Race can be studied now.** Within states, the ratio of certificate to surveillance counts for Black mothers is 0.82 of that for White mothers. It measures relative recording only if case finding and the outcomes counted do not differ between the groups. A new extract of births by state, race and maternal age would let the surveillance counts show live births against expectation by race.
 - **Economic status appears only on the certificate side.** At the same single year of age, Medicaid births have 1.01 times the recorded rate of privately insured births under 25 and 1.80 times at 40 or over. The pattern holds within White and Hispanic mothers. The public files cannot say whether it comes from termination, recording or state.
 
 ## How the sources fit together
@@ -76,7 +76,7 @@ For comparison, over 2016–2024:
 - DSP008 and DSP010 give 13.2 and 13.5 expected live births with Down syndrome per 10,000;
 - the Morris rates give 21.9 per 10,000 for the maternal ages of those births, with no terminations.
 
-The DSP models lie between programmes that count live births only (12.7) and those that add fetal deaths (14.4). Most programmes that exclude terminations rely on reports, so they may miss cases. Minnesota, the only one with active case finding, reports 16.4. The [state ratio model](20261218-state-ratio-heldout-checks.md#results-side-by-side) puts typical prevalence for its reference type, an active programme that counts live births and fetal deaths, at 16.1 (13.6 to 19.0) per 10,000. Without Massachusetts it is 15.2 (13.2 to 17.4). That interval spans about ±14%, three times the width of the DSP interval.
+The DSP models lie between programmes that count live births only (12.7) and those that add fetal deaths (14.4). Most programmes that exclude terminations rely on reports, so they may miss cases. Minnesota, the only one with active case finding, reports 16.4. The [state ratio model](20261218-state-ratio-heldout-checks.md#results-side-by-side) puts typical prevalence for its reference type, an active programme that counts live births and fetal deaths, at 16.1 (13.6 to 19.0) per 10,000. Without Massachusetts it is 15.2 (13.2 to 17.4). That interval spans about ±14%, three times the width of the DSP008 interval.
 
 ### Programmes that count terminations count few of them
 
@@ -119,7 +119,7 @@ De Graaf's estimates draw on surveillance data, so the agreement is partly expec
 Build the national live birth series from state surveillance counts, as stage 3 of the [state model design](20261217-state-surveillance-model-design.md#stage-3-link-to-the-national-models) proposes. Offer it to the anchored models in place of the de Graaf windows.
 
 - **What it changes.** The level and its uncertainty would come from about 35 programmes, not one modelled series with a fixed error. The interval would carry the spread between programmes and the doubt about case finding.
-- **How precise it could be.** Without Massachusetts, log prevalence varies across programmes with an SD of about 0.17. Over 25 to 35 programmes, that spread alone gives the mean a standard error of about 3%. The larger unknown is the average case finding, which shifts every programme together.
+- **How precise it could be.** Without Massachusetts, log surveillance prevalence has an SD of 0.19 across the 34 statewide programmes in [`programme_type_states.csv`](data/20261220-surveillance-cross-reference/programme_type_states.csv). Across the 28 that the [recording evidence note](20261211-surveillance-recording-evidence.md#states-differ-more-in-recording-than-in-prevalence) compares with certificates, it is 0.17. Over 25 to 35 programmes, that spread alone gives the mean a standard error of about 3% to 4%. The larger unknown is the average case finding, which shifts every programme together.
 - **What this note adds.** Treat termination counts as incomplete. Either give `kT` a prior that allows small values, or build the level from the 25 programmes that exclude terminations, with 9.9 million live births.
 - **What it needs.** Births by state, year and maternal age from CDC WONDER; a prior for fetal deaths per affected live birth; and the anchor interface change the design note describes, for an annual series with its own covariance.
 - **What to expect.** A wider interval than the current one, centred near or above it. It narrows only as approach 2 pins down case finding.
@@ -178,7 +178,7 @@ Both assume one Morris curve for every group. These data cannot test that.
 
 ### Analyses
 
-1. **Recording by race within states.** This is done. Recording for non-Hispanic Black mothers is 0.82 of that for non-Hispanic White mothers, pooled over 32 states. For Hispanic mothers there is no clear difference within states. The [recording evidence note](20261211-surveillance-recording-evidence.md#recording-by-maternal-race-and-hispanic-origin-within-states) and the [held-out checks](20261218-state-ratio-heldout-checks.md#one-ratio-per-state-does-not-hold-for-black-and-white-mothers) give the details. A model with a recording term for each group would carry this into stage 2.
+1. **Certificate-to-surveillance ratios by race within states.** This is done. The ratio for non-Hispanic Black mothers is 0.82 of that for non-Hispanic White mothers, pooled over 32 states. It equals relative recording only if case finding and the outcomes counted, such as fetal deaths, do not differ between the groups. For Hispanic mothers there is no clear difference within states. The [recording evidence note](20261211-surveillance-recording-evidence.md#recording-by-maternal-race-and-hispanic-origin-within-states) and the [held-out checks](20261218-state-ratio-heldout-checks.md#one-ratio-per-state-does-not-hold-for-black-and-white-mothers) give the details. A model with a recording term for each group would carry this into stage 2.
 2. **Live births against expectation by race within states.** For each programme that excludes terminations, compare each group's surveillance rate with its age-expected rate. The ratio between groups within a state estimates the relative live birth share, `1 - reduction`. A lower value means more affected pregnancies end before birth, or a lower rate at conception. This needs births by state, race, Hispanic origin and maternal age from CDC WONDER. The repository holds births by state and race, and by state, race and year, but not by age.
 3. **Termination by race from programme type.** Compare analysis 2 between programmes that count terminations and those that do not. This contrast lies between states, so geography confounds it. Termination counts are also incomplete. Treat it as a weak check.
 
@@ -214,14 +214,14 @@ Medicaid recorded cases divided by those expected at private-insurance rates for
 | Maternal age | All flags | Confirmed flags only | Non-Hispanic White | Hispanic | Non-Hispanic Black |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Under 25 | 1.01 | 0.88 | 1.07 | 0.91 | 1.44 |
-| 25–34 | 1.18 | 1.18 | 1.18 | 1.37 | 1.33 |
+| 25–34 | 1.17 | 1.18 | 1.18 | 1.37 | 1.33 |
 | 35–39 | 1.62 | 1.49 | 1.49 | 1.68 | 1.37 |
 | 40 or over | 1.80 | 1.73 | 1.73 | 1.70 | 1.53 |
 | All ages | 1.34 | 1.28 | 1.30 | 1.40 | 1.40 |
 
 The race columns use all flags and match on race as well as age. Every cell holds at least 238 Medicaid recorded cases.
 
-Among White and Hispanic mothers, the two payers have similar rates under 25, and the Medicaid excess grows with age. Among Black mothers the excess lies between a third and a half at every age. Self-pay births also have high rates at older ages. This note does not examine them further.
+Among White and Hispanic mothers, the two payers have similar rates under 25, and the Medicaid excess grows with age. Among Black mothers the excess is 33% to 53% at every age. Self-pay births also have high rates at older ages. This note does not examine them further.
 
 ### What the pattern could mean
 
@@ -275,4 +275,4 @@ The queries and their outputs are in [`data/20261220-surveillance-cross-referenc
 - `payment.sql` reads the accepted natality database, which is not tracked, and writes `payment_rates.csv`, `medicaid_vs_private.csv` and `medicaid_vs_private_by_race.csv`.
 - `manifest.json` records the SHA-256 hash of each input and query, and the definitions used.
 
-Both queries run in DuckDB from the repository root. Figures for the DSP models come from the tracked [refit tables](data/20261219-dsp-refits/main_fits/). Figures for the state ratio model come from the [held-out checks](20261218-state-ratio-heldout-checks.md).
+Run each query in DuckDB from the repository root, as its header shows. Each writes its CSVs with `COPY`. Figures for the DSP models come from the tracked [refit tables](data/20261219-dsp-refits/main_fits/). Figures for the state ratio model come from the [held-out checks](20261218-state-ratio-heldout-checks.md).
