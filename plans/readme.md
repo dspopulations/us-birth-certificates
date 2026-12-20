@@ -1,4 +1,7 @@
 > [!NOTE]
+> AI-assisted revision by Claude Code (Opus 5.5).
+
+> [!NOTE]
 > AI-assisted revision by Codex (GPT-6).
 
 # Study aims and limits
@@ -28,6 +31,8 @@ The microdata used here has no state identifier. Demographic associations may th
 
 The [CDC text import migration](2026-11-06-cdc-text-import-migration.md) records the replacement of the SAS import with reviewed CDC layouts for 1989–2025. The [historical audit](../notes/20261106-cdc-historical-import-audit.md), [2024 pilot audit](../notes/20261106-cdc-2024-import-audit.md) and [2025 audit](../notes/20261106-cdc-2025-import-audit.md) record validation before publication. The validated import is now the live database, with the SAS baseline preserved separately. The [2025 reference review and classifier extension](../notes/20261106-2025-reference-review-and-classifiers.md) extends the recorded-status models while retaining missing external inputs for population estimates.
 
-Use the [model inventory](../docs/models/README.md) for model roles and the [workflow](../docs/modelling-workflow.md) for commands. The [September code-review note](../notes/20260905-dsp-code-review-fixes.md) records changes that require refitting older DSP analyses. Review their surveillance weighting, observation-error assumptions, validation and provenance before reporting new estimates.
+Use the [model inventory](../docs/models/README.md) for model roles and the [workflow](../docs/modelling-workflow.md) for commands. The [DSP refit plan](2026-12-19-dsp-refits.md) refitted every DSP model after the [September code-review fixes](../notes/20260905-dsp-code-review-fixes.md). The [refit note](../notes/20261219-dsp-refits.md) records the fits, the post-2020 recording drift scenarios and the sensitivity grids. Every fit passed numerical validation, and none has been reviewed. Four decisions in the plan stay open before any estimate is reported: the main drift scenario, the observation scale, which recorded cases count and whether to calibrate on the real design.
+
+The [surveillance database](../notes/20261210-surveillance-database.md) and the [recording evidence note](../notes/20261211-surveillance-recording-evidence.md) compare certificate and surveillance counts by state. The stage 1 [state ratio model](../notes/20261218-state-ratio-heldout-checks.md) fits those counts. Its results are unreviewed.
 
 The [research-note index](../notes/readme.md) identifies the supporting source checks and historical fits. Earlier proposed aims and completed implementation tasks are not the current work plan.

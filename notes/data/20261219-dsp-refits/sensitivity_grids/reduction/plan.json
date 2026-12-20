@@ -1,0 +1,165 @@
+{
+  "ai_assisted": "Claude Code (Opus 5.5)",
+  "grids": [
+    "reduction"
+  ],
+  "profile": "reporting",
+  "random_seed": 47,
+  "interpretation": "One-at-a-time sensitivities. Report each fit beside its base; do not pool draws or treat a grid's range as a credible interval.",
+  "fits": [
+    {
+      "fit_id": "DSP004/base",
+      "grid": "reduction",
+      "base": "DSP004",
+      "fit": "base",
+      "model_id": "DSP004",
+      "axis": "base",
+      "description": "Phase 1 main fit at the reporting profile.",
+      "fit_arguments": [
+        "DSP004",
+        "--profile",
+        "reporting",
+        "--years",
+        "2016-2024",
+        "--random-seed",
+        "47",
+        "--duckdb-path",
+        "data/staging/natality/us_births.db"
+      ]
+    },
+    {
+      "fit_id": "DSP004/f_zero",
+      "grid": "reduction",
+      "base": "DSP004",
+      "fit": "f_zero",
+      "model_id": "DSP004",
+      "axis": "false_positive_rate",
+      "description": "No false-positive flags instead of a rate of 0.000078.",
+      "fit_arguments": [
+        "DSP004",
+        "--profile",
+        "reporting",
+        "--years",
+        "2016-2024",
+        "--random-seed",
+        "47",
+        "--false-positive-rate",
+        "0",
+        "--duckdb-path",
+        "data/staging/natality/us_births.db"
+      ]
+    },
+    {
+      "fit_id": "DSP004/f_high",
+      "grid": "reduction",
+      "base": "DSP004",
+      "fit": "f_high",
+      "model_id": "DSP004",
+      "axis": "false_positive_rate",
+      "description": "False-positive rate 0.00012, the August high value, instead of 0.000078.",
+      "fit_arguments": [
+        "DSP004",
+        "--profile",
+        "reporting",
+        "--years",
+        "2016-2024",
+        "--random-seed",
+        "47",
+        "--false-positive-rate",
+        "0.00012",
+        "--duckdb-path",
+        "data/staging/natality/us_births.db"
+      ]
+    },
+    {
+      "fit_id": "DSP004/wide_reduction",
+      "grid": "reduction",
+      "base": "DSP004",
+      "fit": "wide_reduction",
+      "model_id": "DSP004",
+      "axis": "reduction_sigma",
+      "description": "Reduction prior widths doubled, to 0.40 and 0.90 on the logit scale.",
+      "fit_arguments": [
+        "DSP004",
+        "--profile",
+        "reporting",
+        "--years",
+        "2016-2024",
+        "--random-seed",
+        "47",
+        "--observed-reduction-sigma",
+        "0.40",
+        "--extrapolated-reduction-sigma",
+        "0.90",
+        "--duckdb-path",
+        "data/staging/natality/us_births.db"
+      ]
+    },
+    {
+      "fit_id": "DSP004/error_corr_0.9",
+      "grid": "reduction",
+      "base": "DSP004",
+      "fit": "error_corr_0.9",
+      "model_id": "DSP004",
+      "axis": "reduction_error_correlation",
+      "description": "Yearly reduction prior errors correlated at 0.9 instead of 0.",
+      "fit_arguments": [
+        "DSP004",
+        "--profile",
+        "reporting",
+        "--years",
+        "2016-2024",
+        "--random-seed",
+        "47",
+        "--reduction-error-correlation",
+        "0.9",
+        "--duckdb-path",
+        "data/staging/natality/us_births.db"
+      ]
+    },
+    {
+      "fit_id": "DSP004/shift_m0.4",
+      "grid": "reduction",
+      "base": "DSP004",
+      "fit": "shift_m0.4",
+      "model_id": "DSP004",
+      "axis": "calibration_shift",
+      "description": "Reduction trajectory shifted by -0.4 on the logit scale.",
+      "fit_arguments": [
+        "DSP004",
+        "--profile",
+        "reporting",
+        "--years",
+        "2016-2024",
+        "--random-seed",
+        "47",
+        "--reduction-calibration-shift-logit",
+        "-0.4",
+        "--duckdb-path",
+        "data/staging/natality/us_births.db"
+      ]
+    },
+    {
+      "fit_id": "DSP004/shift_p0.4",
+      "grid": "reduction",
+      "base": "DSP004",
+      "fit": "shift_p0.4",
+      "model_id": "DSP004",
+      "axis": "calibration_shift",
+      "description": "Reduction trajectory shifted by +0.4 on the logit scale.",
+      "fit_arguments": [
+        "DSP004",
+        "--profile",
+        "reporting",
+        "--years",
+        "2016-2024",
+        "--random-seed",
+        "47",
+        "--reduction-calibration-shift-logit",
+        "0.4",
+        "--duckdb-path",
+        "data/staging/natality/us_births.db"
+      ]
+    }
+  ]
+}

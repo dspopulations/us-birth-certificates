@@ -10,12 +10,19 @@ def calibrated_age_intercept(target_logit, offset, weights):
 
     The root lies between target_logit - max(offset) and
     target_logit - min(offset). Bracketing prevents Newton overshoot. The
-    calculation stays in PyTensor so gradients and the supported samplers use
-    the same equation. Even at a zero residual, take a Newton step so its
-    derivative includes the implicit dependence on offsets and weights.
+    calculation stays in PyTensor so the supported samplers use the same
+    equation.
+
+    The gradient does not pass through the bracketed iterations. Near the root,
+    their branch tests depend on rounding error of about 1e-16. The reverse
+    pass can then take a different branch from the forward pass and add part
+    of a bracket end's derivative. One Newton step from the detached root
+    keeps the value and gives the implicit derivative with respect to the
+    target, offsets and weights.
     """
     import pytensor
     import pytensor.tensor as pt
+    from pytensor.gradient import disconnected_grad
 
     target = pt.sigmoid(target_logit)
     lower = target_logit - pt.max(offset)
@@ -40,7 +47,11 @@ def calibrated_age_intercept(target_logit, offset, weights):
         strict=True,
         return_updates=False,
     )
-    return results[2][-1]
+    root = disconnected_grad(results[2][-1])
+    value = pt.sigmoid(root[:, None] + offset[None, :])
+    residual = (weights * value).sum(axis=1) - target
+    derivative = (weights * value * (1 - value)).sum(axis=1)
+    return root - residual / pt.maximum(derivative, 1e-15)
 
 
 def window_design(midpoints: np.ndarray, half_width: int, weights=None) -> np.ndarray:

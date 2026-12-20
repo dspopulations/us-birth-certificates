@@ -27,6 +27,7 @@ def _write_fake_core_run(
     true_total: float,
     recording_s: float,
     age_reduction: bool = False,
+    total_metric: str = "expected_ds_livebirths",
 ) -> None:
     tables = run_dir / "tables"
     tables.mkdir(parents=True)
@@ -37,7 +38,7 @@ def _write_fake_core_run(
     pd.DataFrame(
         [
             {
-                "metric": "true_ds_livebirths",
+                "metric": total_metric,
                 "mean": true_total,
                 "lo": true_total - 10,
                 "hi": true_total + 10,
@@ -276,7 +277,13 @@ def _write_common_grid_run(
     ).to_netcdf(run_dir / "idata.nc")
 
 
-def test_compare_core_model_outputs_writes_tables_and_plot(tmp_path: Path) -> None:
+# August 2026 fits name the expected count by its name before the September fixes.
+@pytest.mark.parametrize(
+    "baseline_total_metric", ["expected_ds_livebirths", "true_ds_livebirths"]
+)
+def test_compare_core_model_outputs_writes_tables_and_plot(
+    tmp_path: Path, baseline_total_metric: str
+) -> None:
     baseline = tmp_path / "baseline"
     extension = tmp_path / "extension"
     output = tmp_path / "comparison"
@@ -285,6 +292,7 @@ def test_compare_core_model_outputs_writes_tables_and_plot(tmp_path: Path) -> No
         model_id="DSP001",
         true_total=100.0,
         recording_s=0.40,
+        total_metric=baseline_total_metric,
     )
     _write_fake_core_run(
         extension,
@@ -306,7 +314,7 @@ def test_compare_core_model_outputs_writes_tables_and_plot(tmp_path: Path) -> No
     headlines = pd.read_csv(paths["headline"])
     recording = pd.read_csv(paths["recording"])
     assert list(headlines["metric"]) == [
-        "true_ds_livebirths",
+        "expected_ds_livebirths",
         "aggregate_reduction",
         "recording_s",
     ]

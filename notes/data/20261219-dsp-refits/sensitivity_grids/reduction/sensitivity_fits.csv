@@ -1,0 +1,8 @@
+grid,base,fit,model_id,axis,description,exit_code,seconds,validation_status,max_rhat,min_ess,divergences,max_treedepth_hits,min_bfmi
+reduction,DSP004,base,DSP004,base,"The base fit, refitted in the grid.",0,11.3,passed,1.0052461773678232,692.9617216256985,0,0,0.9502699959514034
+reduction,DSP004,f_zero,DSP004,false_positive_rate,No false-positive flags instead of a rate of 0.000078.,0,12.5,passed,1.0062369309547559,675.6490867766074,0,0,0.8584691568696013
+reduction,DSP004,f_high,DSP004,false_positive_rate,"False-positive rate 0.00012, the August high value, instead of 0.000078.",0,12.9,passed,1.0029306861896727,697.8526944230122,0,0,0.9849477940549867
+reduction,DSP004,wide_reduction,DSP004,reduction_sigma,"Reduction prior widths doubled, to 0.40 and 0.90 on the logit scale.",2,12.6,failed,1.0194723534567984,328.1682216410289,0,0,0.9117743891576214
+reduction,DSP004,error_corr_0.9,DSP004,reduction_error_correlation,Yearly reduction prior errors correlated at 0.9 instead of 0.,0,14.1,passed,1.0085766783448633,1206.7964447531283,0,0,1.0271773026730258
+reduction,DSP004,shift_m0.4,DSP004,calibration_shift,Reduction trajectory shifted by -0.4 on the logit scale.,0,12.5,passed,1.0045995493317548,878.9772893232746,0,0,0.9537714108442574
+reduction,DSP004,shift_p0.4,DSP004,calibration_shift,Reduction trajectory shifted by +0.4 on the logit scale.,0,12.4,passed,1.0034736913468143,638.3351792492754,0,0,0.9820889193368705

@@ -1,0 +1,7 @@
+metric,mean,lo,hi,notes
+livebirths,82232797.0,,,Total livebirths in modelled cells
+recorded_ds,41685.0,,,Births with DS recorded on certificate
+natural_expected_ds,163850.0302188611,,,Morris/de Graaf age-expected DS livebirths before reduction
+expected_ds_livebirths,106902.62075094739,102114.3851210759,111777.6851343592,Posterior expected DS livebirth total (89% ETI)
+aggregate_reduction,0.34755812612208103,,,"1 - true / natural, using posterior mean true total"
+recording_s,0.33935880633251214,0.3244564867011915,0.35457754339759157,Global certificate recording-sensitivity centre; equals overall sensitivity in constant-s models; prior median 0.500; 89% ETI

@@ -1,0 +1,11 @@
+{
+  "name": "reporting",
+  "draws": 4000,
+  "tune": 4000,
+  "chains": 4,
+  "target_accept": 0.99,
+  "prior_predictive_samples": 1000,
+  "posterior_predictive": true,
+  "nuts_sampler": "nutpie",
+  "random_seed": 47
+}

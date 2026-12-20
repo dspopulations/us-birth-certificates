@@ -16,9 +16,6 @@ DSP identifiers record the order of model development. A larger number does not 
 
 For true Down syndrome probability `q`, recording sensitivity `s` and false-positive probability `f`, the recorded probability is `q*s + (1-q)*f`. Certificate counts constrain this recorded probability. External information and structural assumptions constrain its components.
 
-> [!IMPORTANT]
-> September 2026 changes revised the DSP003 calibration solver, the surveillance observation model, prior sampling and validation. August fits record the earlier implementation. Refit them before presenting estimates from the current model. See the [code-review fixes](../../notes/20260905-dsp-code-review-fixes.md).
-
 ## Model roles
 
 | Model | Age resolution | Recording | Prevalence or reduction | Role |
@@ -42,13 +39,27 @@ DSP004 replaces the broad-band approximation with a simpler exact-age reference.
 
 ```bash
 uv run python scripts/fit_core_reduction_model.py DSP004 --profile reporting --render
-uv run python scripts/fit_core_reduction_model.py DSP008 --years 2004-2024 --profile reporting --render
+uv run python scripts/fit_core_reduction_model.py DSP008 --years 2004-2024 --profile reporting --draws 4000 --tune 4000 --target-accept 0.99 --render
 uv run python scripts/fit_core_reduction_model.py --help
 ```
 
 Use a range that crosses the 2004–2015 certificate phase-in to study revision-specific recording. All DSP models use `docs/models/selection_core_reduction/index.qmd`. The CLI copies it into `output/selection_core_reduction/<model_id>/<timestamp>/`. See the [workflow](../modelling-workflow.md) for inputs and checks.
 
 Each posterior draw of the expected total is `sum(N_cell*q_cell)`. Its interval describes uncertainty in expected burden. It does not include the additional uncertainty in the unknown realised count. Older `true_count_*` names are compatibility aliases.
+
+### Sampler settings
+
+These settings passed numerical validation for every model in the [December 2026 refits](../../notes/20261219-dsp-refits.md), with four nutpie chains:
+
+| Models | Draws | Tuning steps | Target acceptance |
+| --- | ---: | ---: | ---: |
+| DSP001–DSP006 | 1,500 | 1,500 | 0.95 |
+| DSP007–DSP009 | 4,000 | 4,000 | 0.99 |
+| DSP010 | 4,000 | 6,000 | 0.995 |
+
+The `reporting` profile gives the first row. Pass `--draws`, `--tune` and `--target-accept` for the others. DSP004 with doubled reduction prior widths needed the DSP010 settings. If a fit fails validation narrowly, fit it once more at the DSP010 settings. A pass shows that the sampler converged, not that the model's assumptions hold.
+
+The refits replace the August 2026 fits, which predate the September 2026 [code-review fixes](../../notes/20260905-dsp-code-review-fixes.md) and have no `validation.json`. The refits have not been reviewed.
 
 ## Reduction-prior sensitivities
 

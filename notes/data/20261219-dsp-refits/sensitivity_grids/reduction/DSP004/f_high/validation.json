@@ -1,0 +1,38 @@
+{
+  "status": "passed",
+  "scope": "numerical_only_not_scientific_validation",
+  "failures": [],
+  "convergence": {
+    "max_rhat": 1.0029306861896727,
+    "min_ess": 697.8526944230122,
+    "rhat_threshold": 1.01,
+    "ess_threshold": 400.0,
+    "rhat_ok": true,
+    "ess_ok": true,
+    "finite_diagnostics": true,
+    "all_ok": true
+  },
+  "checked_variables": [
+    "rho_logit_year",
+    "recording_s_logit",
+    "rho_year",
+    "eta_year",
+    "recording_s",
+    "recording_s_year",
+    "expected_ds_count_year",
+    "expected_ds_count_total"
+  ],
+  "constant_exemptions": [],
+  "divergences": 0,
+  "bfmi": [
+    1.0961319673718948,
+    1.0563212916582434,
+    1.0119456567986855,
+    0.9849477940549867
+  ],
+  "max_treedepth_hits": 0,
+  "max_treedepth_source": "maxdepth_reached",
+  "max_treedepth": 10,
+  "warnings": [],
+  "max_margin_error": 0.0
+}

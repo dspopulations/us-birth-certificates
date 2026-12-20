@@ -1,0 +1,41 @@
+{
+  "status": "passed",
+  "fits": {
+    "DSP009_default_drift/base": {
+      "exit_code": 0,
+      "validation_status": "passed"
+    },
+    "DSP009_default_drift/obs_sigma_0.10": {
+      "exit_code": 0,
+      "validation_status": "passed"
+    },
+    "DSP009_default_drift/obs_sigma_0.20": {
+      "exit_code": 0,
+      "validation_status": "passed"
+    },
+    "DSP009_default_drift/independent_errors": {
+      "exit_code": 0,
+      "validation_status": "passed"
+    },
+    "DSP009_default_drift/non_overlapping": {
+      "exit_code": 0,
+      "validation_status": "passed"
+    },
+    "DSP009_default_drift/level_prior_0.0010": {
+      "exit_code": 0,
+      "validation_status": "passed"
+    },
+    "DSP009_default_drift/level_prior_0.0016": {
+      "exit_code": 0,
+      "validation_status": "passed"
+    },
+    "DSP009_default_drift/equal_years": {
+      "exit_code": 0,
+      "validation_status": "passed"
+    },
+    "DSP009_default_drift/confirmed_only": {
+      "exit_code": 0,
+      "validation_status": "passed"
+    }
+  }
+}

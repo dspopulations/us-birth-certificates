@@ -20,7 +20,6 @@ evidence that recording can fall, not a national recording trend.
 
 from __future__ import annotations
 
-import json
 import math
 from dataclasses import dataclass
 from pathlib import Path
@@ -32,6 +31,12 @@ import xarray as xr
 from dspopulations_us_birth_certificates.intervals import DEFAULT_ETI_PROB
 from dspopulations_us_birth_certificates.selection.core_reduction import (
     DEFAULT_RECORDING_S_DRIFT_SIGMA,
+)
+from dspopulations_us_birth_certificates.selection.run_summaries import (
+    first_fitted_year,
+    interval,
+    validation_status,
+    year_draws,
 )
 
 MODEL_ID = "DSP009"
@@ -147,50 +152,26 @@ def fit_arguments(
     return args
 
 
-def _interval(draws: np.ndarray, prob: float) -> tuple[float, float, float]:
-    tail = (1 - prob) / 2
-    lo, hi = np.quantile(draws, [tail, 1 - tail])
-    return float(np.mean(draws)), float(lo), float(hi)
-
-
-def _year_draws(
-    posterior: xr.Dataset, name: str, year: int, first_year: int
-) -> np.ndarray:
-    """Draws for a calendar year; fits index years from their first fitted year."""
-    if name not in posterior:
-        raise ValueError(f"Posterior has no {name}")
-    values = posterior[name]
-    index = year - first_year
-    if index not in values.year.values:
-        raise ValueError(f"{name} has no year {year}")
-    return values.sel(year=index).values.ravel()
-
-
-def _first_fitted_year(run_dir: Path) -> int:
-    config = json.loads((run_dir / "config.json").read_text())
-    return int(config["year_range"][0])
-
-
 def summarise_run(
     run_dir: Path, scenario: DriftScenario, *, prob: float = DEFAULT_ETI_PROB
 ) -> pd.DataFrame:
     """One row per quantity for a fitted scenario, from its joint draws."""
-    year0 = _first_fitted_year(run_dir)
+    year0 = first_fitted_year(run_dir)
     posterior = xr.open_dataset(run_dir / "idata.nc", group="posterior")
     try:
         first, last = STUDY_YEARS
         start, end = REGISTRY_TREND_YEARS
         livebirths = sum(
-            _year_draws(posterior, "true_count_year", year, year0)
+            year_draws(posterior, "true_count_year", year, year0)
             for year in range(first, last + 1)
         )
         change = (
-            _year_draws(posterior, "true_count_year", last, year0)
-            / _year_draws(posterior, "true_count_year", LAST_ANCHORED_YEAR, year0)
+            year_draws(posterior, "true_count_year", last, year0)
+            / year_draws(posterior, "true_count_year", LAST_ANCHORED_YEAR, year0)
             - 1
         )
-        recording_start = _year_draws(posterior, "recording_s_year", start, year0)
-        recording_end = _year_draws(posterior, "recording_s_year", end, year0)
+        recording_start = year_draws(posterior, "recording_s_year", start, year0)
+        recording_end = year_draws(posterior, "recording_s_year", end, year0)
         recording_trend = (recording_end / recording_start) ** (1 / (end - start)) - 1
         drift_ratio = (
             posterior["recording_s_drift_ratio"].values.ravel()
@@ -200,18 +181,16 @@ def summarise_run(
         quantities = {
             f"expected_livebirths_{first}_{last}": livebirths,
             f"expected_livebirths_change_{LAST_ANCHORED_YEAR}_{last}_pct": 100 * change,
-            f"recording_{last}": _year_draws(
-                posterior, "recording_s_year", last, year0
-            ),
+            f"recording_{last}": year_draws(posterior, "recording_s_year", last, year0),
             "recording_drift_ratio": drift_ratio,
             f"recording_change_{start}_{end}_pct_per_year": 100 * recording_trend,
         }
     finally:
         posterior.close()
-    status = _validation_status(run_dir)
+    status = validation_status(run_dir)
     rows = []
     for quantity, draws in quantities.items():
-        mean, lo, hi = _interval(np.asarray(draws, dtype=float), prob)
+        mean, lo, hi = interval(np.asarray(draws, dtype=float), prob)
         registry = quantity.startswith("recording_change_")
         rows.append(
             dict(
@@ -230,10 +209,3 @@ def summarise_run(
             )
         )
     return pd.DataFrame(rows)
-
-
-def _validation_status(run_dir: Path) -> str:
-    path = run_dir / "validation.json"
-    if not path.exists():
-        return "missing"
-    return str(json.loads(path.read_text()).get("status", "missing"))

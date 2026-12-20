@@ -1,0 +1,33 @@
+{
+  "status": "passed",
+  "fits": {
+    "DSP010/base": {
+      "exit_code": 0,
+      "validation_status": "passed"
+    },
+    "DSP010/shared_trend": {
+      "exit_code": 0,
+      "validation_status": "passed"
+    },
+    "DSP010/loading_fixed_1": {
+      "exit_code": 0,
+      "validation_status": "passed"
+    },
+    "DSP010/without_ca_hypo": {
+      "exit_code": 0,
+      "validation_status": "passed"
+    },
+    "DSP010/without_ca_clpal": {
+      "exit_code": 0,
+      "validation_status": "passed"
+    },
+    "DSP010/without_ca_cleft": {
+      "exit_code": 0,
+      "validation_status": "passed"
+    },
+    "DSP010/without_ca_limb": {
+      "exit_code": 0,
+      "validation_status": "passed"
+    }
+  }
+}

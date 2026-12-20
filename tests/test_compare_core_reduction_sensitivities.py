@@ -43,6 +43,7 @@ def _write_run(
     include_year_specific_posterior: bool = True,
     recording_model: str = "constant",
     posterior_recording_s_slope: float = 0.02,
+    total_metric: str = "expected_ds_livebirths",
 ) -> None:
     tables = run_dir / "tables"
     tables.mkdir(parents=True)
@@ -135,7 +136,7 @@ def _write_run(
                 "hi": np.nan,
             },
             {
-                "metric": "true_ds_livebirths",
+                "metric": total_metric,
                 "mean": true_total,
                 "lo": true_total - true_interval_width / 2.0,
                 "hi": true_total + true_interval_width / 2.0,
@@ -423,6 +424,38 @@ def test_comparison_writes_incomplete_grid_outputs(tmp_path: Path) -> None:
     assert config["reduction_calibration_shift_logit_levels"] == [0.0]
     assert config["sampling_budgets_may_differ"] is True
     assert config["raw_loo_or_waic_compared"] is False
+
+
+def test_comparison_reads_the_expected_count_under_its_old_name(
+    tmp_path: Path,
+) -> None:
+    # August 2026 fits name the expected count by its name before the
+    # September fixes; current fits use expected_ds_livebirths.
+    reference = tmp_path / "reference"
+    f_zero = tmp_path / "f_zero"
+    _write_run(
+        reference,
+        false_positive_rate=7.8e-5,
+        observed_sigma=0.20,
+        extrapolated_sigma=0.45,
+        true_total=44_000.0,
+        total_metric="true_ds_livebirths",
+    )
+    _write_run(
+        f_zero,
+        false_positive_rate=0.0,
+        observed_sigma=0.20,
+        extrapolated_sigma=0.45,
+        true_total=40_000.0,
+    )
+
+    paths = sensitivity.compare_core_reduction_sensitivities(
+        reference, [f_zero], tmp_path / "comparison"
+    )
+
+    summary = pd.read_csv(paths["summary"]).set_index("is_reference")
+    assert summary.loc[True, "true_ds_mean"] == 44_000.0
+    assert summary.loc[False, "true_ds_mean"] == 40_000.0
 
 
 def test_comparison_reports_coherent_calibration_and_posterior_diagnostics(

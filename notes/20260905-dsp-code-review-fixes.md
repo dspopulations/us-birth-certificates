@@ -1,4 +1,7 @@
 > [!NOTE]
+> AI-assisted revision by Claude Code (Opus 5.5), 19 December 2026.
+
+> [!NOTE]
 > Documentation review by Codex (GPT-6), 7 October 2026.
 
 > [!NOTE]
@@ -15,7 +18,10 @@ and must not be presented as results from the revised model.
 - DSP003 now solves its weighted logistic margin with a bracketed Newton
   method. Tests check values against an independent scalar root finder and
   gradients against the implicit derivative. The reproduced wide-age-prior
-  failure now preserves the national reduction margin.
+  failure now preserves the national reduction margin. On 19 December 2026,
+  this gradient was found to be wrong at about a quarter of DSP003's
+  posterior draws. See the [margin solver gradient
+  note](20261219-dsp003-margin-solver-gradient.md) for the cause and fix.
 - Surveillance windows now have a joint observation likelihood. Its default
   correlation comes from the overlap of annual window weights. This is a
   working covariance, not an estimate of the source programmes' error

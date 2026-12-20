@@ -1,0 +1,2 @@
+grid,base,fit,model_id,axis,description,exit_code,seconds,validation_status,max_rhat,min_ess,divergences,max_treedepth_hits,min_bfmi
+reduction,DSP004,wide_reduction,DSP004,reduction_sigma,"Reduction prior widths doubled, to 0.40 and 0.90 on the logit scale.",0,12.2,passed,1.0048069734730272,802.7666916749594,0,0,0.9359291739615414

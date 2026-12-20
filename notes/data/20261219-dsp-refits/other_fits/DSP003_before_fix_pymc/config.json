@@ -1,0 +1,83 @@
+{
+  "model_id": "DSP003",
+  "model_slug": "rho_year_age",
+  "family_id": "selection_core_reduction",
+  "recording_model": "constant",
+  "reduction_model": "year_age",
+  "age_model": "single_year",
+  "recording_drift": "none",
+  "recording_panel": "none",
+  "recorded_definition": "confirmed_or_pending",
+  "theta_model": "morris_double_logistic_by_age_code",
+  "age_endpoint_convention": {
+    "12": "10-12; Morris evaluated at age 12",
+    "50": "50+; Morris evaluated at age 50"
+  },
+  "template_id": "selection_core_reduction",
+  "comparison_parent": "DSP001",
+  "year_range": [
+    2016,
+    2024
+  ],
+  "priors": {
+    "theta_lb_age": [
+      0.00066,
+      0.0007,
+      0.0008399999999999999,
+      0.00148,
+      0.004719999999999999,
+      0.015220000000000001,
+      0.03071
+    ],
+    "reduction_mean": [
+      0.35709795,
+      0.351060991,
+      0.372399148,
+      0.372369506,
+      0.378334462,
+      0.384299418,
+      0.390264374,
+      0.396229331,
+      0.402194287
+    ],
+    "reduction_logit": [
+      -0.5879822659238254,
+      -0.6143787634969711,
+      -0.5219381208727559,
+      -0.5220649509709614,
+      -0.49662360335570505,
+      -0.47133879405445994,
+      -0.446201071705714,
+      -0.421201276432494,
+      -0.3963305336503654
+    ],
+    "reduction_sigma": [
+      0.2,
+      0.2,
+      0.2,
+      0.2,
+      0.45,
+      0.45,
+      0.45,
+      0.45,
+      0.45
+    ],
+    "recording_s_logit": 0.0,
+    "recording_s_sigma": 1.0,
+    "recording_s_year_sigma": 0.35,
+    "recording_s_drift_sigma": 0.06,
+    "reduction_age_step_sigma": 0.1,
+    "false_positive_rate": 7.8e-05,
+    "reduction_source": "data/us-births-reduction-rates-1989-2024.csv",
+    "extrapolated_reduction_start": 2020,
+    "reduction_error_correlation": 0.0,
+    "reduction_calibration_shift_logit": 0.0,
+    "theta_lb_age_used": false,
+    "reduction_prior_enters_likelihood": true,
+    "recording_drift_enters_likelihood": false,
+    "recording_panel_enters_likelihood": false
+  },
+  "surveillance_anchor": null,
+  "anomaly_panel": null,
+  "notes": ""
+}

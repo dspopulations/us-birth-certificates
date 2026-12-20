@@ -1,0 +1,39 @@
+{
+  "status": "failed",
+  "scope": "numerical_only_not_scientific_validation",
+  "failures": [
+    "R-hat, effective sample size or finite-diagnostic check failed"
+  ],
+  "convergence": {
+    "max_rhat": 1.977741980828142,
+    "min_ess": 4.833749140058663,
+    "rhat_threshold": 1.01,
+    "ess_threshold": 400.0,
+    "rhat_ok": false,
+    "ess_ok": false,
+    "finite_diagnostics": true,
+    "all_ok": false
+  },
+  "checked_variables": [
+    "rho_logit_year",
+    "rho_age_step",
+    "recording_s_logit",
+    "rho_year",
+    "eta_year",
+    "recording_s",
+    "recording_s_year",
+    "expected_ds_count_year",
+    "expected_ds_count_total"
+  ],
+  "constant_exemptions": [],
+  "divergences": 0,
+  "bfmi": [
+    0.9937589341998195,
+    1.0444525181581519,
+    1.02656512236413,
+    1.0662099796881384
+  ],
+  "max_treedepth_hits": null,
+  "warnings": [],
+  "max_margin_error": 4.440892098500626e-16
+}

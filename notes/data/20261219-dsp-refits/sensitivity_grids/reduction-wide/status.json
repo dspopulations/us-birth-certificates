@@ -1,0 +1,9 @@
+{
+  "status": "passed",
+  "fits": {
+    "DSP004/wide_reduction": {
+      "exit_code": 0,
+      "validation_status": "passed"
+    }
+  }
+}
