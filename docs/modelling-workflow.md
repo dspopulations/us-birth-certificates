@@ -104,7 +104,16 @@ uv run python scripts/run_dsp009_drift_scenarios.py --dry-run
 uv run python scripts/run_dsp009_drift_scenarios.py
 ```
 
-Each scenario runs the fit command in its own process with the same cohort, years (2004–2024 by default), profile and seed. Runs write to `output/selection_core_reduction/drift_scenarios/<timestamp>/`: `plan.json`, one fit directory per scenario, `drift_scenarios.csv` and `status.json`. The table compares each fit's recording change over 2016–2023 with the pooled registry trend. A failed fit or validation gives a non-zero exit status. The scenarios are allocation checks; report them side by side.
+Each scenario runs the fit command in its own process with the same cohort, years (2004–2024 by default), profile and seed. `--duckdb-path` passes another births database, such as the accepted import candidate, to every fit. Runs write to `output/selection_core_reduction/drift_scenarios/<timestamp>/`: `plan.json`, one fit directory per scenario, `drift_scenarios.csv` and `status.json`. The table compares each fit's recording change over 2016–2023 with the pooled registry trend. A failed fit or validation gives a non-zero exit status. The scenarios are allocation checks; report them side by side.
+
+The sensitivity grids refit a base model and change one assumption in each other fit:
+
+```bash
+uv run python scripts/run_dsp_sensitivities.py --dry-run
+uv run python scripts/run_dsp_sensitivities.py --grids anchor --bases DSP008
+```
+
+The `anchor` grid varies the observation SD, the error correlation between windows, the windows used, the starting prevalence prior, the window weights and the recorded cases, from DSP008 and from DSP009 with the default drift. The `panel` grid gives DSP010 a shared prevalence trend, a fixed loading of one and each set of three controls. The `reduction` grid varies the DSP004 false-positive rate and reduction priors. `--bases` and `--fits` choose a subset, and `--duckdb-path` passes a births database to every fit. Runs write to `output/selection_core_reduction/sensitivity_grids/<timestamp>/`: `plan.json`, one directory per fit under its base, `sensitivity_fits.csv` with each fit's validation, `sensitivity_grid.csv` with each quantity's change from the base, and `status.json`. Audit the anchored fits with `audit_anchored_chain_health.py --strict`. Pass the DSP004 base and its fits to `compare_core_reduction_sensitivities.py` for the fuller table. Report each fit beside its base.
 
 Model comparisons must use compatible cohorts, likelihoods and external-data assumptions. Do not pool draws from calibration scenarios or label their outer range as a credible interval. September changes to the surveillance likelihood and calibration solver require new fits; see the [code-review fixes](../notes/20260905-dsp-code-review-fixes.md).
 

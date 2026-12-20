@@ -49,6 +49,8 @@ ALLOWED_VARYING_PRIORS = frozenset(
         "reduction_calibration_shift_logit",
     }
 )
+# Fits before the September 2026 fixes name the expected count by its old name.
+LEGACY_HEADLINE_NAMES = {"expected_ds_livebirths": "true_ds_livebirths"}
 TOTAL_MEAN_MATERIAL_PERCENT = 5.0
 TOTAL_INTERVAL_WIDTH_MATERIAL_PERCENT = 25.0
 RECORDING_S_MATERIAL_ABSOLUTE = 0.05
@@ -763,6 +765,9 @@ def validate_sensitivity_runs(runs: list[CoreSensitivityRun]) -> None:
 
 def _headline(run: CoreSensitivityRun, metric: str) -> pd.Series:
     table = run.tables["headlines"].set_index("metric")
+    legacy = LEGACY_HEADLINE_NAMES.get(metric)
+    if legacy is not None and metric not in table.index and legacy in table.index:
+        metric = legacy
     if metric not in table.index:
         raise ValueError(f"{run.run_dir} has no {metric!r} headline metric.")
     row = table.loc[metric]
@@ -1005,7 +1010,7 @@ def sensitivity_summary_table(runs: list[CoreSensitivityRun]) -> pd.DataFrame:
         livebirths = _headline(run, "livebirths")
         recorded = _headline(run, "recorded_ds")
         natural = _headline(run, "natural_expected_ds")
-        true_ds = _headline(run, "true_ds_livebirths")
+        true_ds = _headline(run, "expected_ds_livebirths")
         reduction = _headline(run, "aggregate_reduction")
         recording = _headline(run, "recording_s")
         n_births = float(livebirths["mean"])

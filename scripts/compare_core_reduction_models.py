@@ -27,7 +27,7 @@ from dspopulations_us_birth_certificates.selection.priors import (
 )
 
 HEADLINE_METRICS = (
-    "true_ds_livebirths",
+    "expected_ds_livebirths",
     "aggregate_reduction",
     "recording_s",
 )
@@ -61,7 +61,12 @@ def _run_label(run_dir: Path) -> str:
 
 def _headlines(run_dir: Path) -> pd.DataFrame:
     path = _require_file(run_dir / "tables" / "core_headlines.csv")
-    return pd.read_csv(path).set_index("metric")
+    table = pd.read_csv(path).set_index("metric")
+    # Fits before the September 2026 fixes name the expected count by its old
+    # name. Without this, comparisons with them would drop the total silently.
+    if "expected_ds_livebirths" not in table.index:
+        table = table.rename(index={"true_ds_livebirths": "expected_ds_livebirths"})
+    return table
 
 
 def _recording_by_year(run_dir: Path) -> pd.DataFrame:

@@ -82,6 +82,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--chains", type=int)
     parser.add_argument("--target-accept", type=float)
     parser.add_argument("--render", action="store_true")
+    parser.add_argument(
+        "--duckdb-path",
+        type=Path,
+        help="Births database for every fit (default: the fit script's default).",
+    )
     parser.add_argument("--output-dir", type=Path)
     parser.add_argument("--output-root", type=Path)
     parser.add_argument(
@@ -111,6 +116,7 @@ def _overrides(args: argparse.Namespace) -> dict[str, object]:
         "--chains": args.chains,
         "--target-accept": args.target_accept,
         "--render": args.render,
+        "--duckdb-path": args.duckdb_path,
     }
 
 

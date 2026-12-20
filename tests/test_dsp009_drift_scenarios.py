@@ -150,6 +150,23 @@ def test_dry_run_writes_the_plan_without_fitting(tmp_path, monkeypatch):
     assert "--anchor-forecast-flat" in plan["scenarios"][-1]["fit_arguments"]
 
 
+def test_runner_passes_the_database_to_every_fit(tmp_path):
+    database = tmp_path / "births.db"
+    args = runner.parse_args(
+        ["--duckdb-path", str(database), "--output-dir", str(tmp_path / "plan")]
+    )
+    plan = runner.build_plan(args)
+    for scenario in plan["scenarios"]:
+        argv = scenario["fit_arguments"]
+        assert argv[argv.index("--duckdb-path") + 1] == str(database)
+        ns = fit_script.parse_args([*argv, "--output-dir", str(tmp_path / "fit")])
+        assert ns.duckdb_path == database
+    default = runner.build_plan(
+        runner.parse_args(["--output-dir", str(tmp_path / "default")])
+    )
+    assert all("--duckdb-path" not in s["fit_arguments"] for s in default["scenarios"])
+
+
 def test_runner_fits_each_scenario_and_records_status(tmp_path, monkeypatch):
     calls = []
 
