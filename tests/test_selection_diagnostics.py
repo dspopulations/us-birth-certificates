@@ -210,10 +210,38 @@ def test_summary_table_disables_arviz_rounding(monkeypatch) -> None:
         return expected
 
     monkeypatch.setattr(az, "summary", fake_summary)
+    monkeypatch.setattr(
+        diagnostics, "tail_ess", lambda _idata, **_kwargs: expected["ess_tail"]
+    )
 
-    # A stand-in for the DataTree, since az.summary is patched above.
+    # A stand-in for the DataTree, since both consumers are patched above.
     summary = diagnostics.summary_table(object())  # ty: ignore[invalid-argument-type]
 
     assert summary is expected
     assert captured["round_to"] == "none"
     assert diagnostics.convergence_health(summary)["all_ok"] is True
+
+
+def test_summary_table_tail_ess_uses_fixed_quantiles() -> None:
+    """The interval width must not move tail ESS, which gates fit validation."""
+    import arviz as az
+
+    rng = np.random.default_rng(2)
+    draws = {"a": rng.normal(size=(4, 500)), "b": rng.gamma(2, size=(4, 500, 3))}
+    idata = az.from_dict({"posterior": draws})
+
+    # Tail ESS is the smaller of the ESS values at the 11% and 89% quantiles.
+    low, high = (
+        az.ess(idata.posterior.to_dataset(), method="quantile", prob=prob)
+        for prob in (0.11, 0.89)
+    )
+    expected = {"a": min(float(low["a"]), float(high["a"]))} | {
+        f"b[{i}]": min(float(low["b"][i]), float(high["b"][i])) for i in range(3)
+    }
+
+    for hdi_prob in (0.5, 0.89, 0.95):
+        summary = diagnostics.summary_table(idata, hdi_prob=hdi_prob)
+        assert summary["ess_tail"].to_dict() == pytest.approx(expected, rel=1e-12)
+    subset = diagnostics.summary_table(idata, var_names=("b", "absent"))
+    assert list(subset.index) == ["b[0]", "b[1]", "b[2]"]
+    assert subset["ess_tail"].notna().all()

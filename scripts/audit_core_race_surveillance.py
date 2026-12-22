@@ -58,6 +58,7 @@ from dspopulations_us_birth_certificates.selection.data import (
     RACE_UNKNOWN_IDX,
     case_from_map,
 )
+from dspopulations_us_birth_certificates.selection.diagnostics import summary_table
 from dspopulations_us_birth_certificates.selection.priors import RACE_LEVELS
 
 # The second source composition takes the next chart colour after the model
@@ -314,12 +315,8 @@ def _fit_health(run_dir: Path, idata: Any) -> dict[str, Any]:
         raise ValueError(
             f"idata posterior is missing health variables: {sorted(missing_posterior)}"
         )
-    recomputed = az.summary(
-        idata,
-        var_names=list(HEALTH_SUMMARY_VARIABLES),
-        ci_prob=DEFAULT_ETI_PROB,
-        ci_kind="hdi",
-        round_to="none",
+    recomputed = summary_table(
+        idata, var_names=tuple(HEALTH_SUMMARY_VARIABLES), hdi_prob=DEFAULT_ETI_PROB
     )
     if set(summary.index.astype(str)) != set(recomputed.index.astype(str)):
         raise ValueError(

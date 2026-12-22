@@ -895,13 +895,43 @@ def age_curve_table(
 # --------------------------------------------------------------------------- #
 
 
+#: Quantiles for the tail effective sample size. ArviZ 1.3 read its default
+#: interval probability, 0.89, as a quantile. ArviZ 1.4 corrects this and uses
+#: the ends of the interval, 5.5% and 94.5%. The earlier quantiles are kept so
+#: that the validation cutoff and stored summaries stay comparable. See
+#: ``docs/shared-utilities.md``.
+TAIL_ESS_QUANTILES = (0.11, 0.89)
+
+
+def tail_ess(
+    idata: xr.DataTree, *, var_names: tuple[str, ...] | list[str] | None = None
+) -> pd.Series:
+    """Return tail effective sample size, indexed like ``az.summary`` rows."""
+    import arviz as az
+    from arviz_base import dataset_to_dataframe
+
+    ess = az.ess(
+        idata.posterior.to_dataset(),
+        var_names=None if var_names is None else list(var_names),
+        method="tail",
+        prob=TAIL_ESS_QUANTILES,
+    )
+    frame = dataset_to_dataframe(
+        ess.expand_dims(summary=["ess_tail"]), sample_dims=["summary"]
+    )
+    return frame.T["ess_tail"]
+
+
 def summary_table(
     idata: xr.DataTree,
     *,
     var_names: tuple[str, ...] | None = None,
     hdi_prob: float = DEFAULT_HPDI_PROB,
 ) -> pd.DataFrame:
-    """Return ``az.summary`` as a DataFrame (optionally filtered)."""
+    """Return ``az.summary`` as a DataFrame (optionally filtered).
+
+    ``ess_tail`` uses :data:`TAIL_ESS_QUANTILES`, whatever ``hdi_prob`` is.
+    """
     import arviz as az
 
     summary_kwargs = {
@@ -912,12 +942,12 @@ def summary_table(
         # string is required: Python ``None`` falls back to configured rounding.
         "round_to": "none",
     }
-    if var_names is None:
-        return az.summary(idata, **summary_kwargs)
-    available = [n for n in var_names if n in idata.posterior.data_vars]
-    if not available:
-        return az.summary(idata, **summary_kwargs)
-    return az.summary(idata, var_names=list(available), **summary_kwargs)
+    available = None
+    if var_names is not None:
+        available = [n for n in var_names if n in idata.posterior.data_vars] or None
+    summary = az.summary(idata, var_names=available, **summary_kwargs)
+    summary["ess_tail"] = tail_ess(idata, var_names=available)
+    return summary
 
 
 def convergence_health(

@@ -1,4 +1,7 @@
 > [!NOTE]
+> AI-assisted update by Claude Code (Opus 5.6).
+
+> [!NOTE]
 > AI-assisted revision by Claude Code (Opus 5.5).
 
 > [!NOTE]
@@ -6,7 +9,7 @@
 
 # Shared utility contracts
 
-`pyproject.toml` resolves `dse-research-utils` from public tag `v0.19.5` in the [research repository](https://github.com/dseinternational/research). `uv.lock` records the release commit and transitive versions. Install with `uv sync --locked`.
+`pyproject.toml` resolves `dse-research-utils` from public tag `v0.19.6` in the [research repository](https://github.com/dseinternational/research). `uv.lock` records the release commit and transitive versions. Install with `uv sync --locked`.
 
 This package supplies the scientific stack through its core dependencies and the `boosting`, `columnar`, `dependence`, `graphs`, `io`, `jax`, `notebook` and `tuning` extras. Keep repository-only dependencies and development tools in this repository's metadata. The commented local source override points to `../../dseinternational/research/src/python`.
 
@@ -23,7 +26,7 @@ Shared functions perform generic calculations. Local adapters retain the study's
 | `manifest` and `selection.io` | `metadata.provenance` | Selected git fields, package list, source and input hashes, manifest keys; selection also retains raw working-tree status |
 | `file_io` | `storage.files.atomic_write` and mode probe | Atomic JSON/CSV replacement, encoding and umask-derived permissions |
 | `plot_utils.save_fig` and SHAP figure helper | `plot.io.save_styled_figure` | PNG/SVG/CSV names, DPI, tight bounds, unindexed CSV and caller-owned figure closing |
-| Selection validation | Public energy diagnostic and diagnostic-table reductions | Strict R-hat cutoff, inclusive effective-sample-size and energy cutoffs, constant exemptions and failure for missing diagnostics |
+| Selection validation | Public energy diagnostic and diagnostic-table reductions | Strict R-hat cutoff, inclusive effective-sample-size and energy cutoffs, tail effective sample size at the 11% and 89% quantiles, constant exemptions and failure for missing diagnostics |
 
 Change study behaviour in the adapter rather than duplicating a shared implementation. For new generic operations, import the shared function directly. The `repl_utils.py` module remains a notebook compatibility shim.
 
@@ -52,6 +55,14 @@ The [PyMC 6.4 release](https://github.com/pymc-devs/pymc/releases/tag/v6.4.0) fi
 The [v0.19.5 upgrade](https://github.com/dseinternational/research/blob/v0.19.5/docs/migrating-to-0.19.md) moves this project to PyMC 6.5.0, PyTensor 3.4.1 and scikit-learn 1.10.0. PyTensor changed how it combines numeric types. On 12 December 2026 we built separate environments from the old and new Python lockfiles. We ran the full variant C model on the same 216 simulated cells in each. All 15 groups of free parameters kept 64-bit precision. The model gave the same log probability at its starting point and at three nearby points.
 
 We also compared scikit-learn 1.9.1 and 1.10.0 on 5,000 synthetic labels with a fixed random seed. Both versions selected the same 1,000 validation rows. For fixed scores, the ROC and precision-recall curves matched, as did average precision and the area under the ROC curve. This comparison did not retrain a classifier or check stored fits.
+
+The [v0.19.6 upgrade](https://github.com/dseinternational/research/blob/v0.19.6/docs/migrating-to-0.19.md) moves this project to PyMC 6.5.1, h5netcdf 1.9.0, ArviZ 1.4.0 and PyArrow 27.0.0. PyMC 6.5.1 removes the `drop_first` argument from `pm.gp.HSGP`. This project does not use `HSGP`.
+
+[ArviZ 1.4](https://github.com/arviz-devs/arviz-stats/pull/498) corrects the tail effective sample size in `az.summary`. ArviZ 1.3.3 read its default interval probability, 0.89, as a quantile, so it measured the 11% and 89% quantiles. ArviZ 1.4.0 uses the ends of the interval. For an 89% interval these are 5.5% and 94.5%, which are further into the tails. The same draws then give a different value, and the race surveillance audit would reject stored summaries as not matching their traces.
+
+This upgrade keeps the earlier calculation. `selection.diagnostics.summary_table` calculates the column at the 11% and 89% quantiles, and the audit uses the same function. The cutoff of 400 keeps its earlier meaning, but it does not check the outer tails. Changing to the corrected quantiles is a separate study decision. It would need a check of stored fits against the cutoff. Use `summary_table` rather than `az.summary` for validation.
+
+On 22 December 2026 we compared the old and new Python lockfiles in separate environments. The full variant C model gave the same log probability and gradient at four points on 216 simulated cells. For fixed simulated draws, the project's summary matched the one from the old environment. Each environment read the other's trace and Parquet files with the same values. This comparison did not check stored fits.
 
 ## Upgrade evidence
 
