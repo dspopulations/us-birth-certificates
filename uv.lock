@@ -3,12 +3,12 @@ revision = 5
 requires-python = ">=3.14"
 resolution-markers = [
     "python_full_version >= '3.15' and platform_machine == 'x86_64' and platform_python_implementation == 'CPython' and sys_platform == 'linux'",
-    "python_full_version < '3.15' and platform_machine == 'x86_64' and platform_python_implementation == 'CPython' and sys_platform == 'linux'",
     "python_full_version >= '3.15' and platform_machine == 'aarch64' and platform_python_implementation == 'CPython' and sys_platform == 'linux'",
-    "python_full_version < '3.15' and platform_machine == 'aarch64' and platform_python_implementation == 'CPython' and sys_platform == 'linux'",
     "python_full_version >= '3.15' and platform_machine == 'arm64' and platform_python_implementation == 'CPython' and sys_platform == 'darwin'",
-    "python_full_version < '3.15' and platform_machine == 'arm64' and platform_python_implementation == 'CPython' and sys_platform == 'darwin'",
     "python_full_version >= '3.15' and platform_machine == 'AMD64' and platform_python_implementation == 'CPython' and sys_platform == 'win32'",
+    "python_full_version < '3.15' and platform_machine == 'x86_64' and platform_python_implementation == 'CPython' and sys_platform == 'linux'",
+    "python_full_version < '3.15' and platform_machine == 'aarch64' and platform_python_implementation == 'CPython' and sys_platform == 'linux'",
+    "python_full_version < '3.15' and platform_machine == 'arm64' and platform_python_implementation == 'CPython' and sys_platform == 'darwin'",
     "python_full_version < '3.15' and platform_machine == 'AMD64' and platform_python_implementation == 'CPython' and sys_platform == 'win32'",
 ]
 supported-markers = [
@@ -606,8 +606,8 @@ wheels = [
 
 [[package]]
 name = "dse-research-utils"
-version = "0.19.6"
-source = { git = "https://github.com/dseinternational/research.git?subdirectory=src%2Fpython&tag=v0.19.6#e2eb0a1d0134b4f42c01317c4ea709e209197fc0" }
+version = "0.19.7"
+source = { git = "https://github.com/dseinternational/research.git?subdirectory=src%2Fpython&tag=v0.19.7#5bb1992a43a43cf7ea8a7f411f0cffb42e7c7fde" }
 dependencies = [
     { name = "arviz" },
     { name = "arviz-base" },
@@ -693,7 +693,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "beautifulsoup4", specifier = ">=4.12" },
-    { name = "dse-research-utils", extras = ["boosting", "columnar", "dependence", "graphs", "io", "jax", "notebook", "tuning"], git = "https://github.com/dseinternational/research.git?subdirectory=src%2Fpython&tag=v0.19.6" },
+    { name = "dse-research-utils", extras = ["boosting", "columnar", "dependence", "graphs", "io", "jax", "notebook", "tuning"], git = "https://github.com/dseinternational/research.git?subdirectory=src%2Fpython&tag=v0.19.7" },
     { name = "joblib", specifier = ">=1.4.0" },
     { name = "openpyxl", specifier = ">=3.1" },
     { name = "pdfplumber", specifier = ">=0.11.7" },
