@@ -475,9 +475,10 @@ def internal_checks(estimates: pd.DataFrame) -> list[dict[str, str]]:
             issues.append(_issue(str(source_id), "schema", problem))
     keys = ["source_id", "geography_code", "period_start", "period_end", "condition"]
     for key, group in estimates.groupby(keys, sort=True, dropna=False):
-        parts_of_key = tuple(key) if isinstance(key, tuple) else (key,)
-        source_id = str(parts_of_key[0])
-        code, start, end, condition = parts_of_key[1:5]
+        # Grouping by a list of columns gives a tuple key.
+        assert isinstance(key, tuple)
+        source_value, code, start, end, condition = key
+        source_id = str(source_value)
         label = f"{code} {start}-{end} {condition}"
         totals = group[group["stratum_type"] == "total"]
         for column in ("cases", "live_births"):

@@ -182,12 +182,10 @@ def _write_fit(run_dir: Path, *, divergent: bool = False) -> None:
     cells.to_parquet(run_dir / "cells.parquet", index=False)
     idata = _posterior_idata(cells, divergent=divergent)
     idata.to_netcdf(run_dir / "idata.nc")
-    AUDIT.az.summary(
+    AUDIT.summary_table(
         idata,
-        var_names=list(AUDIT.HEALTH_SUMMARY_VARIABLES),
-        ci_prob=AUDIT.DEFAULT_ETI_PROB,
-        ci_kind="hdi",
-        round_to="none",
+        var_names=tuple(AUDIT.HEALTH_SUMMARY_VARIABLES),
+        hdi_prob=AUDIT.DEFAULT_ETI_PROB,
     ).to_csv(run_dir / "summary.csv")
 
 
