@@ -9,7 +9,7 @@
 
 # Shared utility contracts
 
-`pyproject.toml` resolves `dse-research-utils` from public tag `v0.19.6` in the [research repository](https://github.com/dseinternational/research). `uv.lock` records the release commit and transitive versions. Install with `uv sync --locked`.
+`pyproject.toml` resolves `dse-research-utils` from public tag `v0.19.7` in the [research repository](https://github.com/dseinternational/research). `uv.lock` records the release commit and transitive versions. Install with `uv sync --locked`.
 
 This package supplies the scientific stack through its core dependencies and the `boosting`, `columnar`, `dependence`, `graphs`, `io`, `jax`, `notebook` and `tuning` extras. Keep repository-only dependencies and development tools in this repository's metadata. The commented local source override points to `../../dseinternational/research/src/python`.
 
@@ -63,6 +63,8 @@ The [v0.19.6 upgrade](https://github.com/dseinternational/research/blob/v0.19.6/
 This upgrade keeps the earlier calculation. `selection.diagnostics.summary_table` calculates the column at the 11% and 89% quantiles, and the audit uses the same function. The cutoff of 400 keeps its earlier meaning, but it does not check the outer tails. Changing to the corrected quantiles is a separate study decision. It would need a check of stored fits against the cutoff. Use `summary_table` rather than `az.summary` for validation.
 
 On 22 December 2026 we compared the old and new Python lockfiles in separate environments. The full variant C model gave the same log probability and gradient at four points on 216 simulated cells. For fixed simulated draws, the project's summary matched the one from the old environment. Each environment read the other's trace and Parquet files with the same values. This comparison did not check stored fits.
+
+The [v0.19.7 upgrade](https://github.com/dseinternational/research/blob/v0.19.7/docs/migrating-to-0.19.md) raises the shared minimums to versions already in this project's lock. The library's code differs from v0.19.6 only in the version number, and no other locked package changes. `summary_table` still uses the 11% and 89% quantiles.
 
 ## Upgrade evidence
 
