@@ -19,7 +19,9 @@ states the model, uncertainty and limits. Its reproducible command is
 The older CSVs here retain aggregate evidence from earlier exploratory analyses. They
 are not current results, and this documentation review did not regenerate them.
 Their originating scripts are in `scripts/`, and the [research notes](../readme.md)
-describe the assumptions and corrections.
+describe the assumptions and corrections. `scripts/summary_figures.py` and
+`scripts/cooccurring_class_prior.py` write new copies to `figures/` below the output
+root, not to this folder.
 
 The old rendered plots were removed because their estimates, labels or model
 interpretations were superseded. In particular, classifier totals, stage-specific

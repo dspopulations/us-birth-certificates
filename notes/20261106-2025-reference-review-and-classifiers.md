@@ -1,4 +1,7 @@
 > [!NOTE]
+> AI-assisted revision by Claude Code (Opus 5.6).
+
+> [!NOTE]
 > AI-assisted revision by Codex (GPT-6).
 
 # Reference review and classifier extension through 2025
@@ -29,7 +32,7 @@ The 2025 database coverage check found no missing-key substitutions or derivatio
 
 ## Classifier scope
 
-The refit covers `usbc10_m1`, `usbc11_m1`, `usbc10_m1_cn` and `usbc11_m1_cn`. Each model retains its feature list, tuned parameters, target rule, seed 47, stratified 80/20 split and 200-round early-stopping window. No new tuning was run. The other historical variants keep their original periods.
+The refit covers `usbc10_m1`, `usbc11_m1`, `usbc10_m1_cn` and `usbc11_m1_cn`. Each model retains its feature list, tuned parameters, target rule, seed 47, stratified 80/20 split and 200-round early-stopping window. No new tuning was run. The other historical variants keep their original periods. The loader did not then order births that share a date and time, so the seed alone cannot recreate this split.
 
 The 2025 occurrence file contains 834 confirmed, 963 pending and 11,763 unknown recorded statuses. Confirmed-only models exclude pending records. The existing treatment of unknown status is retained. Monthly selection flags keep the existing quota and do not identify verified missed diagnoses.
 

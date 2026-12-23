@@ -1,13 +1,18 @@
 > [!NOTE]
+> AI-assisted revision by Claude Code (Opus 5.6).
+
+> [!NOTE]
 > AI-assisted revision by Codex (GPT-6).
 
 # CDC 2025 layout, references and import validation
+
+Status, 23 December 2026: this describes 2025 before the full import. The [combined import](20261106-cdc-historical-import-audit.md) replaced the live database on 6 November 2026. The SAS-derived baseline is kept in `data/backups/before-cdc-20261106T164938Z/`.
 
 The 2025 import passed validation on 6 November 2026. Its separate database is `data/staging/natality/2025/us_births.db`. It contains 3,619,990 US occurrence records. The live `data/us_births.db` remains unchanged. Its SHA-256 hash before the import and after validation was `9a40368c72ec54a87687d622914d326797d2daf487127d1f025427e170b360ec`.
 
 The import is accepted as a reading of the reviewed source. The project does not yet have the year-specific reference inputs needed for several 2025 modelled estimates. Those values remain NULL. No existing fit, prediction, year range or live database was replaced.
 
-Use the [import guide](../docs/cdc-text-import.md#run-and-validate-2025) for commands. The [2024 audit](20261106-cdc-2024-import-audit.md) documents the preceding comparison with the saved SAS-derived database.
+Use the [import guide](../docs/cdc-text-import.md#combination-and-retries) for commands. The [2024 audit](20261106-cdc-2024-import-audit.md) documents the preceding comparison with the saved SAS-derived database.
 
 ## Source and layout review
 

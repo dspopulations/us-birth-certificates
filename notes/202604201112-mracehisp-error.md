@@ -1,11 +1,13 @@
 > [!NOTE]
+> AI-assisted revision by Claude Code (Opus 5.6).
+
+> [!NOTE]
 > AI-assisted revision by Codex (GPT-6), 7 October 2026.
 
 > [!WARNING]
 > This note was drafted by an AI coding assistant (Claude, Opus 4.7).
-> Numbers were pulled from the live DuckDB on 2026-04-20; SQL is
-> reproducible from the snippets in the appendix. Treat the analysis
-> and the proposed plan as a draft for human review.
+> Numbers were pulled from the live DuckDB on 2026-04-20. Treat the
+> analysis as a draft for human review.
 
 # Audit of the combined race and Hispanic-origin code
 
@@ -23,11 +25,15 @@ The April audit found that `mracehisp = 6` had been treated as a residual or unk
 | 2014 |    75,305 |
 | 2015 |    77,914 |
 
+Prediction columns in the April database:
+
 | Column | Years populated | Source |
 |---|---|---|
 | `p_ds_lb_pred_01` | **2005–2024** (≈99 % per year) | usbc10 + ghosts from a previous broader-window run |
 | `p_ds_lb_pred_02` | 2016–2024 only | usbc11 (training window respected) |
 | `ds_pred_missing` | derived from `p_ds_lb_pred_01` quota → flagged across **2005–2024** | inherits the wider scope |
+
+Births recorded with Down syndrome, by code and year:
 
 |   Year |   `mracehisp = 1` recorded |   `mracehisp = 6` recorded |
 |-------:|---------------------------:|---------------------------:|
@@ -42,7 +48,7 @@ These counts describe the April database. They are not a current validation of t
 
 ## Current resolution
 
-`scripts/duckdb_prepare.py` derives `mrace_c`, `mhisp_c` and `mracehisp_c`. The last variable keeps multi-race as its own category. Unknown values remain missing in the database; the selection cell builder gives them a separate category.
+`src/dspopulations_us_birth_certificates/preparation.py` derives `mrace_c`, `mhisp_c` and `mracehisp_c`. The last variable keeps multi-race as its own category. Unknown values remain missing in the database; the selection cell builder gives them a separate category.
 
 The selection model uses Unknown at index 5 and multi-race at index 6. See the [group-scoping note](20260628-multi-race-selection-group-scoping.md) and [preparation guide](../docs/data-preparation.md). Old six-category model artefacts cannot be read with the current seven-category labels.
 

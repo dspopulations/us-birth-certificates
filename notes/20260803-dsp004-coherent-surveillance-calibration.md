@@ -1,4 +1,7 @@
 > [!NOTE]
+> AI-assisted revision by Claude Code (Opus 5.6).
+
+> [!NOTE]
 > AI-assisted revision by Codex (GPT-6), 7 October 2026.
 
 > [!NOTE]
@@ -10,7 +13,9 @@
 
 Fit results below predate the [September model fixes](20260905-dsp-code-review-fixes.md). They have not been regenerated for this review. Use them to trace decisions, and refit before citing estimates or intervals.
 
-This sensitivity analysis changed the surveillance calibration coherently rather than varying a reduction multiplier alone. `lambda` scales the external prevalence level and `delta` changes its time trajectory. The scenarios are alternatives, not draws from a validated uncertainty distribution.
+Status, 23 December 2026: the [December refits](20261219-dsp-refits.md) repeat the baseline, the strong correlation and the two larger shifts. They do not repeat the other scenarios or the joint corners. No person has reviewed them.
+
+This sensitivity analysis changed the surveillance calibration coherently rather than varying a reduction multiplier alone. `lambda` is the correlation between the yearly errors in the reduction prior, on the logit scale. `delta` shifts every yearly prior centre by the same amount on that scale. The scenarios are alternatives, not draws from a validated uncertainty distribution.
 
 | Scenario | $\lambda$ | $\delta$ | Purpose |
 | --- | ---: | ---: | --- |
@@ -22,10 +27,14 @@ This sensitivity analysis changed the surveillance calibration coherently rather
 | Positive shift, smaller | `0` | `+0.2` | Directional common-level stress |
 | Positive shift, larger | `0` | `+0.4` | Directional common-level stress |
 
+Two joint corners, fitted because the scenarios above changed the total materially:
+
 | Joint corner | $\lambda$ | $\delta$ |
 | --- | ---: | ---: |
 | Strong correlation, larger negative shift | `0.9` | `-0.4` |
 | Strong correlation, larger positive shift | `0.9` | `+0.4` |
+
+Prior simulation of the total by $\lambda$, with no shift:
 
 | $\lambda$ | Prior mean total | Prior 89% interval | Interval width |
 | ---: | ---: | ---: | ---: |
@@ -45,6 +54,8 @@ This sensitivity analysis changed the surveillance calibration coherently rather
 | Positive shift, smaller | `0` | `+0.2` | 41,056 (38,661-43,480) | -7.23% | +4.05% | **Yes: mean** |
 | Positive shift, larger | `0` | `+0.4` | 37,610 (35,023-40,262) | -15.02% | +13.13% | **Yes: mean** |
 
+Recording and missed cases in the same fits:
+
 | Scenario | Mean $s$ | Change in mean $s$ | Model-implied missed true cases, mean (89% ETI) | Missed-count change | Decomposition rule |
 | --- | ---: | ---: | ---: | ---: | --- |
 | Baseline | 0.340 | reference | 29,216 (26,885-31,519) | reference | No |
@@ -54,6 +65,8 @@ This sensitivity analysis changed the surveillance calibration coherently rather
 | Negative shift, smaller | 0.318 | -0.023 | 32,352 (30,066-34,482) | +10.73% | **Yes: missed count** |
 | Positive shift, smaller | 0.367 | +0.027 | 26,019 (23,605-28,454) | -10.94% | **Yes: missed count** |
 | Positive shift, larger | 0.401 | +0.060 | 22,572 (19,997-25,233) | -22.74% | **Yes: $s$ and missed count** |
+
+The joint corners:
 
 | Joint corner | True total, mean (89% ETI) | Mean change | Mean $s$ | Missed true cases, mean (89% ETI) |
 | --- | ---: | ---: | ---: | ---: |

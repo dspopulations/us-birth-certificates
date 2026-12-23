@@ -1,4 +1,7 @@
 > [!NOTE]
+> AI-assisted revision by Claude Code (Opus 5.6).
+
+> [!NOTE]
 > AI-assisted revision by Codex (GPT-6), 7 October 2026.
 
 > [!NOTE]
@@ -9,6 +12,8 @@
 **Original date:** 2 August 2026. Historical research note, revised for clarity in October 2026.
 
 Fit results below predate the [September model fixes](20260905-dsp-code-review-fixes.md). They have not been regenerated for this review. Use them to trace decisions, and refit before citing estimates or intervals.
+
+Status, 23 December 2026: the [December refits](20261219-dsp-refits.md) repeat four of the six scenarios. They do not repeat the cohort-scaled scenario or perfect specificity with wider priors. No person has reviewed them.
 
 This varied the fixed false-positive probability and uncertainty in the annual reduction priors. It tests the consequences of supplied assumptions, rather than estimating the true false-positive rate.
 
@@ -21,6 +26,8 @@ This varied the fixed false-positive probability and uncertainty in the annual r
 | Perfect specificity, independent-wide | `0` | `0.40 / 0.90` | False-positive endpoint crossed with wider independent annual priors |
 | Transported default, independent-wide | `7.8e-5` | `0.40 / 0.90` | Direct reduction-prior-width contrast |
 
+Fitted results by scenario:
+
 | Scenario | True DS livebirths, mean (89% ETI) | ETI width | Recording `s`, mean | Age-year PPC | Seven-band PPC |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Perfect-specificity stress | 44,507 (42,172-46,862) | 4,690 | 0.401 | 194/351 | 1/7 |
@@ -29,6 +36,8 @@ This varied the fixed false-positive probability and uncertainty in the annual r
 | High diagnostic stress | 44,228 (42,020-46,507) | 4,487 | 0.313 | 293/351 | 2/7 |
 | Perfect specificity, independent-wide | 45,685 (41,170-50,119) | 8,950 | 0.391 | 195/351 | 1/7 |
 | Transported default, independent-wide | 45,802 (40,897-50,161) | 9,264 | 0.330 | 283/351 | 1/7 |
+
+Expected false flags at each `f`:
 
 | `f` | Expected false flags | Share of 17,809 observed flags |
 | ---: | ---: | ---: |

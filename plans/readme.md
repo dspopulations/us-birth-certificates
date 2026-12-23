@@ -14,7 +14,7 @@
 
 The study has five aims:
 
-1. Describe the numbers and characteristics of births recorded with Down syndrome from 1989 to 2024. Compare recorded counts with surveillance-based estimates.
+1. Describe the numbers and characteristics of births recorded with Down syndrome from 1989 to 2025. Compare recorded counts with surveillance-based estimates, whose reference data stop at 2024.
 2. Model the recorded Down syndrome checkbox for 2016–2025. Compare feature sets and label definitions, and describe associations with recorded status.
 3. Estimate expected Down syndrome livebirth counts and expected missed counts for 2016–2024 with Bayesian population models. Report uncertainty and sensitivity to external calibration, false positives and recording assumptions.
 4. Describe co-occurring conditions among recorded cases. Explore population estimates only where assumptions about recording within each condition stratum can be stated and tested through sensitivity analyses.

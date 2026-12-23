@@ -14,9 +14,9 @@
 
 Run commands from the repository root after `uv sync --locked`. Prepare `data/us_births.db` as described in [data preparation](data-preparation.md). These commands can require large amounts of memory and time; profiles set defaults, not guarantees of convergence.
 
-The [CDC text import](cdc-text-import.md) builds annual candidates and a combined 1989–2025 database at `data/staging/natality/us_births.db`. The importer does not publish that candidate. Use a separate analysis copy when writing predictions, since a write invalidates the accepted candidate hash. For read-only candidate checks, use `--duckdb-path data/staging/natality/us_births.db` with `fit_model.py` without `--write-predictions`.
+Fitting commands read `data/us_births.db` by default. The [import guide](cdc-text-import.md#optional-exports-and-analysis) explains how it differs from the import candidate. To read the candidate, pass `--duckdb-path data/staging/natality/us_births.db` to `fit_model.py` without `--write-predictions`. A write would change the hash that the import accepted.
 
-The [2025 reference review](../notes/20261106-2025-reference-review-and-classifiers.md) distinguishes classifier inputs from external population-model inputs. Missing 2025 surveillance, reduction and recording references still prevent complete expected-count analyses. The recorded-status classifiers do not use those references.
+Expected-count analyses stop at 2024, because the [lookup tables](data-preparation.md#lookup-tables) have no 2025 rows. The recorded-status classifiers do not use those tables, so they can include 2025.
 
 ## Output locations
 
@@ -42,12 +42,22 @@ The fitting commands (`fit_model.py`, `fit_selection_model.py`, `fit_core_reduct
 | `fit_state_ratio_scenarios.py` | `state_ratio/scenarios/<timestamp>/` |
 | `check_state_ratio_calibration.py` | `state_ratio/calibration/<timestamp>/` |
 | `run_all_selection_variants.py` | Selection runs as above, with logs in `selection/_run_logs/` |
+| `run_dsp009_drift_scenarios.py` | `selection_core_reduction/drift_scenarios/<timestamp>/` |
+| `run_dsp_sensitivities.py` | `selection_core_reduction/sensitivity_grids/<timestamp>/` |
+| `compare_core_reduction_models.py` | `selection_core_reduction/comparisons/<baseline>-vs-<extension>/<timestamp>/` |
+| `compare_core_reduction_sensitivities.py` | `selection_core_reduction/sensitivities/<model_id>/<timestamp>/` |
+| `audit_core_race_surveillance.py` | `selection_core_reduction/audits/DSP004-race-surveillance/<timestamp>/` |
+| `audit_core_reduction_assumptions.py` | `core_reduction_assumption_audit/<timestamp>/` |
+| `audit_anchored_chain_health.py` | `anchored_chain_audit/<timestamp>/` |
+| `selection_yearly.py`, `year_trends.py`, `year_standardised.py`, `year_age_interaction.py`, `previous_model_yearly.py`, `totals_triangulation.py`, `summary_figures.py`, `cooccurring_class_prior.py`, `model_dag_figure.py` | `figures/` |
 
-The batch command accepts `--output-root` and checks that same root when using `--skip-existing`. Selection analysis scripts that call `latest_fit_dir()` also discover runs under the environment root. An explicit `latest_fit_dir(root=...)` still names the selection directory itself.
+The batch command accepts `--output-root` and checks that same root when using `--skip-existing`. It reuses a fit only when the specification, years and profile match and `validation.json` says `passed`. It does not compare `--extra-args`.
 
-Existing command-specific options retain their meanings. For `tune_model.py`, `--output-root` is the tuning directory itself, so the command appends only `<model_id>/`. For `compare_selection_variants.py`, `--root` is the selection directory itself; otherwise `--output-root` or the environment root supplies its `selection/` directory. Comparison results go alongside those fits unless `--output-dir` selects an exact directory. For `compare_variants.py --by-model-id`, `--models-root` takes precedence over `<resolved root>/models/`; `--output` continues to select the comparison CSV, with `comparison.csv` in the working directory as its default.
+Selection analysis scripts that call `latest_fit_dir()` also discover runs under the environment root. An explicit `latest_fit_dir(root=...)` still names the selection directory itself. The function returns the most recently sampled fit. It skips prior-only, failed and unfinished runs, and warns when a fit has no `validation.json`.
 
-Commands print the selected locations. Fit manifests or run configurations record the absolute run directory; tuning also records its absolute root. Copied Quarto reports read their artefacts relative to the run directory, so they can be rendered outside the repository's `output/` tree.
+Existing command-specific options retain their meanings. For `tune_model.py`, `--output-root` is the tuning directory itself, so the command appends only `<model_id>/`. For `compare_selection_variants.py`, `--root` is the selection directory itself; otherwise `--output-root` or the environment root supplies its `selection/` directory. Comparison results go alongside those fits unless `--output-dir` selects an exact directory. `compare_variants.py --by-model-id` searches the `fit_model*/` directories under the resolved root for the newest finished run of each model. It does not find runs saved elsewhere with `--output-dir`. `--output` continues to select the comparison CSV, with `comparison.csv` in the working directory as its default.
+
+Commands print the selected locations. Selection and core fit manifests record the run directory relative to the repository or the home folder. Other run configurations record the absolute run directory; tuning also records its absolute root. Copied Quarto reports read their artefacts relative to the run directory, so they can be rendered outside the repository's `output/` tree.
 
 ## Recorded-status classifiers
 
@@ -61,7 +71,9 @@ uv run python scripts/tune_model.py --help
 uv run python scripts/compare_variants.py --help
 ```
 
-The fit script uses a deterministic stratified training/validation split. When tuning is enabled, tuning, early stopping and reported validation metrics use the same split. Those metrics are tuning diagnostics, not performance on an untouched test set.
+The fit script loads the data once and makes one stratified training/validation split. Rows are ordered by date, time and `id`, so the same seed and data select the same births. Runs made before 23 December 2026 had no fixed order among births with the same date and time, so their splits cannot be recreated from the seed. `predictions_valid.parquet` records the `id` of each validation birth. Treat it as record-level data.
+
+Tuning, early stopping and the reported metrics use the same validation births. Saved parameters come from searches on overlapping births. The metrics are therefore tuning diagnostics in every case, not performance on an untouched test set.
 
 Use the separate nested evaluation command for a fresh training procedure. It starts with all original USBC10 candidate features and ignores saved tuned parameters and historical feature pruning. Each outer test fold stays out of parameter tuning, early stopping and category learning. Inner folds choose the parameters and number of boosting rounds. The final model in each outer fold uses all its training rows and that fixed number of rounds.
 
@@ -72,11 +84,13 @@ uv run python scripts/evaluate_classifier.py --label confirmed --start-year 2025
 
 The defaults use five outer folds, three inner folds and 20 fresh trials per outer fold. Outputs go to `nested_classifier/<label>/<timestamp>/` under the resolved output root. `--output-dir` selects an exact new directory. The command saves settings, trial histories and aggregate metrics without writing predictions to the database. Random folds estimate performance within the selected period. They do not assess transport to future years or validate past M1 fits. See the [November evaluation and sensitivity evidence](../notes/20261108-model-review-evidence.md) for the completed, smaller search on 2025 records.
 
-The CLI writes to `output/fit_model_<profile>/<timestamp>/` by default when a profile is supplied, or `output/fit_model/<timestamp>/` otherwise. `--output-dir` overrides the location. Outputs include configuration, a manifest, metrics, the fitted model, diagnostic tables and plots, and a copied Quarto template.
+The CLI writes to `output/fit_model_<profile>/<timestamp>/` by default when a profile is supplied, or `output/fit_model/<timestamp>/` otherwise. `--output-dir` overrides the location. Outputs include configuration, a manifest, metrics, the fitted model, diagnostic tables and plots, and a copied Quarto template. `parameter_source` in `config.json` and `run_config.json` states where the hyperparameters came from. With `--render`, the command exits with status 1 if the report does not render.
 
-To refit with saved parameters, pass `--no-optimize --prior-best-params <params.json>` and the intended `--model-id`. The parameters file must match that model. The 2025 refit retains the existing features and parameters while expanding the fitted cohort; it does not reuse the earlier fitted trees.
+Permutation importances are weighted to represent all validation births. Do not compare them with tables made before 23 December 2026, which had no weights.
 
-`--write-predictions` changes the DuckDB database. It writes scores and quota-based `ds_pred_missing*` flags for the selected model. A flag identifies a selected high-scoring birth, not a validated missed diagnosis. The quota makes the selected count depend on the recorded count.
+To refit with saved parameters, pass `--no-optimize` and the intended `--model-id`. The command then uses the parameters registered for that model. `--prior-best-params <params.json>` replaces them; the file must match the model. The 2025 refit retains the existing features and parameters while expanding the fitted cohort; it does not reuse the earlier fitted trees.
+
+`--write-predictions` changes the DuckDB database. It writes scores and quota-based `ds_pred_missing*` flags for the selected model. A flag identifies a selected high-scoring birth, not a validated missed diagnosis. The quota makes the selected count depend on the recorded count. In each year and month, the quota is 1.5 times the recorded count, rounded up. The multiplier is an assumption. Births with unknown recorded status can receive a score but are never flagged. Equal scores are settled by `id`. The new scores and flags replace the old ones in one transaction, so a failed write leaves the old values in place.
 
 ## Aggregate Bayesian models
 
@@ -100,6 +114,8 @@ uv run python scripts/compare_core_reduction_models.py --help
 uv run python scripts/compare_core_reduction_sensitivities.py --help
 ```
 
+With `--strict`, the chain audit exits 1 unless every run is CLEAN. It also fails when it finds no fits, or when a named directory holds no fit. INCOMPLETE means that a run has missing or infinite draws, or only one chain. Both comparison scripts read `validation.json` and warn about an unhealthy fit. The sensitivity envelope leaves such a fit out and names it.
+
 The DSP009 recording-drift scenarios refit that model with no drift, the default drift, a wider drift and a flat prevalence forecast:
 
 ```bash
@@ -107,7 +123,7 @@ uv run python scripts/run_dsp009_drift_scenarios.py --dry-run
 uv run python scripts/run_dsp009_drift_scenarios.py
 ```
 
-Each scenario runs the fit command in its own process with the same cohort, years (2004–2024 by default), profile and seed. `--duckdb-path` passes another births database, such as the accepted import candidate, to every fit. Runs write to `output/selection_core_reduction/drift_scenarios/<timestamp>/`: `plan.json`, one fit directory per scenario, `drift_scenarios.csv` and `status.json`. The table compares each fit's recording change over 2016–2023 with the pooled registry trend. A failed fit or validation gives a non-zero exit status. The scenarios are allocation checks; report them side by side.
+Each scenario runs the fit command in its own process with the same cohort, years (2004–2024 by default), profile and seed. `--duckdb-path` passes another births database, such as the accepted import candidate, to every fit. Runs write to `output/selection_core_reduction/drift_scenarios/<timestamp>/`: `plan.json`, one fit directory per scenario, `drift_scenarios.csv` and `status.json`. The table compares each fit's recording change over 2016–2023 with the pooled registry trend, and the command rewrites it after every fit. `--years` must cover 2016–2024. A failed fit or validation gives a non-zero exit status. The scenarios are allocation checks; report them side by side.
 
 The sensitivity grids refit a base model and change one assumption in each other fit:
 
@@ -130,6 +146,8 @@ uv run python scripts/compare_selection_variants.py --help
 uv run python scripts/run_selection_sensitivity.py
 ```
 
+The fit command writes `validation.json` and exits with status 2 when the numerical checks fail. The fit is kept.
+
 The sensitivity command fits the full three-stage model against the same recorded counts in every scenario. It changes baseline prevalence, recording, termination or false positives one family at a time. These stress tests are specified in `selection/sensitivity.py`; they are not confidence ranges from external studies. Defaults use four chains with 1,500 tuning and 1,500 retained draws per chain. Results go to `selection_sensitivity/<timestamp>/` under the resolved output root. `--scenarios` selects named cases and `--output-dir` selects an exact new directory.
 
 Each case saves numerical validation, annual and total estimates, replicated-count checks and recording-anchor diagnostics. The command combines cells with identical model probabilities, which leaves the posterior unchanged. Clinical-stratum checks need the original cells and are not part of this study. A failed numerical check remains visible and gives a non-zero exit status after all cases finish. Read the [evidence note](../notes/20261108-model-review-evidence.md) before interpreting the estimates.
@@ -140,34 +158,25 @@ Each case saves numerical validation, annual and total estimates, replicated-cou
 
 ```bash
 uv run python scripts/fit_state_ratio_model.py --prior-only
-uv run python scripts/fit_state_ratio_model.py --draws 4000 --tune 2000 --target-accept 0.99
+uv run python scripts/fit_state_ratio_model.py
 uv run python scripts/fit_state_ratio_model.py --help
 ```
 
 The command reads the tracked CDC WONDER extracts and the [surveillance tables](surveillance-data.md) under `data/`. It does not need `data/us_births.db`. Rebuild the surveillance tables first if their sources changed.
 
-Run the prior-only command first and read `prior_ranges.csv`. The prior ranges should cover the observed ranges. Then inspect `validation.json`, `manifest.json` and `tables/fit_checks.csv` before reading any estimate. At the profile default a fit can fail numerical validation by a narrow margin, so the fit command above sets more draws and a higher target acceptance. Report scenario fits side by side.
+Run the prior-only command first and read `prior_ranges.csv`. The prior ranges should cover the observed ranges. Then read `validation.json`, `manifest.json` and `tables/fit_checks.csv` before any estimate.
+
+Three more commands check the model:
 
 ```bash
-uv run python scripts/check_state_ratio_heldout.py --draws 4000 --tune 2000 --target-accept 0.99
-uv run python scripts/check_state_ratio_heldout.py --help
+uv run python scripts/check_state_ratio_heldout.py
+uv run python scripts/fit_state_ratio_scenarios.py
+uv run python scripts/check_state_ratio_calibration.py --jobs 4
 ```
 
-The held-out command refits the model once for each state with a programme, and twice for the years after 2020. It then fits every count once. It compares that fit with the annual registries, with the totals of other releases, with counts by maternal age and race, and with two linked studies. `--check` selects one or more of the six checks. The command accepts `--output-root` and `--output-dir` as the fit command does. Read `status.json` first. Then read the summaries as the [inventory](models/README.md#held-out-checks) describes.
+By default, the state ratio commands keep 4,000 draws per chain after 2,000 tuning steps, because this model can fail numerical validation with fewer. `--output-dir` must name a new or empty directory.
 
-```bash
-uv run python scripts/fit_state_ratio_scenarios.py --draws 4000 --tune 2000 --target-accept 0.99
-uv run python scripts/fit_state_ratio_scenarios.py --help
-```
-
-The scenario command refits the model under each scenario of the design and sets the fits side by side. `--scenario` selects one or more scenarios, and the main fit always runs. Read `status.json` and `scenarios.csv` first. Then read `headline.csv` and `state_shifts.csv` as the [inventory](models/README.md#scenarios) describes. Do not pool draws across scenarios.
-
-```bash
-uv run python scripts/check_state_ratio_calibration.py --jobs 4 --draws 4000 --tune 2000 --target-accept 0.99
-uv run python scripts/check_state_ratio_calibration.py --help
-```
-
-The calibration command draws every parameter from the model's priors, simulates counts on the real design and fits them. It records where each true value ranks among the posterior draws and how often the intervals hold it. It tests the code and the sampler, not the model's assumptions. Read `status.json` and `simulations.csv` first, because some simulated counts are hard to sample. Then read `variables.csv` as the [inventory](models/README.md#simulation-based-calibration) describes. Every state ratio command takes `--level-form` to choose the form of the state levels. The default is `non_centred`.
+Read `status.json` first in each run. The inventory explains the [held-out checks](models/README.md#held-out-checks), the [scenarios](models/README.md#scenarios) and the [calibration](models/README.md#simulation-based-calibration). Report scenario fits side by side and do not pool draws across scenarios.
 
 ## Descriptive and classifier comparisons
 
@@ -251,11 +260,15 @@ and limits.
 
 ```bash
 uv run python scripts/analyse_descriptive.py --render
-uv run python scripts/analyse_predicted.py --years 2016-2024 --render
+uv run python scripts/analyse_predicted.py --render
 uv run python scripts/compare_predicted.py --help
 ```
 
-The descriptive report queries recorded births. The predicted and comparison reports describe classifier-selected cohorts. Their distributions cannot be treated as the characteristics of all missed Down syndrome births.
+The descriptive report queries recorded births. It covers 1989 to 2024 by default, because the reference series for expected counts end in 2024. Use `--years` for another range that ends in 2014 or later.
+
+The predicted and comparison reports describe births that a classifier selected. Their distributions cannot be treated as the characteristics of all missed Down syndrome births. By default, `analyse_predicted.py` covers the training years of the registered models that write the flag column. `compare_predicted.py` needs two complete runs for the same years.
+
+All three reports are local working files. Their tables and figures can show counts from 1 to 9, so do not publish them. See the rule on [small counts](data-preparation.md#small-counts-in-published-tables).
 
 ## Report rendering
 

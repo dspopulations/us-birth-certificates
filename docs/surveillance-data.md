@@ -128,7 +128,7 @@ uv run python scripts/protect_wonder_tables.py
 uv run python scripts/protect_wonder_tables.py --check
 ```
 
-The check reads the tracked tables only. It fails if any hidden count has fewer than five possible values left. That includes the sum of a merged group's hidden cells, a hidden total over all years and what remains of a total. It also uses what a status tells the reader: `suppressed` means 1 to 9, and `withheld` means 10 or more. It reports how many counts fail and names no state. It covers these four tables and the national counts by maternal group. It does not read text, so do not quote a state total or rate that the tables withhold.
+The check reads the tracked tables only. It fails if any hidden count has fewer than five possible values left. That includes the sum of a merged group's hidden cells, a hidden total over all years and what remains of a total. It also uses what a status tells the reader: `suppressed` means 1 to 9, and `withheld` means 10 or more. It reports how many counts fail and names no state. It covers these four tables and the national counts by maternal group. It does not read text, so do not quote a state total or rate that the tables withhold. The test suite also reads every other tracked table with certificate counts by state. It fails if one shows a count for a period that includes a hidden year, or if a table by state and race differs from the tracked one.
 
 ### Raw extracts
 

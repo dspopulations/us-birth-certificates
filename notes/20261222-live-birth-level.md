@@ -84,8 +84,8 @@ Eleven NBDPN releases give cases and births under and over 35, for windows from 
 | | Outcomes and case finding unchanged | 22 | −1.9% | −5.6% to +2.3% | −3.3% |
 | | Exclude terminations in both | 16 | −8.2% | −16.7% to +0.9% | −4.9% |
 | | Without five unusual states | 24 | −3.5% | −6.1% to −1.2% | −4.2% |
-| 2016–2020 to 2018–2022 | All | 30 | −4.3% | −7.9% to −1.2% | −3.2% |
-| | Outcomes and case finding unchanged | 28 | −4.3% | −8.1% to −1.0% | −2.9% |
+| 2016–2020 to 2018–2022 | All, before Michigan's correction | 30 | −4.3% | −7.9% to −1.2% | −3.2% |
+| | Outcomes and case finding unchanged, before Michigan's correction | 28 | −4.3% | −8.1% to −1.0% | −2.9% |
 | 2012–2016 to 2018–2022 | All | 34 | −6.2% | −11.5% to −1.5% | −6.2% |
 | | Outcomes and case finding unchanged | 25 | −4.9% | −8.6% to −0.8% | −5.9% |
 

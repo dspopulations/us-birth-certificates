@@ -1,7 +1,12 @@
 > [!NOTE]
+> AI-assisted revision by Claude Code (Opus 5.6).
+
+> [!NOTE]
 > AI-assisted revision by Codex (GPT-6).
 
 # CDC source audit and 2024 import pilot
+
+Status, 23 December 2026: this describes the pilot before the full import. All 37 years now have reviewed layouts. The [combined import](20261106-cdc-historical-import-audit.md) replaced the live database on 6 November 2026. The SAS-derived baseline is kept in `data/backups/before-cdc-20261106T164938Z/`.
 
 The full 2024 CDC import passed its source checks and comparison with the saved SAS-derived database on 6 November 2026. The live `data/us_births.db` was opened read-only. Its SHA-256 hash matched before and after the work.
 

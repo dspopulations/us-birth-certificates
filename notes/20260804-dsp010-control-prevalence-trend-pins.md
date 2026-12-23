@@ -1,4 +1,7 @@
 > [!NOTE]
+> AI-assisted revision by Claude Code (Opus 5.6).
+
+> [!NOTE]
 > AI-assisted revision by Codex (GPT-6), 7 October 2026.
 
 > [!NOTE]
@@ -9,6 +12,8 @@
 **Original date:** 4 August 2026. Historical research note, revised for clarity in October 2026.
 
 Fit results below predate the [September model fixes](20260905-dsp-code-review-fixes.md). They have not been regenerated for this review. Use them to trace decisions, and refit before citing estimates or intervals.
+
+Status, 23 December 2026: the [December refits](20261219-dsp-refits.md) repeat the pinned `DSP010` fits, but not the unpinned one. The Texas trends have not been refitted. No person has reviewed them.
 
 This fitted annual Texas Birth Defects Registry counts to supply control-condition trends for `DSP010`. The registry uses medical-record surveillance rather than the live-birth certificate anomaly item as its main diagnostic source. That reduces one source of circularity, but does not make a Texas trend an exact national trend.
 
@@ -25,11 +30,15 @@ The analysis fitted quasi-Poisson log-linear trends with a birth-denominator off
 | `ca_gast` gastroschisis | `-0.03798` | `0.00533` | `0.73` | `-12.5%` at 2016, z = `-1.7` | yes |
 | `reference_ds` Down syndrome | `+0.00130` | `0.00392` | `1.56` | `+13.1%` at 2018, z = `+2.7` | never |
 
+Hypospadias, fitted to three periods:
+
 | Fit | Slope, log/yr | Dispersion |
 | --- | ---: | ---: |
 | 2010-2018 | `+0.02347 ± 0.00426` | `1.47`, a line fits |
 | 2019-2022 | `+0.01611 ± 0.01234` | `0.65`, a line fits |
 | 2010-2022 | `+0.00524 ± 0.00453` | **`5.01`, a line does not fit** |
+
+National pooled trends beside Texas trends over the two latest pooled periods:
 
 | Condition | National, log/yr | Texas, log/yr | |
 | --- | ---: | ---: | :--- |
@@ -50,6 +59,8 @@ The whole-window hypospadias series did not fit a simple linear trend well. It r
 | `ca_clpal` | `-8.02%` | `-0.71%` | `-7.32%` |
 | `ca_cleft` | `-2.25%` | `-1.69%` | `-0.56%` |
 | `ca_limb` | `-13.79%` | `-3.89%` | `-9.91%` |
+
+`DSP010` refitted without pins, with pins, and with pins and γ fixed at zero:
 
 | | Unpinned | Pinned | Pinned, γ = 0 |
 | --- | ---: | ---: | ---: |

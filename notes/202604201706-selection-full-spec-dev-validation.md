@@ -1,4 +1,7 @@
 > [!NOTE]
+> AI-assisted revision by Claude Code (Opus 5.6).
+
+> [!NOTE]
 > AI-assisted revision by Codex (GPT-6), 7 October 2026.
 
 > [!WARNING]
@@ -30,6 +33,8 @@ This was a development fit of the early selection model. Its priors and recordin
 | min ESS bulk across RVs | 100 | ≥ 400 |
 | min ESS tail across RVs | 188 | ≥ 400 |
 
+Posterior correlation between `eta_term_race` (termination) and `s_race` (recording):
+
 | race | \|r\| | interpretation |
 |---|---:|---|
 | NH White | 0.02 | low marginal correlation |
@@ -39,6 +44,8 @@ This was a development fit of the early selection model. Its priors and recordin
 | Hispanic | 0.08 | low marginal correlation |
 | Unknown | 0.15 | low marginal correlation |
 
+`eta_term_race` (termination), logit scale:
+
 | race | mean | 94% HDI |
 |---|---:|---|
 | NH White | −0.26 | [−0.61, +0.06] |
@@ -47,6 +54,8 @@ This was a development fit of the early selection model. Its priors and recordin
 | NH Asian | +0.00 | [−0.36, +0.42] |
 | Hispanic | −0.47 | [−0.84, −0.14] |
 | Unknown | −0.02 | [−0.36, +0.34] |
+
+`s_race` (recording), logit scale:
 
 | race | mean | 94% HDI |
 |---|---:|---|

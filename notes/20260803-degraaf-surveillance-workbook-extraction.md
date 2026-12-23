@@ -1,4 +1,7 @@
 > [!NOTE]
+> AI-assisted revision by Claude Code (Opus 5.6).
+
+> [!NOTE]
 > AI-assisted revision by Codex (GPT-6), 7 October 2026.
 
 > [!NOTE]
@@ -9,6 +12,8 @@
 **Original date:** 3 August 2026. Historical research note, revised for clarity in October 2026.
 
 Fit results below predate the [September model fixes](20260905-dsp-code-review-fixes.md). They have not been regenerated for this review. Use them to trace decisions, and refit before citing estimates or intervals.
+
+Status, 23 December 2026: the [December refits](20261219-dsp-refits.md) include new fits of `DSP004`, `DSP006`, `DSP007` and `DSP008`, and of `DSP008` under other observation SDs. No person has reviewed them.
 
 The audit reconstructed the de Graaf workbook, checked race denominators and used its pooled surveillance series to build anchored models. It separates the workbook's observed surveillance prevalence from fitted correction factors and projections.
 
@@ -22,6 +27,8 @@ The audit reconstructed the de Graaf workbook, checked race denominators and use
 | `O ==` centred five-year sum of `C` | exact |
 | `R == L` | `0.000e+00` |
 
+Reporting-fraction lines refitted by race, with their error against the workbook's typed coefficients:
+
 | Race | n | Slope refit | Rel. error | Intercept refit | Rel. error | R² |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | nhw | 15 | `0.001692095` | `2.2e-13` | `0.421962462` | `1.3e-15` | `0.704` |
@@ -30,6 +37,8 @@ The audit reconstructed the de Graaf workbook, checked race denominators and use
 | as/pi | 15 | `0.001836718` | `2.2e-14` | `0.320411014` | `1.7e-16` | `0.137` |
 | ai/an | 15 | `0.009189841` | `2.7e-14` | `0.335633908` | `3.3e-16` | `0.318` |
 | pooled | 15 | `0.001714238` | `2.3e-13` | `0.366315772` | `1.5e-16` | `0.762` |
+
+Years in which `G` is observed or fitted:
 
 | Years | Reporting fraction `G` |
 | --- | --- |
@@ -60,11 +69,15 @@ Multi-race handling and Pacific Islander grouping differed across source denomin
 | 2016 | 2014–2018 | `19,609,281` | `13.1618` | `5,161.9` | `2,072.4` | `0.4015` | `2.9%` |
 | 2018 | 2016–2020 | `18,999,754` | `13.4780` | `5,121.6` | `2,060.8` | `0.4024` | `3.1%` |
 
+Expected total for 2016–2024 under three ways to extend the anchor:
+
 | Anchor basis | Prevalence/10⁴ | Expected total | vs `DSP004` |
 | --- | ---: | ---: | ---: |
 | 2016 window held flat | `13.1618` | `44,128` | `-0.3%` |
 | 2018 window held flat | `13.4780` | `45,189` | `+2.1%` |
 | Log-linear trend extrapolated | `13.539` | `45,393` | `+2.6%` |
+
+Prevalence implied by the workbook's estimated true counts:
 
 | Year | Implied true prevalence /10⁴ (col H) | Mean `G` |
 | --- | ---: | ---: |
@@ -85,12 +98,16 @@ A five-year window ending in 2020 constrains years through 2020 even when its la
 | 15 windows, mid-2000 to 2014 | **`0.3793`**, sd `0.0047` |
 | 2 windows, 2016 and 2018 | **`0.4019`** |
 
+Regressions of that fraction:
+
 | Model of the pooled reporting fraction | Coefficient | R² |
 | --- | ---: | ---: |
 | Linear trend in year | `+0.001219` | `0.560` |
 | Revised-certificate coverage | `+0.015561` | `0.439` |
 | **Step at 2015** | `+0.022668` | **`0.746`** |
-| Linear trend, 2000–2014 only | `+0.000563` |, |
+| Linear trend, 2000–2014 only | `+0.000563` | n/a |
+
+Data limits by first year of the fit:
 
 | Start | Anomaly status unknown | Race unknown | Source field | Confirmed/pending |
 | --- | ---: | ---: | --- | --- |
@@ -111,6 +128,8 @@ The certificate revision was adopted over several years. Early unrecorded or unk
 | `DSP004`, 2004–2024 | `45,866` [`44,566`–`47,155`] | `5.64%` | `0.3271` |
 | **`DSP006`, 2004–2024** | **`44,505`** [`43,219`–`45,814`] | **`5.83%`** | `0.3379` revised / `0.2954` unrevised |
 
+The same fits beside the surveillance-anchored models, 2004–2024 unless stated:
+
 | Fit | Level from | `s` | 2016–2024 total | ETI width |
 | --- | --- | --- | ---: | ---: |
 | `DSP004`, 2016–2024 (frozen) | reduction CSV | `0.3402` | `44,255` [`41,934`–`46,565`] | `10.46%` |
@@ -118,6 +137,8 @@ The certificate revision was adopted over several years. Early unrecorded or unk
 | `DSP006` | reduction CSV | `0.3379` / `0.2954` | `44,505` [`43,219`–`45,814`] | `5.83%` |
 | `DSP007` | **surveillance** | `0.3254` | `45,487` [`44,804`–`46,240`] | `3.16%` |
 | **`DSP008`** | **surveillance** | `0.3347` / `0.2970` | **`44,589`** [`43,952`–`45,231`] | **`2.87%`** |
+
+Totals by surveillance observation SD, from short development fits:
 
 | Surveillance observation SD | 2016–2024 total | ETI width |
 | --- | ---: | ---: |

@@ -1,4 +1,7 @@
 > [!NOTE]
+> AI-assisted revision by Claude Code (Opus 5.6).
+
+> [!NOTE]
 > AI-assisted revision by Codex (GPT-6), 7 October 2026.
 
 > [!NOTE]
@@ -9,6 +12,8 @@
 **Original date:** 3 August 2026. Historical research note, revised for clarity in October 2026.
 
 Fit results below predate the [September model fixes](20260905-dsp-code-review-fixes.md). They have not been regenerated for this review. Use them to trace decisions, and refit before citing estimates or intervals.
+
+Status, 23 December 2026: the [December refits](20261219-dsp-refits.md) replace the August fits of every model reviewed here. They do not repeat the note's other calculations. No person has reviewed them.
 
 This review compared the evidence and assumptions behind the core model family. Later work added surveillance-anchored models, explicit post-anchor recording drift and an anomaly panel. The [September fixes](20260905-dsp-code-review-fixes.md) addressed several implementation findings. The old completed task lists are removed here.
 

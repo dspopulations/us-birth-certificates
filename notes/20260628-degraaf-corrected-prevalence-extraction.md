@@ -23,6 +23,8 @@ The corrected extraction distinguished observed surveillance prevalence from a w
 | **G** | recording fraction with gaps filled by a per-race **linear regression** | 2000–2024 |
 | H, **I** | estimated **true** count, true prevalence /10k (`= C/G`, then `/D × 10⁴`) | 2000–2024 |
 
+Recording-fraction lines read from the workbook's chart formulas:
+
 | group | intercept (2000) | slope / yr |
 | --- | --- | --- |
 | nhw | 0.421962 | 0.001692 |
@@ -30,6 +32,8 @@ The corrected extraction distinguished observed surveillance prevalence from a w
 | his | 0.316339 | 0.001981 |
 | as/pi | 0.320411 | 0.001837 |
 | ai/an | 0.335634 | 0.009190 |
+
+Columns of the extracted file:
 
 | column | source col | notes |
 | --- | --- | --- |
@@ -40,12 +44,16 @@ The corrected extraction distinguished observed surveillance prevalence from a w
 | `est_true_count`, `est_true_prev_per10k` | H, I | Gert's estimated **true** count / prevalence /10k (all years) |
 | `surveillance_prev_per10k` | R/L | surveillance prevalence /10k; **blank** for 2015, 2017, 2019–2024 |
 
+True prevalence per 10,000 births in 2024, our projection beside the workbook's:
+
 | group | 2024 ours | 2024 Gert (col I) |
 | --- | --- | --- |
 | NH White | 14.13 | 11.67 |
 | NH Black | 16.27 | 12.69 |
 | NH Asian/PI | 10.38 | 7.39 |
 | Hispanic | 17.44 | 15.74 |
+
+Development fits under each anchor:
 
 | anchor | total true DS 2016–2024 | 95% CI |
 | --- | --- | --- |

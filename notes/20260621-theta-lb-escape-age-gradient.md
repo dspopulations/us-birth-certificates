@@ -16,6 +16,8 @@ The early selection model produced large totals while moving the natural-rate pa
 | B (tight η_term) | 247,382 [225,508–269,935] | 0.936 | 0.064 | 0.062 | 1.02 | 82 |
 | C (default) | 235,912 [219,586–254,246] | 0.892 | 0.108 | 0.064 | 1.01 | 215 |
 
+Natural-rate posterior against its Morris prior, variant A:
+
 | age | Morris prior | posterior | (post−prior)/σ |
 |---|---|---|---|
 | <20 | 0.00066 | 0.00197 | +10.9σ |
@@ -25,6 +27,8 @@ The early selection model produced large totals while moving the natural-rate pa
 | 35–39 | 0.00472 | 0.01749 | +13.2σ |
 | 40–44 | 0.01522 | 0.05249 | +12.8σ |
 | 45+ | 0.03071 | 0.05324 | +5.7σ |
+
+Recorded rate by age against the Morris rate:
 
 | age | N frac | R/N | Morris | (R/N)/Morris = η·s |
 |---|---|---|---|---|
@@ -38,9 +42,13 @@ The early selection model produced large totals while moving the natural-rate pa
 
 `R/N` is recorded births over all births. On 23 December 2026 we removed the recorded counts, `R`. They leave out births with an unknown clinical field, so beside the national counts they gave [small counts](../docs/data-preparation.md#small-counts-in-published-tables).
 
+Approximate η by age if the natural rate stays at Morris and `s` is the same at every age:
+
 | <20 | 20–24 | 25–29 | 30–34 | 35–39 | 40–44 | 45+ |
 |---|---|---|---|---|---|---|
 | ~0.99 | ~0.86 | ~0.75 | ~0.57 | ~0.49 | ~0.49 | ~0.34 |
+
+The three variants after the revision:
 
 | variant | total true DS 2016–24 | agg η | reduction | agg s |
 |---|---|---|---|---|
