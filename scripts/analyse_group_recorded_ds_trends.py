@@ -51,6 +51,11 @@ from dspopulations_us_birth_certificates.file_io import (
 )
 from dspopulations_us_birth_certificates.ingest.layouts import sha256
 from dspopulations_us_birth_certificates.plot_colours import RACE_COLOURS
+from dspopulations_us_birth_certificates.small_counts import (
+    HIDDEN_HIGH,
+    HIDDEN_LOW,
+    UNPUBLISHED,
+)
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
@@ -198,6 +203,28 @@ def with_all(cells):
     return pd.concat([cells, total.assign(group="All")], ignore_index=True)
 
 
+def merge_small_groups(cells):
+    """Join groups in any year when one has 1 to 9 recorded births.
+
+    Leaving out that group alone would not hide its count, because the other
+    groups and the total give it back. So the group joins the next smallest,
+    and only their sum is shown. Trends use the groups as they were.
+    """
+    cells = cells.copy()
+    recorded = cells.groupby(["year", "group"]).recorded.sum()
+    for year in recorded.index.unique("year"):
+        counts = recorded.loc[year].sort_values(kind="stable")
+        if not counts.between(HIDDEN_LOW, HIDDEN_HIGH).any():
+            continue
+        # Take the smallest groups, at least two, until their sum can be shown.
+        size = max(2, int((counts.cumsum() <= HIDDEN_HIGH).sum()) + 1)
+        joined = [group for group in ORDER if group in counts.index[:size]]
+        rows = (cells.year == year) & cells.group.isin(joined)
+        cells.loc[rows, "group"] = " or ".join(joined)
+    counts = [*COUNTS, "expected"]
+    return cells.groupby(["year", "group", "age"], as_index=False)[counts].sum()
+
+
 def annual_series(cells, weights):
     """Crude, age-standardised and recorded-to-expected values by year and group."""
     if not set(cells.age) <= set(weights.index):
@@ -231,7 +258,8 @@ def annual_series(cells, weights):
             )
         )
     frame = pd.DataFrame(rows)
-    frame["group"] = pd.Categorical(frame.group, ORDER, ordered=True)
+    merged = sorted(set(frame.group) - set(ORDER))
+    frame["group"] = pd.Categorical(frame.group, [*ORDER, *merged], ordered=True)
     return frame.sort_values(["group", "year"]).reset_index(drop=True)
 
 
@@ -356,11 +384,23 @@ def make_figure(out, annual):
         ax.set_ylim(bottom=0)
         ax.spines[["top", "right"]].set_visible(False)
     axes[1].legend(frameon=False, fontsize=9, loc="upper left", ncols=3)
+    # Years when a group is joined to another, so it has no rate of its own.
+    shown = annual.loc[annual.group.isin(MAIN_GROUPS)]
+    gaps = [
+        f"{group} {', '.join(map(str, sorted(missing)))}"
+        for group in MAIN_GROUPS
+        if (missing := set(shown.year) - set(shown.year[shown.group == group]))
+    ]
     fig.text(
         0.01,
         -0.02,
         "Births with a known status. Standard: all 2018 births over 27 maternal-age strata. "
-        "Grey band: 2014-2015, left out of trend periods.",
+        "Grey band: 2014-2015, left out of trend periods."
+        + (
+            f"\n{', '.join(gaps)}: rate not shown (small counts); the line joins the years around them."
+            if gaps
+            else ""
+        ),
         fontsize=8,
         color=MUTED_TEXT_COLOUR,
     )
@@ -382,7 +422,7 @@ def main(argv=None):
     source.add_argument(
         "--counts-csv",
         type=Path,
-        help="Saved year by group by age-stratum aggregate counts",
+        help="Local year by group by age-stratum counts from an earlier run",
     )
     parser.add_argument("--output-dir", type=Path)
     args = parser.parse_args(argv)
@@ -412,12 +452,18 @@ def main(argv=None):
     standard = cells.loc[cells.year == STANDARD_YEAR].groupby("age").births.sum()
     weights = standard / standard.sum()
 
-    annual = annual_series(cells, weights)
+    annual = annual_series(merge_small_groups(cells), weights)
     trends = period_trends(cells, PERIODS)
     sensitivity = period_trends(cells, SENSITIVITY_PERIODS)
     tests = group_difference_tests(cells, {**PERIODS, **SENSITIVITY_PERIODS})
 
-    save_csv(cells[[*keys, *COUNTS, "expected"]], out, "year_group_age_counts.csv")
+    # Many cells by age hold fewer than 10 births, so they stay unpublished.
+    (out / UNPUBLISHED).mkdir()
+    save_csv(
+        cells[[*keys, *COUNTS, "expected"]],
+        out / UNPUBLISHED,
+        "year_group_age_counts.csv",
+    )
     save_csv(annual, out, "annual_by_group.csv")
     save_csv(trends, out, "period_trends.csv")
     save_csv(sensitivity, out, "sensitivity_period_trends.csv")
@@ -463,6 +509,10 @@ def main(argv=None):
         models="Poisson GLM, log-linear in centred year. crude: offset known births. expected_rate: Morris expected births with offset known births. age_adjusted: one intercept per age stratum. recorded_to_expected: offset Morris expected births.",
         group_test="Five main groups; group-by-age intercepts; one common slope against one slope per group (4 df).",
         intervals="Pointwise 95% Wald, also widened by Pearson dispersion when above one. Standardised rates use Fay-Feuer gamma intervals over strata with births.",
+        small_counts="In a year when a group has 1 to 9 recorded births, annual_by_group.csv joins it to the next smallest group. Trends and tests use the separate groups.",
+        unpublished_sha256={
+            p.name: sha256(p) for p in sorted((out / UNPUBLISHED).glob("*.csv"))
+        },
         interpretation="Trends describe certificate recording. They equal trends in live-birth prevalence only if the share of affected live births recorded is constant within each group over the period.",
     )
     manifest["artefact_sha256"] = {

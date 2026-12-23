@@ -38,6 +38,9 @@ OBSERVED, ZERO, SUPPRESSED = "observed", "zero", "suppressed"
 # Hidden here, although WONDER shows it, because it would reveal a hidden count.
 WITHHELD = "withheld"
 
+# Folder in a run for tables too fine to publish. Git ignores it by name.
+UNPUBLISHED = "unpublished"
+
 # Columns that count births, or records of Down syndrome, in tracked tables.
 BIRTH_COUNT_COLUMNS: frozenset[str] = frozenset(
     {

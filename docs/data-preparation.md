@@ -36,13 +36,15 @@ This rule was set on 23 December 2026. It covers everything the repository publi
 2. **Show no rate, percentage or ratio based on such a count**, whether it is the numerator or the denominator.
 3. **Merge cells, or leave the table out.** Use wider age bands, more years, whole years instead of months, or fewer groups. If a merged table no longer serves its purpose, leave it out. Do not blank single cells, because a total and the other cells can give the blank back.
 4. **Leave no small count to subtraction.** Take each count from any larger count that includes it. The result must be 0, or 10 or more. Check columns in one table, overlapping periods and other published tables.
-5. **Use one population for each breakdown.** Some tables count all US births and others count births to US residents. Do not publish the same breakdown, such as year by maternal age, for both.
+5. **Use one population for each breakdown.** Some tables count all US births and others count births to US residents. Do not split recorded, confirmed, pending or unknown-status counts in the same way, such as by maternal age, for both. All US births have the splits by age and by maternal group. US residents have the split by month. Births alone may be split for both if rule 4 holds.
 
 There is one exception. National totals for a whole year may be shown for all US births and for US residents. Their difference is the count for foreign residents, and its recorded part is below 10 in most years. The CDC publishes the resident totals in WONDER and the records behind both, and the notes need both to match their sources.
 
 Modelled expected counts are not counts of births, so the rule does not cover them. Nor does it cover checks that count file records by technical faults and describe no births. Tables from other sources follow their own terms. CDC WONDER tables have [their own check](surveillance-data.md#cdc-wonder-tables).
 
-Files that Git ignores, such as the database and `output/`, may hold small counts. If a result needs finer cells than the rule allows, compute it from the database. Publish the result, the script and a hash of the cells it used.
+Files that Git ignores, such as the database and `output/`, may hold small counts. If a result needs finer cells than the rule allows, compute it from the database. Publish the result, the script and a hash of the cells it used. The trend scripts save those cells in a folder named `unpublished`, which Git ignores. Do not copy that folder into `notes/data/`.
+
+The rule covers counts and the rates made from them. It does not cover what someone might work back to from unrounded model estimates.
 
 ### Why 10
 
@@ -54,9 +56,9 @@ The licence for the public birth files sets no minimum. The [data user agreement
 
 ### Checking a table
 
-A [test](../tests/test_small_counts.py) in the default suite reads every tracked CSV file built from the birth records. It fails if a count column holds a value from 1 to 9, or if a count and a part of it in the same row differ by 1 to 9. It lists six tables tracked before the rule was set, which still need to change. The [paper plan](../plans/2026-12-20-papers.md#data-terms-and-small-counts) says what each one needs.
+A [test](../tests/test_small_counts.py) in the default suite reads every tracked CSV file built from the birth records. It fails if a count column holds a value from 1 to 9, or if a count and a part of it in the same row differ by 1 to 9. Two more tests check links between tables. One combines the tables by maternal group and works out what they reveal together. The other checks that the resident tables give no recorded count by age.
 
-The test does not compare tables, and it reads no JSON files, figures or text. Check those by hand. To cover a new count column, add its name to `BIRTH_COUNT_COLUMNS` in [small_counts.py](../src/dspopulations_us_birth_certificates/small_counts.py).
+No test compares a new table with the others, and none reads JSON files, figures or text. Check those by hand. To cover a new count column, add its name to `BIRTH_COUNT_COLUMNS` in [small_counts.py](../src/dspopulations_us_birth_certificates/small_counts.py).
 
 ## Resources and validation
 
@@ -124,7 +126,7 @@ The probability and weight columns are statistical inputs, not NCHS diagnostic l
 
 The reduction series appears numerically consistent with `1 - surveillance_prevalence / age_expected_prevalence` in the grounded years. This is a reconstruction, not a documented original derivation. Changing the age-risk curve without revisiting that denominator can make the inputs inconsistent. The [source workbook note](../notes/20260803-degraaf-surveillance-workbook-extraction.md) explains the separate surveillance anchor used by DSP007–DSP010.
 
-The tracked `us-births-degraaf-prevalence-recording-2000-2024.csv` is a reference extraction, not an import reference table. It distinguishes raw surveillance prevalence from regression-filled estimates that reuse certificate counts. See the [corrected extraction note](../notes/20260628-degraaf-corrected-prevalence-extraction.md).
+The tracked `us-births-degraaf-prevalence-recording-2000-2024.csv` is a reference extraction, not an import reference table. It distinguishes raw surveillance prevalence from regression-filled estimates that reuse certificate counts. It leaves out two rows, because other tables would then give back a small count. See the [corrected extraction note](../notes/20260628-degraaf-corrected-prevalence-extraction.md).
 
 Published state and national surveillance tables are built separately into `data/surveillance/` by `scripts/build_surveillance_database.py`. They are not import inputs. See the [surveillance data guide](surveillance-data.md).
 

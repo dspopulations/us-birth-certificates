@@ -49,7 +49,8 @@ REFITS = NOTE_DATA / "20261219-dsp-refits/main_fits"
 INPUTS = {
     "rates": NOTE_DATA
     / "20261222-live-birth-level/published_live_birth_rates_2013_2017.csv",
-    "births": NOTE_DATA / "20261208-santoro-comparison/resident_counts.csv",
+    "births": NOTE_DATA / "20261208-santoro-comparison/resident_births_by_age.csv",
+    "recorded": NOTE_DATA / "20261208-santoro-comparison/historical_rates.csv",
     "estimates": Path("data/surveillance/down-syndrome-estimates.csv"),
     "programmes": NOTE_DATA
     / "20261220-surveillance-cross-reference/programme_type_states.csv",
@@ -258,10 +259,13 @@ def programme_level(
 
 
 def yearly_paths(
-    expected: pd.Series, births: pd.DataFrame, models: dict[str, pd.DataFrame]
+    expected: pd.Series, totals: pd.DataFrame, models: dict[str, pd.DataFrame]
 ) -> pd.DataFrame:
-    """Expected live births by year under each reading, with recorded entries."""
-    totals = births.groupby("year")[["births", "recorded"]].sum()
+    """Expected live births by year under each reading, with recorded entries.
+
+    ``totals`` holds births and recorded entries for each year.
+    """
+    totals = totals.set_index("year")[["births", "recorded"]]
     table = totals.join(expected.rename("fixed_rates_by_age"), how="inner")
     table["fixed_per_10000"] = table["fixed_rates_by_age"] / table["births"] * 1e4
     table["recorded_to_fixed"] = table["recorded"] / table["fixed_rates_by_age"]
@@ -534,7 +538,14 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     bands = births_by_band(births, rates)
     expected = expected_births(bands, rates)
-    paths = yearly_paths(expected, births, models)
+    totals = frames["recorded"]
+    if (
+        not births.groupby("year")["births"]
+        .sum()
+        .equals(totals.set_index("year")["births"])
+    ):
+        raise ValueError("The two resident tables give different births")
+    paths = yearly_paths(expected, totals, models)
     windows = window_levels(expected, births, models)
     cases, programme_births = programme_rates(frames["estimates"], programmes)
     level = programme_level(
@@ -573,7 +584,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         },
         "input_sha256": hashes,
         "published_rates": "Table 1, live births from all programmes: Prevalence of structural birth defects among infants with Down syndrome, 2013-2017, doi:10.1002/bdr2.1854. Read from the PubMed Central manuscript, PMC7978493.",
-        "births": "US resident births by single year of maternal age. Recorded: confirmed or pending Down syndrome checkbox.",
+        "births": "US resident births by single year of maternal age. Recorded: confirmed or pending Down syndrome checkbox, by year for all ages.",
         "programmes": "Statewide programmes in the 2026 NBDPN release, mostly 2018-2022.",
         "within_programme": "Programmes with at most a third of cases of unknown maternal age, at least four delivery years in each window and births within 0.8 to 1.25 times the earlier births. Each programme's later cases divided by those its earlier rates under and over 35 imply for its later births, with national ageing inside each band. Intervals resample programmes.",
         "unusual_states": {

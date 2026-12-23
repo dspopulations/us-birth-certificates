@@ -1,4 +1,7 @@
 > [!NOTE]
+> AI-assisted revision by Claude Code (Opus 5.6).
+
+> [!NOTE]
 > AI-assisted revision by Codex (GPT-6).
 
 # Recorded Down syndrome trends by maternal age and race and ethnicity
@@ -28,7 +31,7 @@ The analysis uses the raw `MRACEHISP` groups for this period. Hispanic mothers c
 | Hispanic, any race | 7,416,010 | 2,017 | 2,414 |
 | Hispanic origin unknown or not stated | 281,331 | 86 | 83 |
 
-The [aggregate counts](data/20261108-recorded-ds-trends/aggregate_counts.csv) retain every denominator and status count used in the analysis. National confirmed counts fell from 921 in 2018 to 834 in 2025. Pending counts fell from 1,187 to 963. The corresponding crude proportions fell from 2.423 to 2.304 and from 3.122 to 2.660 per 10,000 births. These crude changes do not adjust for maternal age. The [national table](data/20261108-recorded-ds-trends/national_counts_and_crude_proportions.csv) gives all eight years.
+The counts by year, group and age are not published, because many are [below 10](../docs/data-preparation.md#small-counts-in-published-tables). National confirmed counts fell from 921 in 2018 to 834 in 2025. Pending counts fell from 1,187 to 963. The corresponding crude proportions fell from 2.423 to 2.304 and from 3.122 to 2.660 per 10,000 births. These crude changes do not adjust for maternal age. The [national table](data/20261108-recorded-ds-trends/national_counts_and_crude_proportions.csv) gives all eight years.
 
 ## Why the main model allows trends to vary with age
 
@@ -54,7 +57,7 @@ The detailed baseline strata are under 20, each single age from 20 to 44, and 45
 
 For each group and year, we apply the same maternal age distribution, using all US occurrence births in 2018. This removes changes in the distribution across the 27 age strata from the comparisons. It does not fully control changes within the two pooled age tails.
 
-Each plotted point is the weighted average of the observed age-specific proportions. Bars show pointwise 95% gamma intervals using the [Fay–Feuer method](https://wonder.cdc.gov/controller/pdf/FayFeuerConfidenceIntervals.pdf). This method allows for unequal weights and sparse counts under independent Poisson count assumptions. A zero observed count still has a positive upper limit.
+Each plotted point is the weighted average of the observed age-specific proportions. Four groups have points that pool several years. American Indian or Alaska Native mothers and mothers of unknown Hispanic origin have two four-year points. Asian mothers and Native Hawaiian or Other Pacific Islander mothers have one eight-year point each. Single years would show, or give back by subtraction, counts below 10. The fitted lines still use every year. The [direct proportions](data/20261108-recorded-ds-trends/direct_proportions_95ci.csv) give the years behind each point. Upright bars show pointwise 95% gamma intervals using the [Fay–Feuer method](https://wonder.cdc.gov/controller/pdf/FayFeuerConfidenceIntervals.pdf). This method allows for unequal weights and sparse counts under independent Poisson count assumptions. A zero observed count still has a positive upper limit.
 
 The lines apply those same age weights to the fitted model proportions. The bars describe uncertainty in the direct observations, not uncertainty bands for the fitted lines. A fitted age stratum with no cases across all eight years has a zero baseline estimate. That boundary estimate does not establish that the underlying rate is zero. Uncertainty in trends is shown separately below.
 
@@ -115,7 +118,7 @@ The period and questions developed after inspection of these data. The review al
 
 These files contain registered births rather than a random sample of births. The intervals describe hypothetical variation in recorded counts under the specified model, conditional on fixed birth denominators and standard age weights. They do not quantify uncertainty from missed diagnoses, incorrect diagnoses, status changes after registration, imputed maternal characteristics or incomplete ascertainment. They also do not allow for dependence between births or shared changes in recording within places. The two status models are separate marginal models of mutually exclusive responses; the Holm procedure does not require the two tests to be independent.
 
-Age adjustment does not control differences in geography, access to care, prenatal testing or recording practice. The microdata used here have no state identifier. Changes in maternal group composition may also remain within broad categories. The rising unknown-status count, from 6,107 in 2018 to 11,763 in 2025, is visible in the saved denominators but is not corrected by this model. We cannot assign those records to confirmed or pending cases.
+Age adjustment does not control differences in geography, access to care, prenatal testing or recording practice. The microdata used here have no state identifier. Changes in maternal group composition may also remain within broad categories. The rising unknown-status count, from 6,107 in 2018 to 11,763 in 2025, is visible in the national table but is not corrected by this model. We cannot assign those records to confirmed or pending cases.
 
 Sparse counts limit conclusions for some groups. The Native Hawaiian or Other Pacific Islander group has only 15 confirmed and 26 pending records across all eight years. Large estimated percentage changes in that group have wide intervals. Lack of evidence for a difference, especially in these groups, does not establish equal trends.
 
@@ -131,12 +134,9 @@ Run from the repository root:
 uv run python scripts/analyse_recorded_ds_trends.py
 ```
 
-The database is opened read-only. Each run writes a new directory under `output/recorded_ds_age_dependent/`. To reproduce the primary analysis and all listed sensitivity checks from the retained aggregate counts:
+The database is opened read-only. Each run writes a new directory under `output/recorded_ds_age_dependent/`. The analysis needs the database, because its counts by age and group are [too small to publish](../docs/data-preparation.md#small-counts-in-published-tables). Each run saves them in its `unpublished` folder. `--counts-csv` accepts that file, so a later run can skip the database.
 
-```bash
-uv run python scripts/analyse_recorded_ds_trends.py \
-  --counts-csv notes/data/20261108-recorded-ds-trends/aggregate_counts.csv
-```
+On 23 December 2026 we removed those counts from the retained results and pooled years in the direct proportions and two figures. The new run gave every other table exactly as before, including the 19,999-simulation tests.
 
 The [manifest](data/20261108-recorded-ds-trends/manifest.json) records code hashes, package versions, model definitions and output hashes. The database SHA-256 is `76c155a9c5ace6c7fcce4cb62bafa847e434d4f36aca1546432edcae353b8e01`. The retained counts and results are aggregates. They contain no record-level natality data. The figures are also saved as SVG files beside the PNG versions.
 

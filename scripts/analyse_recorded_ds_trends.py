@@ -48,6 +48,7 @@ from dspopulations_us_birth_certificates.recorded_trends import (
     profile_contrast,
     trend_designs,
 )
+from dspopulations_us_birth_certificates.small_counts import UNPUBLISHED
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
@@ -80,6 +81,10 @@ SHORT = {
 }
 ORDER = [1, 2, 7, 4, 3, 6, 5]
 BANDS = ["Under 20", "20–24", "25–29", "30–34", "35–39", "40–44", "45+"]
+# Groups with 1 to 9 records of a status in some year. Their direct rates pool
+# this many years. Asian mothers have enough records each year, but tables that
+# join the two groups would then give the Pacific Islander counts back.
+YEARS_POOLED = {3: 4, 4: 8, 5: 8, 8: 4}
 COLOURS = {"confirmed": CONFIRMED_COLOUR, "pending": PENDING_COLOUR}
 QUERY = """SELECT year, mracehisp AS race_code,
        LEAST(45, GREATEST(19, mager)) AS age_stratum,
@@ -139,16 +144,20 @@ def validate_cells(frame):
 
 
 def direct_rates(cells, weights):
+    """Age-standardised rates by group, for one year or for pooled years."""
     rows = []
-    for (year, race), part in cells.groupby(["year", "race_code"]):
-        part = part.set_index("age_stratum").reindex(AGES)
+    width = cells.race_code.map(YEARS_POOLED).fillna(1).astype(int)
+    first = YEARS[0] + (cells.year - YEARS[0]) // width * width
+    for (year, race), part in cells.groupby([first, "race_code"]):
+        part = part.groupby("age_stratum")[COUNTS].sum().reindex(AGES)
         for status in STATUSES:
             rate, lower, upper = gamma_interval(
                 part[status].to_numpy(), part.births.to_numpy(), weights
             )
             rows.append(
                 dict(
-                    year=year,
+                    first_year=year,
+                    last_year=year + YEARS_POOLED.get(race, 1) - 1,
                     race_code=race,
                     group=GROUPS[race],
                     status=status,
@@ -232,8 +241,9 @@ def make_figures(out, direct, fitted, slopes, pairs):
             points = direct.loc[(direct.status == status) & (direct.race_code == race)]
             model = fitted.loc[(fitted.status == status) & (fitted.race_code == race)]
             ax.errorbar(
-                points.year,
+                (points.first_year + points.last_year) / 2,
                 points.per_10000,
+                xerr=(points.last_year - points.first_year) / 2,
                 yerr=np.stack(
                     [
                         points.per_10000 - points.lower_95,
@@ -265,10 +275,10 @@ def make_figures(out, direct, fitted, slopes, pairs):
             if race == 8:
                 ax.text(
                     0.04,
-                    0.94,
+                    0.06,
                     "Descriptive only",
                     transform=ax.transAxes,
-                    va="top",
+                    va="bottom",
                     fontsize=8,
                     color=MUTED_TEXT_COLOUR,
                 )
@@ -279,7 +289,8 @@ def make_figures(out, direct, fitted, slopes, pairs):
         fig.text(
             0.07,
             0.025,
-            "Common 2018 US age distribution. Points and bars show direct estimates and pointwise 95% gamma intervals.\n"
+            "Common 2018 US age distribution. Points show direct estimates. Upright bars show pointwise 95% gamma intervals.\n"
+            "A level bar spans the years that a point pools, which keeps counts below 10 out of the figure.\n"
             "Lines show fitted proportions; bars are not uncertainty bands for the lines. Panel scales differ. NH = non-Hispanic.",
             fontsize=9,
             color=MUTED_TEXT_COLOUR,
@@ -384,7 +395,7 @@ def main(argv=None):
     source.add_argument(
         "--counts-csv",
         type=Path,
-        help="Saved 27-stratum aggregate counts, including origin unknown",
+        help="Local 27-stratum counts from an earlier run, including origin unknown",
     )
     parser.add_argument("--output-dir", type=Path)
     parser.add_argument("--bootstrap-repetitions", type=int, default=19999)
@@ -600,8 +611,10 @@ def main(argv=None):
     endpoint["fitted_change_pct"] = 100 * (
         endpoint.fitted_2025_per_10000 / endpoint.fitted_2018_per_10000 - 1
     )
+    # Many cells by group and age hold fewer than 10 births, so keep them apart.
+    (out / UNPUBLISHED).mkdir()
+    save_csv(cells, out / UNPUBLISHED, "aggregate_counts.csv")
     for frame, name in [
-        (cells, "aggregate_counts.csv"),
         (national, "national_counts_and_crude_proportions.csv"),
         (pd.DataFrame(dict(age_stratum=AGES, weight=weights)), "age_weights.csv"),
         (direct, "direct_proportions_95ci.csv"),
@@ -647,6 +660,7 @@ def main(argv=None):
         group_coding=GROUPS,
         standard="All US occurrence births in 2018, including origin unknown; 27 age strata (under 20, each age 20-44, 45+).",
         denominator="All births occurring in the 50 states and DC, including unknown status and foreign residents. Origin unknown is descriptive only and excluded from trend fits.",
+        direct_rates="Each covers first_year to last_year. Groups with 1 to 9 records of a status in some year pool four or eight years. Asian mothers pool eight, because other tables join them to Pacific Islander mothers.",
         intervals="Direct rates: pointwise 95% Fay-Feuer gamma. Slopes and pairwise annual factor ratios: pointwise 95% profile likelihood, chi-square(1) cutoff. Neither interval family is simultaneous. No confidence bands for fitted standardised curves are claimed.",
         multiplicity="Holm across two primary tests. All 42 pairs corrected together. Age-assumption tests form a separate two-status diagnostic family; each sensitivity also adjusts across two statuses. These adjustments do not cover data-driven period or model selection.",
         fitted_curves="Recover race-age intercepts from case totals and fitted slopes, then standardise to common 2018 age weights. Zero-total strata have fitted mean zero. Curves are point estimates, not true-prevalence estimates. No single constant annual multiplier for a group is assumed.",
@@ -656,6 +670,9 @@ def main(argv=None):
             "Count variation conditional on fixed births and weights; does not include diagnostic error, under-recording, imputation uncertainty, geographic recording differences or dependence between births.",
             "Sparse groups and pooled age tails limit precision and adjustment. Confirmed and pending are separate marginal models of mutually exclusive recorded statuses; no within-birth status transition is observed.",
         ],
+        unpublished_sha256={
+            p.name: sha256(p) for p in sorted((out / UNPUBLISHED).glob("*.csv"))
+        },
         artefact_sha256={
             p.name: sha256(p)
             for p in sorted(out.iterdir())

@@ -1,7 +1,7 @@
 {
   "ai_assisted": "Claude Code (Opus 5.6)",
-  "generated_at": "2026-12-22T21:41:13.280067+00:00",
-  "git_commit": "e05a2384f470d3d3584a3d7aef89f5fe8409680b",
+  "generated_at": "2026-12-23T11:48:53.706951+00:00",
+  "git_commit": "aa92a3e323df38e4c46e20f20b058cb651dcf533",
   "git_dirty": true,
   "python": "3.14.10",
   "packages": {
@@ -9,11 +9,12 @@
     "pandas": "3.1.2"
   },
   "code_sha256": {
-    "scripts/analyse_live_birth_level.py": "41522d5cd7cd2a9fdfb2acef12988310ec7adb4af62908ab7a1fd6c9c7bf7651"
+    "scripts/analyse_live_birth_level.py": "f2d32fd8a90c478555d37f4a8721a378f8e615a0f188cc6da4d86ea68bc0aa69"
   },
   "input_sha256": {
     "notes/data/20261222-live-birth-level/published_live_birth_rates_2013_2017.csv": "e4d361e448149ccc3917b572cb46024ce05fcb04ec08cb0359183abc512b11b6",
-    "notes/data/20261208-santoro-comparison/resident_counts.csv": "df83cd6c7c45e01492fc1bf3bdbcc5ef18f1afba9730f2a502a7b214f1cd39dc",
+    "notes/data/20261208-santoro-comparison/resident_births_by_age.csv": "fa9cf1e91fd6d979b714b282bfd23dbc69e58be7e710018062a2cf011044bf24",
+    "notes/data/20261208-santoro-comparison/historical_rates.csv": "5aa1b481da4d6329329277f451fe9809cb89578b84abdd5e87870aabfb30de69",
     "data/surveillance/down-syndrome-estimates.csv": "95de1f8dfa731d6308081bbfc993cc9152e18584e2afc6f450f634c11c2d66f3",
     "notes/data/20261220-surveillance-cross-reference/programme_type_states.csv": "a1e322f8b5cc0036c17b03d5f215000dcaa071e8cc589f02ea6047a3e9a7f474",
     "data/surveillance/programme-profiles.csv": "d00825633ff8a12403d0d5c48b2c1cdc1148ae6f0a1d7fa82ded05ff19e5602a",
@@ -21,7 +22,7 @@
     "notes/data/20261219-dsp-refits/main_fits/DSP010/year_summary.csv": "0109c2547332cc0887778ea577261faeeb3102e58debd593c21ccb1b9bbf7334"
   },
   "published_rates": "Table 1, live births from all programmes: Prevalence of structural birth defects among infants with Down syndrome, 2013-2017, doi:10.1002/bdr2.1854. Read from the PubMed Central manuscript, PMC7978493.",
-  "births": "US resident births by single year of maternal age. Recorded: confirmed or pending Down syndrome checkbox.",
+  "births": "US resident births by single year of maternal age. Recorded: confirmed or pending Down syndrome checkbox, by year for all ages.",
   "programmes": "Statewide programmes in the 2026 NBDPN release, mostly 2018-2022.",
   "within_programme": "Programmes with at most a third of cases of unknown maternal age, at least four delivery years in each window and births within 0.8 to 1.25 times the earlier births. Each programme's later cases divided by those its earlier rates under and over 35 imply for its later births, with national ageing inside each band. Intervals resample programmes.",
   "unusual_states": {

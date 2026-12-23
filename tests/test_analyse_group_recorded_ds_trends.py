@@ -188,6 +188,28 @@ def test_standardised_rate_equals_crude_rate_in_the_standard_year():
     assert row.standardised_per_10000 < row.standardised_upper_95
 
 
+def test_small_group_joins_the_next_smallest_for_that_year_only():
+    cells = _cells(births=200_000)
+    small = (cells.year == 2010) & (cells.group == "Hispanic origin unknown")
+    cells.loc[small, ["recorded", "confirmed", "pending"]] = 0
+    cells.loc[small & (cells.age == 30), ["recorded", "confirmed"]] = 4
+    next_smallest = (cells.year == 2010) & (cells.group == "AI/AN")
+    cells.loc[next_smallest & (cells.age > 40), "recorded"] = 0
+    merged = trend.merge_small_groups(cells)
+    joined = "AI/AN or Hispanic origin unknown"
+    assert set(merged.year[merged.group == joined]) == {2010}
+    in_2010 = merged.loc[merged.year == 2010]
+    assert not {"AI/AN", "Hispanic origin unknown"} & set(in_2010.group)
+    pair = cells.loc[small | next_smallest]
+    assert in_2010.recorded[in_2010.group == joined].sum() == pair.recorded.sum()
+    counts = [*trend.COUNTS, "expected"]
+    assert merged[counts].sum().tolist() == pytest.approx(cells[counts].sum().tolist())
+    standard = cells.loc[cells.year == trend.STANDARD_YEAR].groupby("age").births.sum()
+    annual = trend.annual_series(merged, standard / standard.sum())
+    assert not annual.group.isna().any()
+    assert (annual.recorded >= 10).all()
+
+
 def test_annual_series_requires_every_stratum_in_the_standard():
     cells = _cells()
     in_standard = (cells.year == trend.STANDARD_YEAR) & (cells.age < 45)
@@ -243,7 +265,7 @@ def test_complete_run_from_saved_counts(tmp_path):
     out = tmp_path / "out"
     assert trend.main(["--counts-csv", str(counts), "--output-dir", str(out)]) == 0
     for name in [
-        "year_group_age_counts.csv",
+        "unpublished/year_group_age_counts.csv",
         "annual_by_group.csv",
         "period_trends.csv",
         "sensitivity_period_trends.csv",
@@ -256,6 +278,8 @@ def test_complete_run_from_saved_counts(tmp_path):
     assert manifest["source_type"] == "aggregate_csv"
     assert manifest["source_checks"].startswith("Not run")
     assert "period_trends.csv" in manifest["artefact_sha256"]
+    assert not (out / "year_group_age_counts.csv").exists()
+    assert list(manifest["unpublished_sha256"]) == ["year_group_age_counts.csv"]
 
 
 def test_query_codes_groups_age_strata_and_statuses(tmp_path):

@@ -1,4 +1,7 @@
 > [!NOTE]
+> AI-assisted revision by Claude Code (Opus 5.6).
+
+> [!NOTE]
 > Drafted by Claude Code (Opus 5.5).
 
 # National trends in recorded Down syndrome births
@@ -193,18 +196,13 @@ uv run python scripts/analyse_national_recorded_ds_trend.py
 
 The script, [analyse_national_recorded_ds_trend.py](../scripts/analyse_national_recorded_ds_trend.py), opens the database read-only and writes a new directory under `output/recorded_ds_national_trend/`. It checks that each period holds only the certificate items its label states. In database mode, it also checks its status classes against `down_ind`, its ages against `mager` and the stored `p_ds_lb_nt` values against the Morris formula. It reuses [recorded_trends.py](../src/dspopulations_us_birth_certificates/recorded_trends.py) for Fay–Feuer intervals and [chance.py](../src/dspopulations_us_birth_certificates/chance.py) for the Morris curve. Its [tests](../tests/test_analyse_national_recorded_ds_trend.py) include a complete run from saved counts.
 
-To reproduce every table and figure from the retained counts:
+The analysis needs the database, because its counts by single year of age are [too small to publish](../docs/data-preparation.md#small-counts-in-published-tables). Each run saves them in its `unpublished` folder. `--counts-csv` accepts that file, so a later run can skip the database.
 
-```bash
-uv run python scripts/analyse_national_recorded_ds_trend.py \
-  --counts-csv notes/data/20261125-national-recorded-ds-trend/year_age_certificate_counts.csv
-```
-
-That command reproduced every retained table exactly. The retained outputs are aggregates and contain no record-level data.
+On 23 December 2026 we replaced those counts with counts by year and certificate item. The new run gave every other table exactly as before. The retained outputs are aggregates and contain no record-level data.
 
 | File | Contents |
 | --- | --- |
-| [year_age_certificate_counts.csv](data/20261125-national-recorded-ds-trend/year_age_certificate_counts.csv) | Input counts by year, single year of maternal age and certificate item |
+| [year_certificate_counts.csv](data/20261125-national-recorded-ds-trend/year_certificate_counts.csv) | Input counts by year and certificate item, all ages together |
 | [long_run_summary.csv](data/20261125-national-recorded-ds-trend/long_run_summary.csv) | Yearly births, unknown share, rates and recorded-to-expected ratio, 1989–2025 |
 | [long_run_standardised_rates_95ci.csv](data/20261125-national-recorded-ds-trend/long_run_standardised_rates_95ci.csv) | Standardised rates, overall and by certificate item |
 | [long_run_period_trends.csv](data/20261125-national-recorded-ds-trend/long_run_period_trends.csv) | Period trends, for all ages and by band |

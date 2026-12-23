@@ -9,6 +9,7 @@ AI-assisted by Claude Code (Opus 5.6).
 from __future__ import annotations
 
 import subprocess
+from pathlib import Path
 
 import pandas as pd
 import pytest
@@ -32,15 +33,19 @@ OTHER_SOURCES = (
     "notes/data/20261218-state-ratio-heldout-checks/",
     "notes/data/20261223-registry-age-adjustment/",
 )
-# Tracked before the rule was set. Take a table off this list once it complies.
-TABLES_TO_CHANGE = {
-    "notes/data/20261108-recorded-ds-trends/aggregate_counts.csv",
-    "notes/data/20261108-recorded-ds-trends/direct_proportions_95ci.csv",
-    "notes/data/20261125-national-recorded-ds-trend/year_age_certificate_counts.csv",
-    "notes/data/20261208-santoro-comparison/resident_counts.csv",
-    "notes/data/20261210-group-recorded-ds-trends/annual_by_group.csv",
-    "notes/data/20261210-group-recorded-ds-trends/year_group_age_counts.csv",
+GROUP_TRENDS = Path("notes/data/20261210-group-recorded-ds-trends")
+STATUS_TRENDS = Path("notes/data/20261108-recorded-ds-trends")
+DE_GRAAF = Path("data/us-births-degraaf-prevalence-recording-2000-2024.csv")
+# Groups in the November tables that match one group of the December tables.
+MATCHING_GROUPS = {
+    1: "NHW",
+    2: "NHB",
+    3: "AI/AN",
+    6: "NH more than one race",
+    7: "HIS",
+    8: "Hispanic origin unknown",
 }
+DE_GRAAF_GROUPS = {"nhw": 1, "nhb": 2, "ai/an": 3, "his": 7}
 
 
 def _published(*patterns: str) -> set[str]:
@@ -249,4 +254,98 @@ def test_birth_record_tables_hold_no_small_counts() -> None:
     tables = {n for n in _published("*.csv") if not n.startswith(OTHER_SOURCES)}
     assert len(tables) > 100
     failing = {n for n in tables if sc.small_cells(pd.read_csv(n, low_memory=False))}
-    assert failing == TABLES_TO_CHANGE
+    assert not failing
+
+
+def test_linked_group_tables_leave_no_small_count_to_subtraction() -> None:
+    """Three sets of tables split the same national counts by maternal group.
+
+    Work out the range that all of them together leave for each yearly count
+    that none of them shows.
+    """
+    names = [*MATCHING_GROUPS.values(), "AS/PI"]
+    annual = pd.read_csv(GROUP_TRENDS / "annual_by_group.csv")
+    shown = set(zip(annual["year"], annual["group"], strict=True))
+    system = sc.LinearSystem()
+    recorded = {
+        (year, name): system.unknown() for year in range(2000, 2026) for name in names
+    }
+    for year, label, count in annual[["year", "group", "recorded"]].to_numpy():
+        parts = names if label == "All" else [label]
+        parts = parts if label in [*names, "All"] else label.split(" or ")
+        system.add({recorded[year, name]: 1.0 for name in parts}, count)
+    for file in ("period_trends.csv", "sensitivity_period_trends.csv"):
+        periods = pd.read_csv(GROUP_TRENDS / file).query("measure == 'crude'")
+        columns = ["group", "first_year", "last_year", "records"]
+        for name, first, last, count in periods[columns].to_numpy():
+            if name != "All":
+                years = range(first, last + 1)
+                system.add({recorded[year, name]: 1.0 for year in years}, count)
+    # Before 2014, mothers of more than one race are counted in other groups.
+    for year in range(2000, 2014):
+        system.add({recorded[year, MATCHING_GROUPS[6]]: 1.0}, 0)
+        source = pd.read_csv(DE_GRAAF).query("year == @year")
+        for race, count in source[["race", "recorded_bc"]].to_numpy():
+            name = MATCHING_GROUPS.get(DE_GRAAF_GROUPS.get(race, 0), "AS/PI")
+            if (year, name) not in shown:
+                system.add({recorded[year, name]: 1.0}, count)
+    hidden = [index for key, index in recorded.items() if key not in shown]
+
+    direct = pd.read_csv(STATUS_TRENDS / "direct_proportions_95ci.csv")
+    national = pd.read_csv(
+        STATUS_TRENDS / "national_counts_and_crude_proportions.csv"
+    ).set_index("year")
+    status = {
+        (year, race, name): system.unknown()
+        for year in national.index
+        for race in range(1, 9)
+        for name in ("confirmed", "pending")
+    }
+    for year in national.index:
+        for name in ("confirmed", "pending"):
+            terms = {status[year, race, name]: 1.0 for race in range(1, 9)}
+            system.add(terms, national.loc[year, name])
+        for races, group in [
+            *(((race,), name) for race, name in MATCHING_GROUPS.items()),
+            ((4, 5), "AS/PI"),
+        ]:
+            terms = {
+                status[year, race, name]: 1.0
+                for race in races
+                for name in ("confirmed", "pending")
+            }
+            system.add({**terms, recorded[year, group]: -1.0}, 0)
+    columns = ["first_year", "last_year", "race_code", "status", "records"]
+    for first, last, race, name, count in direct[columns].to_numpy():
+        years = range(first, last + 1)
+        system.add({status[year, race, name]: 1.0 for year in years}, count)
+        if last > first:
+            hidden += [status[year, race, name] for year in years]
+    for race in set(
+        direct.loc[direct["last_year"] > direct["first_year"], "race_code"]
+    ):
+        for year in national.index:
+            both = system.unknown()
+            terms = {status[year, race, name]: 1.0 for name in ("confirmed", "pending")}
+            system.add({**terms, both: -1.0}, 0)
+            if (year, MATCHING_GROUPS.get(race)) not in shown:
+                hidden.append(both)
+
+    assert len(hidden) > 60
+    for low, high in system.ranges(hidden):
+        # A count known to be 0, or to be 10 or more, meets the rule. The
+        # tables must leave at least five values for any other.
+        settled = high == 0 or low > sc.HIDDEN_HIGH
+        assert settled or high - low + 1 >= sc.MIN_VALUES
+
+
+def test_resident_tables_give_no_recorded_count_by_age() -> None:
+    """Other tables give those counts for all US births, foreign residents included."""
+    folder = Path("notes/data/20261208-santoro-comparison")
+    for path in folder.glob("*.csv"):
+        table = pd.read_csv(path)
+        by_age = "stratum" in table or "group" in table
+        if not by_age or "recorded" not in table:
+            continue
+        ages = table.loc[table["group"] != "All ages"]
+        assert len(ages) and ages["recorded"].isna().all(), path

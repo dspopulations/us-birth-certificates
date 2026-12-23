@@ -3,8 +3,10 @@
 
 """Compare US resident certificate trends with Table 1 of Santoro et al. (2026).
 
-AI-assisted revision by Codex (GPT-6).
-Run from the repository root. The 2025 row of the published table has conflicting
+AI-assisted revision by Codex (GPT-6) and Claude Code (Opus 5.6).
+Run from the repository root. A run keeps its counts by month and age in the
+``unpublished`` folder, because many are below 10. It publishes counts by month
+for all ages together, and births alone by age. The 2025 row of the published table has conflicting
 month labels. Fit it as printed and keep its estimates separate from final files.
 """
 
@@ -40,6 +42,7 @@ from dspopulations_us_birth_certificates import recorded_trends
 from dspopulations_us_birth_certificates.file_io import write_text_atomically
 from dspopulations_us_birth_certificates.ingest.layouts import sha256
 from dspopulations_us_birth_certificates.plot_colours import RECORDED_COLOUR
+from dspopulations_us_birth_certificates.small_counts import UNPUBLISHED
 
 PUBLISHED = Path("data/us-births-santoro-2026-table-1.csv")
 COUNTS = ["births", "recorded", "unknown", "confirmed", "pending"]
@@ -83,6 +86,18 @@ def validate(cells):
         raise ValueError(
             "Confirmed plus pending differs from harmonised recorded count"
         )
+
+
+def published_counts(cells):
+    """Counts by month without age, and births alone by year and age.
+
+    Counts of recorded births by age are left out. Other tables give them for
+    all US births, and the difference is a small count of foreign residents.
+    """
+    by_month = cells.groupby(["year", "month"], as_index=False)[COUNTS].sum(min_count=1)
+    by_month[COUNTS] = by_month[COUNTS].astype("Int64")
+    by_age = cells.groupby(["year", "stratum"], as_index=False)["births"].sum()
+    return by_month, by_age
 
 
 def fit_trend(frame, terms):
@@ -152,7 +167,7 @@ def resident_trends(cells):
                     design="Annual",
                     adjustment="Age-adjusted",
                     group=band,
-                    **result,
+                    **result | dict(recorded=None),  # See published_counts.
                 )
             )
         statistic = common_age_fit["deviance"] - separate
@@ -320,7 +335,11 @@ def figures(history, trends, out):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     source = parser.add_mutually_exclusive_group()
-    source.add_argument("--counts-csv", type=Path)
+    source.add_argument(
+        "--counts-csv",
+        type=Path,
+        help="Local counts by year, month and age from an earlier run",
+    )
     source.add_argument("--duckdb-path", type=Path, default=Path("data/us_births.db"))
     parser.add_argument("--output-dir", type=Path)
     args = parser.parse_args()
@@ -362,7 +381,7 @@ def main():
             **fit_trend(published, ""),
         )
     )
-    trends = pd.DataFrame(trend_rows)
+    trends = pd.DataFrame(trend_rows).astype({"recorded": "Int64"})
     # Keep full years once, plus the two partial-year rows for 2025.
     final = []
     for months in (12, 5, 7):
@@ -387,9 +406,12 @@ def main():
     # Publish the whole run only after verifying the inputs used for the analysis.
     with TemporaryDirectory(dir=out.parent) as temporary:
         run = Path(temporary) / "run"
-        run.mkdir()
+        (run / UNPUBLISHED).mkdir(parents=True)
+        save_csv(cells, run / UNPUBLISHED, "resident_counts.csv")
+        by_month, by_age = published_counts(cells)
         for table, name in [
-            (cells, "resident_counts"),
+            (by_month, "resident_counts_by_month"),
+            (by_age, "resident_births_by_age"),
             (history, "historical_rates"),
             (comparison, "recent_rates"),
             (trends, "trend_estimates"),
@@ -408,6 +430,10 @@ def main():
             **source_hashes,
             table_sha256={
                 path.name: sha256(path) for path in sorted(run.glob("*.csv"))
+            },
+            unpublished_sha256={
+                path.name: sha256(path)
+                for path in sorted((run / UNPUBLISHED).glob("*.csv"))
             },
             packages=package_versions(
                 ["numpy", "pandas", "statsmodels", "duckdb", "scipy", "matplotlib"]

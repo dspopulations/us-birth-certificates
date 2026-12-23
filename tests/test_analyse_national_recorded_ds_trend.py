@@ -240,7 +240,7 @@ def test_main_writes_every_output_from_saved_counts(tmp_path, monkeypatch):
     out = tmp_path / "run"
     assert trend.main(["--counts-csv", str(counts), "--output-dir", str(out)]) == 0
     for name in [
-        "year_age_certificate_counts.csv",
+        "year_certificate_counts.csv",
         "national_summary.csv",
         "age_adjusted_trends.csv",
         "long_run_summary.csv",
@@ -260,7 +260,11 @@ def test_main_writes_every_output_from_saved_counts(tmp_path, monkeypatch):
     assert len(periods) == len(trend.ERAS) * (len(trend.BANDS) + 1) + 1
     assert periods.certificate_term.sum() == 1
     keys = ["year", "age", "revised"]
-    saved = pd.read_csv(out / "year_age_certificate_counts.csv")
+    by_certificate = pd.read_csv(out / "year_certificate_counts.csv")
+    assert "age" not in by_certificate
+    assert not (out / "year_age_certificate_counts.csv").exists()
+    saved = pd.read_csv(out / "unpublished/year_age_certificate_counts.csv")
+    assert by_certificate.births.sum() == saved.births.sum()
     original = pd.read_csv(counts)[saved.columns].sort_values(keys)
     pd.testing.assert_frame_equal(saved, original.reset_index(drop=True))
 

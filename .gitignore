@@ -24,6 +24,9 @@ __pycache__/
 !/.vscode/settings.json
 /output
 /logs
+# Tables that an analysis run keeps out of its published results, because they
+# hold small counts of births. See docs/data-preparation.md.
+unpublished/
 /.claude
 .DS_Store
 /notes/__*
