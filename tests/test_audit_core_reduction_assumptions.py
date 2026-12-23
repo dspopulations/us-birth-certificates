@@ -261,6 +261,29 @@ def test_cli_writes_machine_readable_audit_without_database_writes(
         check.close()
 
 
+def test_default_output_follows_the_output_root(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("DSPOP_OUTPUT_ROOT", str(tmp_path / "scratch"))
+    cells = tmp_path / "cells.parquet"
+    pd.DataFrame(
+        {"year_idx": [0], "age_idx": [2], "N_cell": [40_000], "R_cell": [30]}
+    ).to_parquet(cells)
+    database = tmp_path / "births.db"
+    with duckdb.connect(str(database)) as con:
+        con.execute(
+            "CREATE TABLE us_births AS "
+            "SELECT 2020 AS year, 27 AS mage_c, 1 AS down_ind, 'C' AS ca_down_c"
+        )
+
+    arguments = ["--cells", str(cells), "--duckdb-path", str(database)]
+    assert AUDIT.main([*arguments, "--years", "2020-2020"]) == 0
+
+    (run_dir,) = (tmp_path / "scratch/core_reduction_assumption_audit").iterdir()
+    assert (run_dir / "audit.csv").is_file()
+    assert (run_dir / "audit.json").is_file()
+
+
 def test_cli_rejects_invalid_false_positive_inputs() -> None:
     with pytest.raises(ValueError, match="false_positive_rate"):
         AUDIT.resolve_false_positive_rate({}, 1.0)

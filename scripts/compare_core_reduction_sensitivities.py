@@ -32,13 +32,26 @@ import dse_research_utils.plot.styles as plot_styles
 import numpy as np
 import pandas as pd
 import xarray as xr
-from dse_research_utils.plot.io import save_styled_figure
 
 from dspopulations_us_birth_certificates import cli_output
 from dspopulations_us_birth_certificates.data_utils import iter_rows
-from dspopulations_us_birth_certificates.selection import diagnostics
+from dspopulations_us_birth_certificates.file_io import write_csv, write_json
+from dspopulations_us_birth_certificates.intervals import posterior_mean_eti
+from dspopulations_us_birth_certificates.paths import resolve_output_root
+from dspopulations_us_birth_certificates.plot_utils import save_figure_strict
+from dspopulations_us_birth_certificates.report_readers import (
+    read_csv_artefact,
+    read_json_artefact,
+)
 from dspopulations_us_birth_certificates.selection.core_reduction import (
     CORE_REDUCTION_MODEL_ID,
+)
+from dspopulations_us_birth_certificates.selection.core_reporting import (
+    cell_recording_sensitivity,
+    describe_health,
+    diverging_scale,
+    fit_health,
+    stack_draws,
 )
 
 ALLOWED_VARYING_PRIORS = frozenset(
@@ -109,17 +122,13 @@ class CoreSensitivityRun:
     run_config: dict[str, Any]
     cells: pd.DataFrame
     tables: dict[str, pd.DataFrame]
-    summary: pd.DataFrame
     false_positive_rate: float
     observed_reduction_sigma: float
     extrapolated_reduction_sigma: float
     reduction_error_correlation: float
     reduction_calibration_shift_logit: float
     interval_prob: float
-    max_rhat: float
-    min_ess: float
-    convergence_ok: bool
-    divergences: int | None
+    health: dict[str, Any]
     standardized_trajectory_error_index_recording_s_correlation: float | None
     standardized_trajectory_error_index_recording_s_logit_correlation: float | None
     model_implied_expected_missed_true_cases_mean: float | None
@@ -167,21 +176,6 @@ class PosteriorSensitivityDiagnostics:
     missed_true_cases_hi: float | None = None
     missed_true_cases_method: str | None = None
     missed_true_cases_unavailable_reason: str | None = None
-
-
-def _read_json(path: Path) -> dict[str, Any]:
-    if not path.is_file():
-        raise FileNotFoundError(path)
-    value = json.loads(path.read_text(encoding="utf-8"))
-    if not isinstance(value, dict):
-        raise ValueError(f"{path} must contain a JSON object.")
-    return value
-
-
-def _read_csv(path: Path, *, index_col: int | None = None) -> pd.DataFrame:
-    if not path.is_file():
-        raise FileNotFoundError(path)
-    return pd.read_csv(path, index_col=index_col)
 
 
 def _require_columns(
@@ -293,47 +287,6 @@ def _report_interval_probability(tables: dict[str, pd.DataFrame]) -> float:
     return float(values[0])
 
 
-def _count_divergences(path: Path) -> int | None:
-    """Read only the sampler divergence array from a saved NetCDF."""
-    if not path.is_file():
-        raise FileNotFoundError(path)
-    try:
-        with xr.open_dataset(path, group="sample_stats") as sample_stats:
-            if "diverging" not in sample_stats:
-                return None
-            return int(np.asarray(sample_stats["diverging"].values).sum())
-    except (OSError, ValueError) as exc:
-        raise ValueError(f"Could not read sample_stats from {path}.") from exc
-
-
-def _posterior_scalar_samples(array: xr.DataArray, *, name: str) -> np.ndarray:
-    """Return one scalar posterior quantity per chain-draw sample."""
-    sample_dims = {"chain", "draw"}
-    if not sample_dims.issubset(array.dims):
-        raise ValueError(f"Posterior variable {name!r} has no chain/draw dimensions.")
-    other_dims = [dim for dim in array.dims if dim not in sample_dims]
-    if other_dims:
-        raise ValueError(f"Posterior variable {name!r} is not scalar per draw.")
-    return np.asarray(array.transpose("chain", "draw").values, dtype=float).reshape(-1)
-
-
-def _posterior_year_samples(array: xr.DataArray, *, name: str) -> np.ndarray:
-    """Return a sample-by-year matrix for one posterior trajectory."""
-    sample_dims = {"chain", "draw"}
-    if not sample_dims.issubset(array.dims):
-        raise ValueError(f"Posterior variable {name!r} has no chain/draw dimensions.")
-    other_dims = [dim for dim in array.dims if dim not in sample_dims]
-    if len(other_dims) != 1:
-        raise ValueError(
-            f"Posterior variable {name!r} must have exactly one trajectory dimension."
-        )
-    values = np.asarray(
-        array.transpose("chain", "draw", other_dims[0]).values,
-        dtype=float,
-    )
-    return values.reshape(-1, values.shape[-1])
-
-
 def _finite_draw_correlation(left: np.ndarray, right: np.ndarray) -> float:
     """Return a finite-draw Pearson correlation, or NaN when degenerate."""
     if left.shape != right.shape:
@@ -350,21 +303,56 @@ def _finite_draw_correlation(left: np.ndarray, right: np.ndarray) -> float:
     return float(np.corrcoef(left_finite, right_finite)[0, 1])
 
 
-def _mean_eti(draws: np.ndarray, *, interval_prob: float) -> tuple[float, float, float]:
-    """Summarise finite posterior draws with a mean and equal-tailed interval."""
-    finite = np.asarray(draws, dtype=float).reshape(-1)
-    finite = finite[np.isfinite(finite)]
-    if not finite.size:
-        return float("nan"), float("nan"), float("nan")
-    tail = (1.0 - interval_prob) / 2.0
-    lo, hi = np.quantile(finite, [tail, 1.0 - tail])
-    return float(np.mean(finite)), float(lo), float(hi)
+def _missed_case_draws(
+    posterior: xr.Dataset, config: dict[str, Any], cells: pd.DataFrame
+) -> tuple[np.ndarray | None, str]:
+    """Draws of the expected true cases that certificates did not record.
+
+    Returns the draws and their formula, or None and the reason they are
+    unavailable. ``cells`` must keep the row order of the saved fit, because the
+    posterior ``cell`` dimension follows it.
+    """
+    recording_model = config.get("recording_model")
+    if recording_model == "revision":
+        # The yearly recording series describes the revised certificate only.
+        if "p_ds_lb" not in posterior:
+            return None, "recording_model='revision' requires posterior p_ds_lb"
+        true_cell = stack_draws(posterior["p_ds_lb"], "cell") * cells[
+            "N_cell"
+        ].to_numpy(dtype=float)
+        s_cell = cell_recording_sensitivity(
+            posterior, cells, recording_model=recording_model
+        )
+        return (
+            np.sum(true_cell * (1.0 - s_cell), axis=1),
+            "sum_cell N_cell * p_ds_lb * (1 - recording_s_cell)",
+        )
+    if "true_count_year" in posterior and "recording_s_year" in posterior:
+        true_year = stack_draws(posterior["true_count_year"], "year")
+        recording_year = stack_draws(posterior["recording_s_year"], "year")
+        return (
+            np.sum(true_year * (1.0 - recording_year), axis=1),
+            "sum_y true_count_year * (1 - recording_s_year)",
+        )
+    if recording_model != "constant":
+        return None, (
+            f"recording_model={recording_model!r} requires posterior "
+            "true_count_year and recording_s_year arrays"
+        )
+    if "true_count_total" in posterior and "recording_s" in posterior:
+        true_total = stack_draws(posterior["true_count_total"])
+        return (
+            true_total * (1.0 - stack_draws(posterior["recording_s"])),
+            "true_count_total * (1 - recording_s)",
+        )
+    return None, "posterior true_count_total and recording_s are unavailable"
 
 
 def _posterior_sensitivity_diagnostics(
     path: Path,
     *,
     config: dict[str, Any],
+    cells: pd.DataFrame,
     interval_prob: float,
 ) -> PosteriorSensitivityDiagnostics:
     """Derive trajectory-dependence and missed-case summaries when available."""
@@ -378,9 +366,7 @@ def _posterior_sensitivity_diagnostics(
     with posterior_context as posterior:
         trajectory_index: np.ndarray | None = None
         if "rho_logit_year" in posterior:
-            rho_logit = _posterior_year_samples(
-                posterior["rho_logit_year"], name="rho_logit_year"
-            )
+            rho_logit = stack_draws(posterior["rho_logit_year"], "year")
             location, scale = _reduction_prior_location_and_scale(config)
             if rho_logit.shape[1] != len(location):
                 raise ValueError(
@@ -394,86 +380,36 @@ def _posterior_sensitivity_diagnostics(
 
         recording_correlation: float | None = None
         if trajectory_index is not None and "recording_s" in posterior:
-            recording_s = _posterior_scalar_samples(
-                posterior["recording_s"], name="recording_s"
-            )
             recording_correlation = _finite_draw_correlation(
-                trajectory_index, recording_s
+                trajectory_index, stack_draws(posterior["recording_s"])
             )
 
         recording_logit_correlation: float | None = None
         if trajectory_index is not None and "recording_s_logit" in posterior:
-            recording_s_logit = _posterior_scalar_samples(
-                posterior["recording_s_logit"], name="recording_s_logit"
-            )
             recording_logit_correlation = _finite_draw_correlation(
-                trajectory_index, recording_s_logit
+                trajectory_index, stack_draws(posterior["recording_s_logit"])
             )
 
-        missed_draws: np.ndarray | None = None
-        missed_method: str | None = None
-        missed_unavailable_reason: str | None = None
-        if "true_count_year" in posterior and "recording_s_year" in posterior:
-            true_year = _posterior_year_samples(
-                posterior["true_count_year"], name="true_count_year"
-            )
-            recording_year = _posterior_year_samples(
-                posterior["recording_s_year"], name="recording_s_year"
-            )
-            if true_year.shape != recording_year.shape:
-                raise ValueError(
-                    "Posterior true_count_year and recording_s_year have "
-                    "incompatible shapes."
-                )
-            missed_draws = np.sum(true_year * (1.0 - recording_year), axis=1)
-            missed_method = "sum_y true_count_year * (1 - recording_s_year)"
-        elif (
-            config.get("recording_model") == "constant"
-            and "true_count_total" in posterior
-            and "recording_s" in posterior
-        ):
-            true_total = _posterior_scalar_samples(
-                posterior["true_count_total"], name="true_count_total"
-            )
-            recording_s = _posterior_scalar_samples(
-                posterior["recording_s"], name="recording_s"
-            )
-            if true_total.shape != recording_s.shape:
-                raise ValueError(
-                    "Posterior true_count_total and recording_s have incompatible "
-                    "draw counts."
-                )
-            missed_draws = true_total * (1.0 - recording_s)
-            missed_method = "true_count_total * (1 - recording_s)"
-        elif config.get("recording_model") != "constant":
-            missed_unavailable_reason = (
-                f"recording_model={config.get('recording_model')!r} requires "
-                "posterior true_count_year and recording_s_year arrays"
-            )
-        else:
-            missed_unavailable_reason = (
-                "posterior true_count_total and recording_s are unavailable"
-            )
+        missed_draws, missed_detail = _missed_case_draws(posterior, config, cells)
 
-        missed_mean: float | None = None
-        missed_lo: float | None = None
-        missed_hi: float | None = None
-        if missed_draws is not None:
-            missed_mean, missed_lo, missed_hi = _mean_eti(
-                missed_draws,
-                interval_prob=interval_prob,
-            )
-            if not all(np.isfinite((missed_mean, missed_lo, missed_hi))):
-                missed_unavailable_reason = (
-                    "model-implied expected missed true cases summary is non-finite"
-                )
+    if missed_draws is None:
+        missed: dict[str, float] = {}
+        missed_method, missed_unavailable_reason = None, missed_detail
+    else:
+        missed = posterior_mean_eti(missed_draws, prob=interval_prob)
+        missed_method = missed_detail
+        missed_unavailable_reason = (
+            None
+            if all(np.isfinite(value) for value in missed.values())
+            else "model-implied expected missed true cases summary is non-finite"
+        )
 
     return PosteriorSensitivityDiagnostics(
         trajectory_index_recording_s_correlation=recording_correlation,
         trajectory_index_recording_s_logit_correlation=(recording_logit_correlation),
-        missed_true_cases_mean=missed_mean,
-        missed_true_cases_lo=missed_lo,
-        missed_true_cases_hi=missed_hi,
+        missed_true_cases_mean=missed.get("mean"),
+        missed_true_cases_lo=missed.get("lo"),
+        missed_true_cases_hi=missed.get("hi"),
         missed_true_cases_method=missed_method,
         missed_true_cases_unavailable_reason=missed_unavailable_reason,
     )
@@ -501,17 +437,13 @@ def load_sensitivity_run(
 ) -> CoreSensitivityRun:
     """Load and validate the reporting contract for one saved fit."""
     run_dir = Path(run_dir)
-    config = _read_json(run_dir / "config.json")
-    run_config = _read_json(run_dir / "run_config.json")
-    cells_path = run_dir / "cells.parquet"
-    if not cells_path.is_file():
-        raise FileNotFoundError(cells_path)
-    cells = pd.read_parquet(cells_path)
+    config = read_json_artefact(run_dir / "config.json")
+    run_config = read_json_artefact(run_dir / "run_config.json")
+    cells = pd.read_parquet(run_dir / "cells.parquet")
     tables = {
-        name: _read_csv(run_dir / "tables" / filename)
+        name: read_csv_artefact(run_dir / "tables" / filename)
         for name, filename in REQUIRED_TABLES.items()
     }
-    summary = _read_csv(run_dir / "summary.csv", index_col=0)
 
     _require_columns(
         tables["headlines"],
@@ -593,12 +525,10 @@ def load_sensitivity_run(
         _coherent_calibration_factors(config)
     )
     interval_prob = _report_interval_probability(tables)
-    health = diagnostics.convergence_health(summary)
-    idata_path = run_dir / "idata.nc"
-    divergences = _count_divergences(idata_path)
     posterior_diagnostics = _posterior_sensitivity_diagnostics(
-        idata_path,
+        run_dir / "idata.nc",
         config=config,
+        cells=cells,
         interval_prob=interval_prob,
     )
 
@@ -616,17 +546,13 @@ def load_sensitivity_run(
         run_config=run_config,
         cells=cells,
         tables=tables,
-        summary=summary,
         false_positive_rate=false_positive_rate,
         observed_reduction_sigma=observed_sigma,
         extrapolated_reduction_sigma=extrapolated_sigma,
         reduction_error_correlation=reduction_error_correlation,
         reduction_calibration_shift_logit=reduction_calibration_shift_logit,
         interval_prob=interval_prob,
-        max_rhat=float(health["max_rhat"]),
-        min_ess=float(health["min_ess"]),
-        convergence_ok=bool(health["all_ok"]),
-        divergences=divergences,
+        health=fit_health(run_dir),
         standardized_trajectory_error_index_recording_s_correlation=(
             posterior_diagnostics.trajectory_index_recording_s_correlation
         ),
@@ -671,9 +597,11 @@ def _sorted_cells(run: CoreSensitivityRun) -> pd.DataFrame:
     _require_columns(
         run.cells, set(required), description=f"{run.run_dir}/cells.parquet"
     )
-    return (
-        run.cells[required].sort_values(["year_idx", "age_idx"]).reset_index(drop=True)
-    )
+    keys = ["year_idx", "age_idx"]
+    if "revised" in run.cells:
+        keys.append("revised")
+        required.append("revised")
+    return run.cells[required].sort_values(keys, ignore_index=True)
 
 
 def _assert_same_native_observations(
@@ -776,11 +704,6 @@ def _headline(run: CoreSensitivityRun, metric: str) -> pd.Series:
     return row
 
 
-def _fit_healthy(run: CoreSensitivityRun) -> bool:
-    """Return the pre-specified sampler-health gate for one run."""
-    return bool(run.convergence_ok and run.divergences == 0)
-
-
 def _is_finite_optional(value: float | None) -> bool:
     """Return whether an optional scalar is present and finite."""
     return value is not None and bool(np.isfinite(value))
@@ -872,11 +795,10 @@ def scenario_table(runs: list[CoreSensitivityRun]) -> pd.DataFrame:
     """Return run provenance, factor levels, and sampler-health diagnostics."""
     rows = []
     reference = next(run for run in runs if run.is_reference)
-    reference_fit_healthy = _fit_healthy(reference)
+    reference_fit_healthy = reference.health["fit_healthy"]
     for order, run in enumerate(runs):
         cfg = run.run_config
-        no_divergences = run.divergences == 0 if run.divergences is not None else False
-        fit_healthy = _fit_healthy(run)
+        fit_healthy = run.health["fit_healthy"]
         materiality_evaluated, materiality_reason = _materiality_health_status(
             reference_healthy=reference_fit_healthy,
             candidate_healthy=fit_healthy,
@@ -933,11 +855,12 @@ def scenario_table(runs: list[CoreSensitivityRun]) -> pd.DataFrame:
                 "nuts_sampler": cfg.get("nuts_sampler"),
                 "random_seed": cfg.get("random_seed"),
                 "posterior_predictive": cfg.get("posterior_predictive"),
-                "max_rhat": run.max_rhat,
-                "min_ess": run.min_ess,
-                "convergence_ok": run.convergence_ok,
-                "divergences": run.divergences,
-                "no_divergences": no_divergences,
+                "max_rhat": run.health["max_rhat"],
+                "min_ess": run.health["min_ess"],
+                "convergence_ok": run.health["convergence_ok"],
+                "divergences": run.health["divergences"],
+                "no_divergences": run.health["divergences"] == 0,
+                "validation_status": run.health["validation_status"],
                 "fit_healthy": fit_healthy,
                 "reference_fit_healthy": reference_fit_healthy,
                 "materiality_evaluated_against_reference": materiality_evaluated,
@@ -992,7 +915,6 @@ def sensitivity_summary_table(runs: list[CoreSensitivityRun]) -> pd.DataFrame:
     """Return one headline and PPC-calibration row per scenario."""
     rows = []
     for run in runs:
-        fit_healthy = _fit_healthy(run)
         recording_correlation_available = _is_finite_optional(
             run.standardized_trajectory_error_index_recording_s_correlation
         )
@@ -1050,7 +972,7 @@ def sensitivity_summary_table(runs: list[CoreSensitivityRun]) -> pd.DataFrame:
             {
                 "scenario_id": run.scenario_id,
                 "is_reference": run.is_reference,
-                "fit_healthy": fit_healthy,
+                "fit_healthy": run.health["fit_healthy"],
                 "false_positive_rate": f,
                 "false_positive_rate_per_100k": f * 100_000.0,
                 "observed_reduction_sigma_logit": run.observed_reduction_sigma,
@@ -1623,7 +1545,13 @@ def sensitivity_contrast_table(summary: pd.DataFrame) -> pd.DataFrame:
 
 
 def sensitivity_envelope_table(summary: pd.DataFrame) -> pd.DataFrame:
-    """Return the range across assumptions without calling it a posterior interval."""
+    """Return the range across the healthy fits, which is not a posterior interval.
+
+    Draws from an unhealthy fit do not show what its assumptions imply, so such
+    a fit cannot set a limit. The table names each one that it leaves out.
+    """
+    excluded = "; ".join(summary.loc[~summary["fit_healthy"], "scenario_id"])
+    summary = summary.loc[summary["fit_healthy"]]
     rows = []
     for metric, (mean_column, lo_column, hi_column) in ENVELOPE_METRICS.items():
         finite_mean = summary.loc[np.isfinite(summary[mean_column]), mean_column]
@@ -1674,9 +1602,11 @@ def sensitivity_envelope_table(summary: pd.DataFrame) -> pd.DataFrame:
                     if hi_column is not None and np.isfinite(summary[hi_column]).any()
                     else np.nan
                 ),
+                "scenarios_in_envelope": len(summary),
+                "excluded_unhealthy_scenario_ids": excluded,
                 "envelope_definition": (
-                    "range across fitted assumption scenarios; not a posterior "
-                    "credible interval"
+                    "range across healthy fitted assumption scenarios; not a "
+                    "posterior credible interval"
                 ),
             }
         )
@@ -1749,27 +1679,6 @@ def _factorial_grid_metadata(runs: list[CoreSensitivityRun]) -> dict[str, Any]:
         "factorial_grid_complete": not missing,
         "incomplete_factorial_grid_allowed": True,
     }
-
-
-def _save_figure(fig: Any, output_dir: Path, stem: str) -> tuple[Path, Path]:
-    import matplotlib.pyplot as plt
-
-    plots_dir = output_dir / "plots"
-    png = Path(
-        save_styled_figure(
-            plots_dir,
-            stem,
-            fig=fig,
-            dpi=plot_styles.DPI_FILE,
-            bbox_inches="tight",
-            svg=False,
-            close=False,
-        )
-    )
-    svg = plots_dir / f"{stem}.svg"
-    fig.savefig(svg, bbox_inches="tight")
-    plt.close(fig)
-    return png, svg
 
 
 # Scenario colours repeat after five; each scenario is also labelled on its row.
@@ -2118,8 +2027,6 @@ def _age_band_residual_plot(age_band: pd.DataFrame):
         .reindex(index=scenarios, columns=bands)
         .to_numpy(dtype=bool)
     )
-    finite = np.abs(matrix[np.isfinite(matrix)])
-    limit = max(float(finite.max()) if finite.size else 0.0, 0.01)
     height = max(plot_styles.FIGSIZE_MD[1], 0.55 * len(scenarios) + 2.0)
     fig, ax = plt.subplots(
         figsize=(plot_styles.FIGSIZE_XL[0], height),
@@ -2128,10 +2035,8 @@ def _age_band_residual_plot(age_band: pd.DataFrame):
     image = ax.imshow(
         matrix,
         aspect="auto",
-        cmap=plot_styles.DIVERGING_CMAP,
-        vmin=-limit,
-        vmax=limit,
         interpolation="nearest",
+        **diverging_scale(matrix, at_least=0.01),
     )
     colourbar = fig.colorbar(image, ax=ax, pad=0.015)
     colourbar.set_label("(observed - predicted mean) / predicted mean")
@@ -2169,11 +2074,6 @@ def compare_core_reduction_sensitivities(
     validate_sensitivity_runs(runs)
 
     output_dir = Path(output_dir)
-    tables_dir = output_dir / "tables"
-    plots_dir = output_dir / "plots"
-    tables_dir.mkdir(parents=True, exist_ok=True)
-    plots_dir.mkdir(parents=True, exist_ok=True)
-
     scenarios = scenario_table(runs)
     summary = sensitivity_summary_table(runs)
     by_year = sensitivity_by_year_table(runs)
@@ -2192,9 +2092,9 @@ def compare_core_reduction_sensitivities(
     }
     paths: dict[str, Path] = {}
     for name, frame in table_frames.items():
-        path = tables_dir / f"core_sensitivity_{name}.csv"
-        frame.to_csv(path, index=False)
-        paths[name] = path
+        paths[name] = write_csv(
+            frame, output_dir / "tables" / f"core_sensitivity_{name}.csv"
+        )
 
     for name, figure in (
         ("headlines_plot", _headline_plot(summary)),
@@ -2202,9 +2102,9 @@ def compare_core_reduction_sensitivities(
         ("age_band_residuals_plot", _age_band_residual_plot(age_band)),
     ):
         stem = f"core_sensitivity_{name.removesuffix('_plot')}"
-        png, svg = _save_figure(figure, output_dir, stem)
-        paths[f"{name}_png"] = png
-        paths[f"{name}_svg"] = svg
+        paths[f"{name}_png"], paths[f"{name}_svg"] = save_figure_strict(
+            figure, output_dir / "plots", stem
+        )
 
     grid = _factorial_grid_metadata(runs)
     config = {
@@ -2243,9 +2143,10 @@ def compare_core_reduction_sensitivities(
         "model_implied_expected_missed_true_cases_definition": (
             "draw-wise expected true DS livebirths not recorded by the certificate "
             "recording component; uses sum_y true_count_year * "
-            "(1 - recording_s_year) when available; the scalar "
-            "true_count_total * (1 - recording_s) fallback is valid only for "
-            "constant-recording models and is unavailable otherwise"
+            "(1 - recording_s_year), or in models that split cells by certificate "
+            "version the sum over cells with each version's own sensitivity; the "
+            "scalar true_count_total * (1 - recording_s) fallback is valid only "
+            "for constant-recording models and is unavailable otherwise"
         ),
         "model_implied_expected_missed_true_cases_interval": (
             "equal-tailed posterior interval at reporting_interval_prob"
@@ -2283,9 +2184,13 @@ def compare_core_reduction_sensitivities(
         "scenario_envelope_is_not_a_posterior_interval": True,
         **grid,
     }
-    config_path = output_dir / "sensitivity_config.json"
-    config_path.write_text(json.dumps(config, indent=2), encoding="utf-8")
-    paths["config"] = config_path
+    paths["config"] = write_json(config, output_dir / "sensitivity_config.json")
+    for run in runs:
+        if not run.health["fit_healthy"]:
+            cli_output.warning(
+                f"{run.run_dir} is not healthy ({describe_health(run.health)}). "
+                "The envelope leaves it out."
+            )
     return paths
 
 
@@ -2301,16 +2206,17 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         type=Path,
         default=None,
         help=(
-            "Output directory (default: output/selection_core_reduction/"
-            "sensitivities/<model>/<timestamp>)."
+            "Output directory (default: selection_core_reduction/sensitivities/"
+            "<model>/<timestamp> under DSPOP_OUTPUT_ROOT, or under output/ when "
+            "that is unset)."
         ),
     )
     ns = parser.parse_args(argv)
     if ns.output_dir is None:
-        reference_config = _read_json(ns.reference_dir / "config.json")
+        reference_config = read_json_artefact(ns.reference_dir / "config.json")
         model_id = str(reference_config.get("model_id", "core"))
         ns.output_dir = (
-            Path("output")
+            resolve_output_root()
             / CORE_REDUCTION_MODEL_ID
             / "sensitivities"
             / model_id

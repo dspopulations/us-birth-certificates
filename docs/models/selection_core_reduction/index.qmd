@@ -10,6 +10,10 @@ format:
 ---
 
 ::: {.callout-note title="AI-assisted"}
+AI-assisted revision by Claude Code (Opus 5.6).
+:::
+
+::: {.callout-note title="AI-assisted"}
 AI-assisted revision by Codex (GPT-6) on 7 October 2026.
 :::
 
@@ -183,6 +187,11 @@ The recording_s parameter is the global centre, or the revised-certificate
 reference level. It is not generally the overall sensitivity across all years
 and certificate versions. Annual prior intervals include the fitted drift or
 panel structure.
+
+For DSP006 and DSP008 to DSP010, the yearly table and figure show the revised
+certificate only. Births on the unrevised certificate have their own
+sensitivity, `recording_s_unrevised`. The model moves it with the same drift or
+panel factor on the log-odds scale.
 
 ```{python}
 #| echo: false

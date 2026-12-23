@@ -285,6 +285,22 @@ def plot_correlation_heatmap(
     return fig
 
 
+def save_figure_strict(
+    fig: Figure, output_dir, stem: str, *, dpi: float = styles.DPI_FILE
+):
+    """Save a figure as PNG and SVG in ``output_dir``, a Path, and close it.
+
+    Returns both paths. :func:`save_fig` only warns when the SVG fails. Here the
+    error is raised and the figure stays open, because the caller lists both
+    files as outputs.
+    """
+    save_styled_figure(output_dir, stem, fig=fig, dpi=dpi, svg=False, close=False)
+    png, svg = output_dir / f"{stem}.png", output_dir / f"{stem}.svg"
+    fig.savefig(svg, bbox_inches="tight")
+    plt.close(fig)
+    return png, svg
+
+
 def plot_shap_bar(
     explanation,
     model_idx: int,

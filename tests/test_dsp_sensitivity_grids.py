@@ -17,6 +17,8 @@ import pandas as pd
 import pytest
 import xarray as xr
 
+from dspopulations_us_birth_certificates.selection import batch_runs
+from dspopulations_us_birth_certificates.selection import drift_scenarios as ds
 from dspopulations_us_birth_certificates.selection import sensitivity_grids as sg
 
 from .script_loading import load_script
@@ -104,6 +106,16 @@ def test_overrides_replace_the_base_sampler(tmp_path):
     # DSP004 keeps the profile's own sampler settings.
     dsp004 = sg.grid_fits(sg.get_grid("reduction"))[0]
     assert "--draws" not in sg.fit_arguments(dsp004)
+
+
+def test_an_override_of_zero_reaches_the_fit():
+    overrides = {"--tune": 0, "--draws": None, "--render": False}
+    drift = ds.fit_arguments(ds.get_scenario("no_drift"), overrides=overrides)
+    grid = sg.fit_arguments(sg.grid_fits(sg.get_grid("anchor"))[0], overrides=overrides)
+    for argv in (drift, grid):
+        assert argv[argv.index("--tune") + 1] == "0"
+        assert "--render" not in argv
+        assert "None" not in argv
 
 
 def _fake_run(
@@ -232,7 +244,7 @@ def test_dry_run_writes_the_plan_without_fitting(tmp_path, monkeypatch):
     def fail(*args, **kwargs):
         raise AssertionError("dry run must not fit")
 
-    monkeypatch.setattr(runner.subprocess, "run", fail)
+    monkeypatch.setattr(batch_runs.subprocess, "run", fail)
     out = tmp_path / "plan"
     assert runner.main(["--dry-run", "--output-dir", str(out)]) == 0
     plan = json.loads((out / "plan.json").read_text())
@@ -291,7 +303,7 @@ def test_runner_fits_each_fit_and_records_status(tmp_path, monkeypatch):
         # The fit script exits 2 after a fit that fails validation.
         return subprocess.CompletedProcess(command, 2 if failed else 0)
 
-    monkeypatch.setattr(runner.subprocess, "run", fake_fit)
+    monkeypatch.setattr(batch_runs.subprocess, "run", fake_fit)
     out = tmp_path / "runs"
     code = runner.main(
         [
@@ -315,6 +327,7 @@ def test_runner_fits_each_fit_and_records_status(tmp_path, monkeypatch):
     }
     fits = pd.read_csv(out / "sensitivity_fits.csv")
     assert list(fits.fit) == ["base", "f_zero", "f_high"]
+    assert list(fits.exit_code) == [0, 0, 2]
     grid = pd.read_csv(out / "sensitivity_grid.csv").set_index(["fit", "quantity"])
     total = grid.loc[("f_zero", "expected_livebirths_2016_2024")]
     assert total.pct_from_base == pytest.approx(10.0, abs=0.1)

@@ -17,6 +17,7 @@ import pandas as pd
 import pytest
 import xarray as xr
 
+from dspopulations_us_birth_certificates.selection import batch_runs
 from dspopulations_us_birth_certificates.selection import drift_scenarios as ds
 
 from .script_loading import load_script
@@ -125,7 +126,7 @@ def test_dry_run_writes_the_plan_without_fitting(tmp_path, monkeypatch):
     def fail(*args, **kwargs):
         raise AssertionError("dry run must not fit")
 
-    monkeypatch.setattr(runner.subprocess, "run", fail)
+    monkeypatch.setattr(batch_runs.subprocess, "run", fail)
     out = tmp_path / "plan"
     assert runner.main(["--dry-run", "--output-dir", str(out)]) == 0
     plan = json.loads((out / "plan.json").read_text())
@@ -170,7 +171,7 @@ def test_runner_fits_each_scenario_and_records_status(tmp_path, monkeypatch):
             command, 2 if name == "flat_prevalence" else 0
         )
 
-    monkeypatch.setattr(runner.subprocess, "run", fake_fit)
+    monkeypatch.setattr(batch_runs.subprocess, "run", fake_fit)
     out = tmp_path / "runs"
     code = runner.main(["--profile", "dev", "--draws", "20", "--output-dir", str(out)])
     # One scenario failed validation, so the run reports failure.
@@ -187,9 +188,37 @@ def test_runner_fits_each_scenario_and_records_status(tmp_path, monkeypatch):
     assert set(table.scenario) == set(ds.SCENARIO_NAMES)
 
 
-def test_runner_rejects_ranges_without_the_drift_years(tmp_path):
+@pytest.mark.parametrize("years", ["2004-2020", "2018-2023", "2018-2024", "2004-2023"])
+def test_runner_rejects_years_that_the_table_cannot_summarise(
+    years, tmp_path, capsys: pytest.CaptureFixture[str]
+):
     with pytest.raises(SystemExit):
-        runner.parse_args(["--years", "2004-2020", "--output-dir", str(tmp_path)])
+        runner.parse_args(["--years", years, "--output-dir", str(tmp_path)])
+    assert "2016-2024" in capsys.readouterr().err
+
+
+def test_runner_accepts_the_shortest_range_with_a_table(tmp_path):
+    args = runner.parse_args(["--years", "2016-2024", "--output-dir", str(tmp_path)])
+    assert args.years == (2016, 2024)
+
+
+def test_runner_keeps_the_table_when_a_batch_stops_early(tmp_path, monkeypatch):
+    def fake_fit(command, check):
+        run_dir = Path(command[command.index("--output-dir") + 1])
+        if run_dir.name == "wide_drift":
+            raise KeyboardInterrupt
+        _fake_run(run_dir)
+        return subprocess.CompletedProcess(command, 0)
+
+    monkeypatch.setattr(batch_runs.subprocess, "run", fake_fit)
+    out = tmp_path / "runs"
+    with pytest.raises(KeyboardInterrupt):
+        runner.main(["--output-dir", str(out)])
+    table = pd.read_csv(out / "drift_scenarios.csv")
+    assert set(table.scenario) == {"no_drift", "default_drift"}
+    status = json.loads((out / "status.json").read_text())
+    assert status["status"] == "running"
+    assert set(status["scenarios"]) == {"no_drift", "default_drift"}
 
 
 def test_runner_records_a_summary_failure_and_continues(tmp_path, monkeypatch):
@@ -202,7 +231,7 @@ def test_runner_records_a_summary_failure_and_continues(tmp_path, monkeypatch):
             )
         return subprocess.CompletedProcess(command, 0)
 
-    monkeypatch.setattr(runner.subprocess, "run", fake_fit)
+    monkeypatch.setattr(batch_runs.subprocess, "run", fake_fit)
     out = tmp_path / "runs"
     assert runner.main(["--output-dir", str(out)]) == 1
     status = json.loads((out / "status.json").read_text())["scenarios"]

@@ -11,26 +11,30 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
+import dse_research_utils.plot.styles as plot_styles
 import numpy as np
 import pandas as pd
-from dse_research_utils.plot.io import save_styled_figure
+import xarray as xr
 from dse_research_utils.statistics.transforms import invlogit
 
 from dspopulations_us_birth_certificates.chance import (
     get_ds_lb_nt_probability_array,
 )
-from dspopulations_us_birth_certificates.file_io import (
-    write_atomically,
-    write_text_atomically,
-)
+from dspopulations_us_birth_certificates.file_io import write_csv, write_json
 from dspopulations_us_birth_certificates.intervals import (
     DEFAULT_ETI_PROB,
     interval_label,
     normal_interval_z,
     posterior_mean_eti,
 )
+from dspopulations_us_birth_certificates.plot_utils import save_figure_strict
+from dspopulations_us_birth_certificates.report_readers import read_csv_artefact
 from dspopulations_us_birth_certificates.selection.data import maternal_age_band_index
+from dspopulations_us_birth_certificates.selection.diagnostics import convergence_health
 from dspopulations_us_birth_certificates.selection.priors import AGE_LEVELS, logit
+from dspopulations_us_birth_certificates.selection.run_summaries import (
+    validation_status,
+)
 
 DEFAULT_INTERVAL_PROB = DEFAULT_ETI_PROB
 
@@ -62,34 +66,106 @@ def _require_posterior_predictive(idata: Any):
         ) from exc
 
 
-def _table_path(out_dir: Path, stem: str) -> Path:
-    return out_dir / "tables" / f"{stem}.csv"
-
-
-def _plot_path(out_dir: Path, stem: str, suffix: str) -> Path:
-    return out_dir / "plots" / f"{stem}.{suffix}"
-
-
 def _save_figure(fig, out_dir: Path, stem: str) -> None:
-    import matplotlib.pyplot as plt
+    save_figure_strict(fig, out_dir / "plots", stem)
 
-    save_styled_figure(
-        out_dir / "plots",
-        stem,
-        fig=fig,
-        dpi=150,
-        bbox_inches="tight",
-        svg=False,
-        close=False,
+
+def json_records(frame: pd.DataFrame) -> list[dict[str, Any]]:
+    """Rows of a table as strict JSON values, with missing numbers as null."""
+    text = frame.to_json(orient="records")
+    assert text is not None  # to_json returns a string when no path is given.
+    return json.loads(text)
+
+
+def stack_draws(variable: xr.DataArray, *dims: str) -> np.ndarray:
+    """Values with one row per draw, chain by chain, then ``dims`` in order."""
+    stacked = variable.stack(sample=("chain", "draw")).transpose("sample", *dims)
+    return np.asarray(stacked.values, dtype=float)
+
+
+def cell_recording_sensitivity(
+    posterior: xr.Dataset, cells: pd.DataFrame, *, recording_model: str
+) -> np.ndarray:
+    """Draws of the recording sensitivity that the model used for each cell.
+
+    ``recording_s_year`` includes any post-anchor drift or anomaly-panel factor.
+    In a model that splits cells by certificate version, it is the level for the
+    revised certificate. The model moves births on the unrevised certificate
+    from that yearly level by a constant on the logit scale, so the yearly
+    changes reach both versions. ``recording_s_unrevised`` holds the unrevised
+    level before drift or panel. See ``core_components.build_recording``.
+    """
+    s_year = stack_draws(posterior["recording_s_year"], "year")
+    s_cell = s_year[:, cells["year_idx"].to_numpy(dtype=int)]
+    if recording_model != "revision":
+        return s_cell
+
+    if "revised" not in cells:
+        raise ValueError(
+            "A revision-split fit needs cells with a 'revised' column, because "
+            "recording_s_year is the level for the revised certificate only."
+        )
+    revised = cells["revised"].to_numpy(dtype=int)
+    if not np.isin(revised, (0, 1)).all():
+        raise ValueError("revised must be 0 or 1.")
+    missing = [
+        name
+        for name in ("recording_s", "recording_s_unrevised")
+        if name not in posterior
+    ]
+    if missing:
+        raise ValueError(f"The revision-split posterior has no {missing!r}.")
+    shift = logit(stack_draws(posterior["recording_s_unrevised"])) - logit(
+        stack_draws(posterior["recording_s"])
     )
-    # SVG is required here; preserve failure propagation and close after success.
-    fig.savefig(_plot_path(out_dir, stem, "svg"), bbox_inches="tight")
-    plt.close(fig)
+    unrevised = revised == 0
+    s_cell[:, unrevised] = _inv_logit(
+        logit(s_cell[:, unrevised]) + shift[:, np.newaxis]
+    )
+    return s_cell
 
 
-def _write_table(df: pd.DataFrame, out_dir: Path, stem: str) -> None:
-    write_atomically(
-        _table_path(out_dir, stem), lambda path: df.to_csv(path, index=False)
+def fit_health(run_dir: Path) -> dict[str, Any]:
+    """Sampler health and validation status of one saved fit.
+
+    ``validation.json`` covers more than the summary table can show, such as the
+    energy diagnostic, so a fit that failed validation is never healthy. Fits
+    before September 2026 have no such file. Their status is ``missing``, and
+    R-hat, effective sample size and divergences decide alone.
+    """
+    summary = read_csv_artefact(run_dir / "summary.csv", index_col=0)
+    health = convergence_health(summary)
+    path = run_dir / "idata.nc"
+    if not path.is_file():
+        raise FileNotFoundError(path)
+    try:
+        with xr.open_dataset(path, group="sample_stats") as sample_stats:
+            divergences = (
+                int(sample_stats["diverging"].sum())
+                if "diverging" in sample_stats
+                else None
+            )
+    except (OSError, ValueError) as exc:
+        raise ValueError(f"Could not read sample_stats from {path}.") from exc
+    status = validation_status(run_dir)
+    return {
+        "validation_status": status,
+        "max_rhat": float(health["max_rhat"]),
+        "min_ess": float(health["min_ess"]),
+        "convergence_ok": bool(health["all_ok"]),
+        "divergences": divergences,
+        "fit_healthy": bool(
+            health["all_ok"] and divergences == 0 and status in {"passed", "missing"}
+        ),
+    }
+
+
+def describe_health(health: dict[str, Any]) -> str:
+    """The values that decide whether ``fit_health`` calls a fit healthy."""
+    return (
+        f"max R-hat {health['max_rhat']:.4f}, min ESS {health['min_ess']:.0f}, "
+        f"divergences {health['divergences']}, "
+        f"validation {health['validation_status']}"
     )
 
 
@@ -401,8 +477,16 @@ def headline_table(
     )
     total_births = int(cells["N_cell"].sum())
     total_recorded = int(cells["R_cell"].sum())
+    # The age-expected total is a fixed input, so the interval for the reduction
+    # follows from the interval for the expected total, with its ends swapped.
     natural_total = float(accounting["natural_expected_ds"].sum())
-    rho_agg = 1.0 - total_true["mean"] / natural_total
+    recording_note = (
+        "Recording sensitivity on the revised certificate, before any drift or "
+        "panel factor"
+        if "recording_s_unrevised" in idata.posterior
+        else "Global certificate recording-sensitivity centre; equals overall "
+        "sensitivity in constant-s models"
+    )
     recording_prior_mean = _inv_logit(
         float(priors_config.get("recording_s_logit", logit(0.5)))
     ).item()
@@ -439,18 +523,19 @@ def headline_table(
             },
             {
                 "metric": "aggregate_reduction",
-                "mean": rho_agg,
-                "lo": np.nan,
-                "hi": np.nan,
-                "notes": "1 - true / natural, using posterior mean true total",
+                "mean": 1.0 - total_true["mean"] / natural_total,
+                "lo": 1.0 - total_true["hi"] / natural_total,
+                "hi": 1.0 - total_true["lo"] / natural_total,
+                "notes": (
+                    "1 - expected DS livebirths / age-expected DS livebirths "
+                    f"({interval_label(interval_prob)} ETI)"
+                ),
             },
             {
                 "metric": "recording_s",
                 **recording_s,
                 "notes": (
-                    "Global certificate recording-sensitivity centre; "
-                    "equals overall sensitivity in constant-s models; prior median "
-                    f"{recording_prior_mean:.3f}; "
+                    f"{recording_note}; prior median {recording_prior_mean:.3f}; "
                     f"{interval_label(interval_prob)} ETI"
                 ),
             },
@@ -746,6 +831,7 @@ def recording_s_by_year_table(
     z = normal_interval_z(interval_prob)
 
     rows = []
+    certificate = "revised" if "recording_s_unrevised" in idata.posterior else "all"
     model_config = _report_model(idata, model_config)
     extended = (
         model_config.get("recording_drift", "none") != "none"
@@ -777,6 +863,7 @@ def recording_s_by_year_table(
                 "year": year,
                 "parameter": "recording_s_year",
                 "recording_model": recording_model,
+                "certificate": certificate,
                 "prior_mean": prior["mean"]
                 if prior
                 else analytic_mean
@@ -919,10 +1006,11 @@ def _errorbar_plot(
 ):
     import matplotlib.pyplot as plt
 
-    # Keep the seven-band plots compact while giving the 39 represented ages
-    # enough horizontal space for legible endpoint and single-year labels.
-    width = min(14.0, max(8.0, 0.32 * len(df)))
-    fig, ax = plt.subplots(figsize=(width, 4.5))
+    # The 39 single ages need more width than the seven bands for legible labels.
+    wide = len(df) > 25
+    fig, ax = plt.subplots(
+        figsize=plot_styles.FIGSIZE_XXL if wide else plot_styles.FIGSIZE_XL
+    )
     xpos = np.arange(len(df))
     y = df[mean].to_numpy(dtype=float)
     yerr = _interval_yerr(
@@ -936,7 +1024,7 @@ def _errorbar_plot(
         df[observed].to_numpy(dtype=float),
         marker="x",
         s=70,
-        color="black",
+        color=plot_styles.TEXT_COLOUR,
         label="observed",
         zorder=3,
     )
@@ -949,66 +1037,72 @@ def _errorbar_plot(
     return fig
 
 
-def _age_year_ppc_residual_plot(df: pd.DataFrame):
-    """Heatmap of age-year posterior-predictive standardized residuals."""
-    import matplotlib.pyplot as plt
-    from dse_research_utils.plot.styles import DIVERGING_CMAP
+def diverging_scale(values: np.ndarray, *, at_least: float) -> dict[str, Any]:
+    """Heatmap colour options centred on zero, reaching ``at_least`` each way."""
+    finite = np.abs(values[np.isfinite(values)])
+    limit = max(at_least, float(finite.max()) if finite.size else 0.0)
+    return {"cmap": plot_styles.DIVERGING_CMAP, "vmin": -limit, "vmax": limit}
 
+
+def draw_age_year_heatmap(
+    ax, df: pd.DataFrame, column: str, *, label: str, **scale: Any
+) -> tuple[list[Any], list[Any]]:
+    """Draw ``column`` by maternal age and year with a colour bar.
+
+    ``scale`` goes to ``imshow``. Each axis labels at most 12 of its values.
+    Returns the ages and years in row and column order.
+    """
     years = list(df["year"].drop_duplicates())
     ages = list(df.sort_values("age_idx")["age"].drop_duplicates())
     matrix = (
-        df.pivot(index="age", columns="year", values="standardized_residual")
+        df.pivot(index="age", columns="year", values=column)
         .reindex(index=ages, columns=years)
         .to_numpy(dtype=float)
     )
-    finite = np.abs(matrix[np.isfinite(matrix)])
-    limit = max(3.0, float(finite.max()) if finite.size else 3.0)
-    fig, ax = plt.subplots(figsize=(10, 6.0), layout="constrained")
     image = ax.imshow(
-        matrix,
-        aspect="auto",
-        origin="lower",
-        interpolation="nearest",
-        cmap=DIVERGING_CMAP,
-        vmin=-limit,
-        vmax=limit,
+        matrix, aspect="auto", origin="lower", interpolation="nearest", **scale
     )
-    colourbar = fig.colorbar(image, ax=ax, pad=0.015)
-    colourbar.set_label(
-        "standardized residual (observed minus posterior-predictive mean)"
-    )
+    ax.figure.colorbar(image, ax=ax, pad=0.015).set_label(label)
 
+    def ticks(labels: list[Any]) -> tuple[np.ndarray, list[str]]:
+        positions = np.unique(
+            np.linspace(0, len(labels) - 1, min(len(labels), 12), dtype=int)
+        )
+        return positions, [str(labels[idx]) for idx in positions]
+
+    ax.set_xticks(*ticks(years), rotation=35, ha="right")
+    ax.set_yticks(*ticks(ages))
+    ax.set_xlabel("year")
+    ax.set_ylabel("maternal age")
+    return ages, years
+
+
+def _age_year_ppc_residual_plot(df: pd.DataFrame):
+    """Heatmap of age-year posterior-predictive standardized residuals."""
+    import matplotlib.pyplot as plt
+
+    fig, ax = plt.subplots(figsize=plot_styles.FIGSIZE_XXL, layout="constrained")
+    ages, years = draw_age_year_heatmap(
+        ax,
+        df,
+        "standardized_residual",
+        label="standardized residual (observed minus posterior-predictive mean)",
+        **diverging_scale(
+            df["standardized_residual"].to_numpy(dtype=float), at_least=3.0
+        ),
+    )
     failures = df.loc[~df["observed_in_interval"]]
     if len(failures):
-        year_position = {year: idx for idx, year in enumerate(years)}
-        age_position = {age: idx for idx, age in enumerate(ages)}
         ax.scatter(
-            failures["year"].map(year_position),
-            failures["age"].map(age_position),
+            [years.index(year) for year in failures["year"]],
+            [ages.index(age) for age in failures["age"]],
             marker="x",
-            color="black",
+            color=plot_styles.TEXT_COLOUR,
             s=30,
             linewidth=1.0,
             label="observed outside posterior-predictive ETI",
         )
         ax.legend(loc="upper left", fontsize="small")
-
-    age_ticks = np.unique(
-        np.linspace(0, max(len(ages) - 1, 0), min(len(ages), 12), dtype=int)
-    )
-    year_ticks = np.unique(
-        np.linspace(0, max(len(years) - 1, 0), min(len(years), 12), dtype=int)
-    )
-    ax.set_yticks(age_ticks)
-    ax.set_yticklabels([str(ages[idx]) for idx in age_ticks])
-    ax.set_xticks(year_ticks)
-    ax.set_xticklabels(
-        [str(years[idx]) for idx in year_ticks],
-        rotation=35,
-        ha="right",
-    )
-    ax.set_ylabel("maternal age")
-    ax.set_xlabel("year")
     ax.set_title("Posterior-predictive residuals by maternal age and year")
     return fig
 
@@ -1016,7 +1110,7 @@ def _age_year_ppc_residual_plot(df: pd.DataFrame):
 def _accounting_plot(df: pd.DataFrame, *, interval_prob: float = DEFAULT_INTERVAL_PROB):
     import matplotlib.pyplot as plt
 
-    fig, ax = plt.subplots(figsize=(8, 4.5))
+    fig, ax = plt.subplots(figsize=plot_styles.FIGSIZE_XL)
     x = np.arange(len(df))
     ax.plot(
         x, df["natural_expected_ds"], marker="o", label="age-expected before reduction"
@@ -1045,7 +1139,7 @@ def _accounting_plot(df: pd.DataFrame, *, interval_prob: float = DEFAULT_INTERVA
 def _reduction_plot(df: pd.DataFrame, *, interval_prob: float = DEFAULT_INTERVAL_PROB):
     import matplotlib.pyplot as plt
 
-    fig, ax = plt.subplots(figsize=(8, 4.5))
+    fig, ax = plt.subplots(figsize=plot_styles.FIGSIZE_XL)
     x = np.arange(len(df))
     prior_centre_column = (
         "rho_prior_centre" if "rho_prior_centre" in df else "rho_prior_mean"
@@ -1084,37 +1178,25 @@ def _age_reduction_plot(
     """Plot age-specific reduction means and the calibrated marginal."""
     import matplotlib.pyplot as plt
 
-    years = list(df["year"].drop_duplicates())
-    ages = list(df.sort_values("age_idx")["age"].drop_duplicates())
-    matrix = (
-        df.pivot(index="age", columns="year", values="rho_year_age_mean")
-        .reindex(index=ages, columns=years)
-        .to_numpy(dtype=float)
-    )
     fig, (ax_heatmap, ax_marginal) = plt.subplots(
         2,
         1,
-        figsize=(10, 7.2),
+        figsize=plot_styles.FIGSIZE_XXL,
         height_ratios=(3.2, 1.4),
         sharex=True,
         layout="constrained",
     )
-    image = ax_heatmap.imshow(
-        matrix,
-        aspect="auto",
-        origin="lower",
-        interpolation="nearest",
+    highest = float(df["rho_year_age_mean"].max())
+    _, years = draw_age_year_heatmap(
+        ax_heatmap,
+        df,
+        "rho_year_age_mean",
+        label="posterior mean combined reduction",
+        cmap=plot_styles.SEQUENTIAL_CMAP,
         vmin=0.0,
-        vmax=min(1.0, max(0.65, float(np.nanmax(matrix)) + 0.05)),
+        vmax=min(1.0, max(0.65, highest + 0.05)),
     )
-    colourbar = fig.colorbar(image, ax=ax_heatmap, pad=0.015)
-    colourbar.set_label("posterior mean combined reduction")
-    age_ticks = np.unique(
-        np.linspace(0, max(len(ages) - 1, 0), min(len(ages), 12), dtype=int)
-    )
-    ax_heatmap.set_yticks(age_ticks)
-    ax_heatmap.set_yticklabels([str(ages[idx]) for idx in age_ticks])
-    ax_heatmap.set_ylabel("maternal age")
+    ax_heatmap.set_xlabel("")
     ax_heatmap.set_title("Age-specific combined reduction")
 
     marginal = df.drop_duplicates("year").set_index("year").loc[years]
@@ -1124,14 +1206,14 @@ def _age_reduction_plot(
         x,
         marginal["rho_year_marginal_lo"].to_numpy(dtype=float),
         marginal["rho_year_marginal_hi"].to_numpy(dtype=float),
-        color="black",
+        color=plot_styles.TEXT_COLOUR,
         alpha=0.12,
         label=f"weighted marginal {interval_label(interval_prob)} ETI",
     )
     ax_marginal.plot(
         x,
         marginal_mean,
-        color="black",
+        color=plot_styles.TEXT_COLOUR,
         linewidth=2.3,
         marker="o",
         label="natural-DS-weighted marginal",
@@ -1163,14 +1245,14 @@ def _recording_s_plot(idata: Any, table: pd.DataFrame, priors_config: dict[str, 
         else _inv_logit(rng.normal(mu, sigma, size=10_000))
     )
     posterior_draws = idata.posterior["recording_s"].values.reshape(-1)
-    fig, ax = plt.subplots(figsize=(7, 4.2))
+    fig, ax = plt.subplots(figsize=plot_styles.FIGSIZE_XL)
     bins = np.linspace(0, 1, 50)
     # Matplotlib's stub omits arrays from the accepted ``bins`` types.
     ax.hist(prior_draws, bins=bins, density=True, alpha=0.25, label="prior")  # ty: ignore[invalid-argument-type]
     ax.hist(posterior_draws, bins=bins, density=True, alpha=0.55, label="posterior")  # ty: ignore[invalid-argument-type]
     ax.axvline(
         table["posterior_mean"].iloc[0],
-        color="black",
+        color=plot_styles.TEXT_COLOUR,
         linestyle="-",
         label="posterior mean",
     )
@@ -1187,7 +1269,7 @@ def _recording_s_by_year_plot(
 ):
     import matplotlib.pyplot as plt
 
-    fig, ax = plt.subplots(figsize=(8, 4.5))
+    fig, ax = plt.subplots(figsize=plot_styles.FIGSIZE_XL)
     x = np.arange(len(table))
     ax.fill_between(
         x,
@@ -1208,7 +1290,11 @@ def _recording_s_by_year_plot(
     ax.set_xticklabels(table["year"].astype(str), rotation=35, ha="right")
     ax.set_ylim(0, 1)
     ax.set_ylabel("certificate recording sensitivity")
-    ax.set_title("Recording sensitivity by year")
+    ax.set_title(
+        "Recording sensitivity by year, revised certificate only"
+        if (table["certificate"] == "revised").all()
+        else "Recording sensitivity by year"
+    )
     ax.legend()
     fig.tight_layout()
     return fig
@@ -1227,22 +1313,16 @@ def render_core_all(
 ) -> dict[str, pd.DataFrame]:
     """Write all prespecified core-model report figures and tables."""
     out_dir = Path(out_dir)
-    (out_dir / "plots").mkdir(parents=True, exist_ok=True)
-    (out_dir / "tables").mkdir(parents=True, exist_ok=True)
     model_config = _report_model(idata, model_config)
-    write_text_atomically(
+    write_json(
+        {
+            "model": model_config,
+            "count_estimand": "expected_burden_not_realised_count",
+            "prior_sampling": getattr(idata, "attrs", {}).get(
+                "dsp_prior_sampling", "unverified_legacy"
+            ),
+        },
         out_dir / "report_metadata.json",
-        json.dumps(
-            {
-                "model": model_config,
-                "count_estimand": "expected_burden_not_realised_count",
-                "prior_sampling": getattr(idata, "attrs", {}).get(
-                    "dsp_prior_sampling", "unverified_legacy"
-                ),
-            },
-            indent=2,
-        ),
-        encoding="utf-8",
     )
 
     accounting = accounting_by_year_table(
@@ -1342,7 +1422,7 @@ def render_core_all(
     if ppc_age_band is not None:
         tables["core_ppc_by_age_band"] = ppc_age_band
     for stem, df in tables.items():
-        _write_table(df, out_dir, stem)
+        write_csv(df, out_dir / "tables" / f"{stem}.csv")
 
     _save_figure(
         _accounting_plot(accounting, interval_prob=interval_prob),
@@ -1423,11 +1503,18 @@ def render_core_all(
 __all__ = [
     "accounting_by_year_table",
     "age_reduction_by_year_table",
+    "cell_recording_sensitivity",
+    "describe_health",
+    "diverging_scale",
+    "draw_age_year_heatmap",
+    "fit_health",
     "headline_table",
+    "json_records",
     "posterior_predictive_table",
     "posterior_predictive_age_year_table",
     "recording_s_by_year_table",
     "recording_s_table",
     "reduction_prior_posterior_table",
     "render_core_all",
+    "stack_draws",
 ]

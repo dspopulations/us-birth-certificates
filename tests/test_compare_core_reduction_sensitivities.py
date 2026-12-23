@@ -16,6 +16,7 @@ from dspopulations_us_birth_certificates.data_utils import iter_rows
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
+from .core_model_draws import prior_draws
 from .script_loading import load_script
 
 sensitivity = load_script("compare_core_reduction_sensitivities")
@@ -661,6 +662,37 @@ def test_posterior_missed_true_cases_does_not_use_scalar_fallback_for_year_s(
     )
 
 
+def test_missed_cases_use_the_recording_of_each_certificate_version(
+    tmp_path: Path,
+) -> None:
+    cells, config, prior = prior_draws("DSP006")
+    path = tmp_path / "idata.nc"
+    xr.DataTree.from_dict({"/posterior": prior}).to_netcdf(path)
+
+    result = sensitivity._posterior_sensitivity_diagnostics(
+        path, config=config, cells=cells, interval_prob=0.89
+    )
+
+    # A true case is recorded unless it is missed. The model saves the recorded
+    # probability with false positives, so remove those first.
+    p_ds = prior["p_ds_lb"].values[0]
+    f = config["priors"]["false_positive_rate"]
+    recorded_true = prior["p_recorded"].values[0] - (1 - p_ds) * f
+    missed = ((p_ds - recorded_true) * cells["N_cell"].to_numpy()).sum(axis=1)
+    assert result.missed_true_cases_mean == pytest.approx(missed.mean(), rel=1e-6)
+    assert result.missed_true_cases_lo == pytest.approx(
+        np.quantile(missed, 0.055), rel=1e-6
+    )
+
+    without_cells = prior.drop_vars("p_ds_lb")
+    xr.DataTree.from_dict({"/posterior": without_cells}).to_netcdf(path)
+    unavailable = sensitivity._posterior_sensitivity_diagnostics(
+        path, config=config, cells=cells, interval_prob=0.89
+    )
+    assert unavailable.missed_true_cases_mean is None
+    assert "p_ds_lb" in (unavailable.missed_true_cases_unavailable_reason or "")
+
+
 def test_nonfinite_posterior_correlations_are_not_marked_available(
     tmp_path: Path,
 ) -> None:
@@ -801,6 +833,74 @@ def test_comparison_records_unhealthy_fit_without_rejecting_it(tmp_path: Path) -
     )
     config = json.loads(paths["config"].read_text(encoding="utf-8"))
     assert config["all_fits_healthy"] is False
+    # The unhealthy fit has the lower total, but cannot set the lower limit.
+    envelope = pd.read_csv(paths["envelope"]).set_index("metric")
+    total = envelope.loc["true_ds_livebirths"]
+    assert total["minimum_mean"] == total["maximum_mean"] == 44_000.0
+    assert total["envelope_lo"] == 43_000.0
+    assert total["scenarios_in_envelope"] == 1
+    assert total["excluded_unhealthy_scenario_ids"] == row["scenario_id"]
+
+
+@pytest.mark.parametrize(
+    ("status", "healthy"),
+    [(None, True), ("passed", True), ("failed", False), ("sampling", False)],
+)
+def test_fit_health_requires_a_passed_validation_when_one_exists(
+    tmp_path: Path, status: str | None, healthy: bool
+) -> None:
+    """R-hat, effective sample size and divergences are sound in every case."""
+    run_dir = tmp_path / "run"
+    _write_run(
+        run_dir,
+        false_positive_rate=0.0,
+        observed_sigma=0.20,
+        extrapolated_sigma=0.45,
+        true_total=44_000.0,
+    )
+    if status is not None:
+        (run_dir / "validation.json").write_text(json.dumps({"status": status}))
+
+    run = sensitivity.load_sensitivity_run(run_dir, is_reference=True)
+
+    row = sensitivity.scenario_table([run]).iloc[0]
+    assert bool(row["convergence_ok"]) and row["divergences"] == 0
+    assert row["validation_status"] == (status or "missing")
+    assert bool(row["fit_healthy"]) is healthy
+
+
+def test_revision_split_grids_must_match_by_certificate_version(
+    tmp_path: Path,
+) -> None:
+    runs = []
+    for name, rate in (("a", 0.0), ("b", 1e-5)):
+        _write_run(
+            tmp_path / name,
+            false_positive_rate=rate,
+            observed_sigma=0.20,
+            extrapolated_sigma=0.45,
+            true_total=44_000.0,
+        )
+        path = tmp_path / name / "cells.parquet"
+        cells = pd.read_parquet(path)
+        cells.assign(revised=0 if name == "a" else 1).to_parquet(path)
+        runs.append(
+            sensitivity.load_sensitivity_run(path.parent, is_reference=not rate)
+        )
+
+    with pytest.raises(ValueError, match="same model cells"):
+        sensitivity.validate_sensitivity_runs(runs)
+
+
+def test_default_output_follows_the_output_root(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (tmp_path / "config.json").write_text('{"model_id": "DSP004"}')
+    monkeypatch.setenv("DSPOP_OUTPUT_ROOT", str(tmp_path / "scratch"))
+    ns = sensitivity.parse_args([str(tmp_path), "other"])
+    assert ns.output_dir.parent == (
+        tmp_path / "scratch/selection_core_reduction/sensitivities/DSP004"
+    )
 
 
 def test_materiality_is_not_evaluated_when_reference_fit_is_unhealthy(

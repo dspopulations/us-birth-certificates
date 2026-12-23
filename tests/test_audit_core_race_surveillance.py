@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import Any
 
 import duckdb
 import matplotlib
@@ -337,6 +338,38 @@ def test_load_fit_input_rejects_cached_summary_drift(tmp_path: Path) -> None:
 
     with pytest.raises(ValueError, match="cached summary column 'mean'"):
         AUDIT.load_fit_input(run_dir)
+
+
+def test_a_later_fit_is_told_that_the_audit_is_frozen(tmp_path: Path) -> None:
+    """Fits saved since September name their expected counts differently."""
+    run_dir = tmp_path / "fit"
+    _write_fit(run_dir)
+    summary_path = run_dir / "summary.csv"
+    summary = pd.read_csv(summary_path, index_col=0)
+    renamed = {"true_count_total": "expected_ds_count_total"}
+    summary.rename(index=renamed).to_csv(summary_path)
+
+    with pytest.raises(ValueError, match="frozen to the August 2026") as error:
+        AUDIT.load_fit_input(run_dir)
+    assert AUDIT.PROTOCOL_PATH.name in str(error.value)
+    assert AUDIT.PROTOCOL_PATH.is_file()
+
+
+def test_default_output_follows_the_output_root(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    chosen: list[Path] = []
+
+    def fake_audit(**options: Any) -> tuple[dict[str, Path], dict[str, Any]]:
+        chosen.append(options["output_dir"])
+        return {}, {"decision_status": "", "calibration_eligible": False}
+
+    monkeypatch.setattr(AUDIT, "run_audit", fake_audit)
+    monkeypatch.setenv("DSPOP_OUTPUT_ROOT", str(tmp_path))
+    assert AUDIT.main(["--fit-dir", "fit"]) == 0
+    assert chosen[0].parent == (
+        tmp_path / "selection_core_reduction/audits/DSP004-race-surveillance"
+    )
 
 
 def test_race_cohort_query_preserves_endpoints_filters_and_mapping(

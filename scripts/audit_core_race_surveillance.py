@@ -3,6 +3,13 @@
 
 """Audit DSP004 race composition against centred surveillance prevalence.
 
+This audit is frozen. It accepts only the DSP004 fits of August 2026 that
+``notes/20260803-dsp004-race-surveillance-audit.md`` describes, with their years,
+priors, calibration settings and six summary variables. It rejects later fits,
+because their saved summaries have other rows. Use it to repeat that audit. For a
+later fit, write a new audit that reads the fit's ``validation.json``. First agree
+the window, case definition, race groups and birth denominators, as the note asks.
+
 This command is deliberately read-only. It reconstructs the fitted DSP004
 cohort by exact maternal age, race, and year; verifies that collapsing race
 reproduces the saved fit cells; and combines the already-sampled national
@@ -40,22 +47,33 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from dse_research_utils.metadata.provenance import package_versions, sha256_file
-from dse_research_utils.plot.io import save_styled_figure
 from scipy.stats import chi2
 
 from dspopulations_us_birth_certificates.data_utils import check_identifier, iter_rows
+from dspopulations_us_birth_certificates.file_io import (
+    write_csv,
+    write_text_atomically,
+)
 from dspopulations_us_birth_certificates.intervals import (
     DEFAULT_ETI_PROB,
     interval_label,
 )
+from dspopulations_us_birth_certificates.paths import resolve_output_root
 from dspopulations_us_birth_certificates.plot_colours import (
     POSTERIOR_COLOUR,
     REFERENCE_COLOUR,
+)
+from dspopulations_us_birth_certificates.plot_utils import save_figure_strict
+from dspopulations_us_birth_certificates.report_readers import read_json_artefact
+from dspopulations_us_birth_certificates.selection.core_reporting import (
+    json_records,
+    stack_draws,
 )
 from dspopulations_us_birth_certificates.selection.data import (
     RACE_MAP,
     RACE_UNKNOWN_IDX,
     case_from_map,
+    clamped_age_case,
 )
 from dspopulations_us_birth_certificates.selection.diagnostics import summary_table
 from dspopulations_us_birth_certificates.selection.priors import RACE_LEVELS
@@ -71,8 +89,10 @@ PROTOCOL_PATH = REPO_ROOT / "notes/20260803-dsp004-race-surveillance-audit.md"
 DEFAULT_SURVEILLANCE_CSV = Path(
     "data/unpublished/us-births-degraaf-prevalence-recording-2000-2024.csv"
 )
-DEFAULT_OUTPUT_ROOT = Path(
-    "output/selection_core_reduction/audits/DSP004-race-surveillance"
+FROZEN_NOTICE = (
+    "This audit is frozen to the August 2026 DSP004 fits of "
+    f"notes/{PROTOCOL_PATH.name}. Use one of those fits, or write a new audit for "
+    "a later fit; the script's docstring says how."
 )
 DEFAULT_SURVEILLANCE_YEARS = (2016, 2018)
 CENTERED_WINDOW_HALF_WIDTH = 2
@@ -135,13 +155,6 @@ def _require_file(path: Path) -> Path:
     if not path.is_file():
         raise FileNotFoundError(path)
     return path
-
-
-def _read_json(path: Path) -> dict[str, Any]:
-    value = json.loads(_require_file(path).read_text(encoding="utf-8"))
-    if not isinstance(value, dict):
-        raise ValueError(f"{path} must contain a JSON object")
-    return value
 
 
 def _sha256(path: Path) -> str:
@@ -212,13 +225,6 @@ def _parse_years(value: str) -> tuple[int, ...]:
     return years
 
 
-def _stack_posterior(data: Any, *tail_dims: str) -> np.ndarray:
-    return np.asarray(
-        data.stack(sample=("chain", "draw")).transpose("sample", *tail_dims).values,
-        dtype=float,
-    )
-
-
 def _validate_interval_prob(value: float) -> float:
     value = float(value)
     if not np.isfinite(value) or not 0.0 < value < 1.0:
@@ -249,8 +255,8 @@ def _validate_fit_config(config: dict[str, Any]) -> tuple[int, int]:
         raise ValueError("config.year_range is reversed")
     if (start, end) != EXPECTED_FIT_YEAR_RANGE:
         raise ValueError(
-            "race-surveillance audit is frozen to the 2016-2024 DSP004 "
-            f"reference; found year_range={(start, end)!r}"
+            "race-surveillance audit requires a 2016-2024 DSP004 fit; found "
+            f"year_range={(start, end)!r}. {FROZEN_NOTICE}"
         )
     expected_endpoint = {
         "12": "10-12; Morris evaluated at age 12",
@@ -318,7 +324,8 @@ def _fit_health(run_dir: Path, idata: Any) -> dict[str, Any]:
     )
     if set(summary.index.astype(str)) != set(recomputed.index.astype(str)):
         raise ValueError(
-            "cached summary rows do not match the frozen DSP004 health summary"
+            f"{summary_path} does not hold the rows of an August 2026 DSP004 fit. "
+            f"{FROZEN_NOTICE}"
         )
     recomputed = recomputed.loc[summary.index]
     compare_columns = ("mean", "ess_bulk", "ess_tail", "r_hat")
@@ -369,8 +376,8 @@ def load_fit_input(
     run_config_path = _require_file(run_dir / "run_config.json")
     cells_path = _require_file(run_dir / "cells.parquet")
     idata_path = _require_file(run_dir / "idata.nc")
-    config = _read_json(config_path)
-    run_config = _read_json(run_config_path)
+    config = read_json_artefact(config_path)
+    run_config = read_json_artefact(run_config_path)
     if run_config.get("name") != "reporting":
         raise ValueError(
             "race-surveillance audit requires a reporting-profile fit; "
@@ -449,11 +456,6 @@ def load_race_age_year_cells(
         raise FileNotFoundError(path)
     start, end = year_range
     race_case = case_from_map("mracehisp_c", RACE_MAP, default=RACE_UNKNOWN_IDX)
-    age_case = (
-        "CASE WHEN CAST(mage_c AS INTEGER) <= 12 THEN 12 "
-        "WHEN CAST(mage_c AS INTEGER) >= 50 THEN 50 "
-        "ELSE CAST(mage_c AS INTEGER) END"
-    )
     con = duckdb.connect(str(path), read_only=True)
     try:
         frame = con.execute(
@@ -461,7 +463,7 @@ def load_race_age_year_cells(
             SELECT
                 CAST(year AS INTEGER) AS year,
                 CAST(year AS INTEGER) - ? AS year_idx,
-                {age_case} AS maternal_age,
+                {clamped_age_case("mage_c")} AS maternal_age,
                 {race_case} AS race_idx,
                 COUNT(*) AS N_cell,
                 SUM(CAST(down_ind AS INTEGER)) AS R_cell
@@ -719,8 +721,8 @@ def reconstruct_internal_accounting(
         .sort_values(["year", "race_idx"], ignore_index=True)
     )
 
-    eta = _stack_posterior(fit.idata.posterior["eta_year"], "year")
-    rho = _stack_posterior(fit.idata.posterior["rho_year"], "year")
+    eta = stack_draws(fit.idata.posterior["eta_year"], "year")
+    rho = stack_draws(fit.idata.posterior["rho_year"], "year")
     if eta.shape != rho.shape or not np.allclose(eta, 1.0 - rho, rtol=0.0, atol=1e-12):
         raise ValueError("posterior eta_year must equal 1 - rho_year draw by draw")
     if not np.all((eta > 0.0) & (eta < 1.0)):
@@ -729,7 +731,7 @@ def reconstruct_internal_accounting(
     saved_theta = fit.cells["maternal_age"].astype(int).map(theta_by_age).to_numpy()
     saved_year_idx = fit.cells["year_idx"].to_numpy(dtype=int)
     expected_p_ds = saved_theta[None, :] * eta[:, saved_year_idx]
-    stored_p_ds = _stack_posterior(fit.idata.posterior["p_ds_lb"], "cell")
+    stored_p_ds = stack_draws(fit.idata.posterior["p_ds_lb"], "cell")
     p_ds_max_error = float(np.max(np.abs(expected_p_ds - stored_p_ds)))
     if p_ds_max_error > 1e-12:
         raise ValueError(f"stored p_ds_lb identity failed; max error={p_ds_max_error}")
@@ -740,7 +742,7 @@ def reconstruct_internal_accounting(
     grouped_n = grouped["N_cell"].to_numpy(dtype=float)
     prevalence_draws = 1e4 * true_draws / grouped_n[None, :]
 
-    stored_year = _stack_posterior(fit.idata.posterior["true_count_year"], "year")
+    stored_year = stack_draws(fit.idata.posterior["true_count_year"], "year")
     reconstructed_year = np.zeros_like(stored_year)
     for y in range(stored_year.shape[1]):
         reconstructed_year[:, y] = true_draws[:, year_idx == y].sum(axis=1)
@@ -749,10 +751,7 @@ def reconstruct_internal_accounting(
         raise ValueError(
             f"race accounting does not reproduce true_count_year; error={year_identity_error}"
         )
-    stored_total = np.asarray(
-        fit.idata.posterior["true_count_total"].stack(sample=("chain", "draw")).values,
-        dtype=float,
-    )
+    stored_total = stack_draws(fit.idata.posterior["true_count_total"])
     reconstructed_total = true_draws.sum(axis=1)
     total_identity_error = float(np.max(np.abs(reconstructed_total - stored_total)))
     if total_identity_error > 1e-8:
@@ -979,7 +978,7 @@ def _pooled_window_model_draws(
     if (births[list(NAMED_RACE_INDICES)] <= 0.0).any():
         raise ValueError("complete named race-year windows require positive births")
 
-    eta = _stack_posterior(fit.idata.posterior["eta_year"], "year")
+    eta = stack_draws(fit.idata.posterior["eta_year"], "year")
     fit_positions = years - fit.year_range[0]
     if (fit_positions < 0).any() or (fit_positions >= eta.shape[1]).any():
         raise ValueError("requested centred window is outside the saved eta_year draws")
@@ -1484,27 +1483,6 @@ def centered_audit_decision(
     }
 
 
-def _save_figure(fig: Any, output_dir: Path, stem: str) -> tuple[Path, Path]:
-    import matplotlib.pyplot as plt
-
-    plots_dir = output_dir / "plots"
-    png = Path(
-        save_styled_figure(
-            plots_dir,
-            stem,
-            fig=fig,
-            dpi=plot_styles.DPI_FILE,
-            bbox_inches="tight",
-            svg=False,
-            close=False,
-        )
-    )
-    svg = plots_dir / f"{stem}.svg"
-    fig.savefig(svg, bbox_inches="tight")
-    plt.close(fig)
-    return png, svg
-
-
 def plot_centered_prevalence_comparison(
     comparison: pd.DataFrame,
     support: pd.DataFrame,
@@ -1576,7 +1554,9 @@ def plot_centered_prevalence_comparison(
         ha="center",
         fontsize="small",
     )
-    return _save_figure(fig, output_dir, "core_race_surveillance_prevalence")
+    return save_figure_strict(
+        fig, output_dir / "plots", "core_race_surveillance_prevalence"
+    )
 
 
 def plot_centered_composition_comparison(
@@ -1653,21 +1633,9 @@ def plot_centered_composition_comparison(
         ha="center",
         fontsize="small",
     )
-    return _save_figure(fig, output_dir, "core_race_surveillance_composition")
-
-
-def _json_records(frame: pd.DataFrame) -> list[dict[str, Any]]:
-    text = frame.to_json(orient="records")
-    assert text is not None  # to_json returns a string when no path is given.
-    return json.loads(text)
-
-
-def _write_table(frame: pd.DataFrame, output_dir: Path, stem: str) -> Path:
-    tables_dir = output_dir / "tables"
-    tables_dir.mkdir(parents=True, exist_ok=True)
-    path = tables_dir / f"{stem}.csv"
-    frame.to_csv(path, index=False)
-    return path
+    return save_figure_strict(
+        fig, output_dir / "plots", "core_race_surveillance_composition"
+    )
 
 
 def write_audit_outputs(
@@ -1705,7 +1673,7 @@ def write_audit_outputs(
     }
     paths: dict[str, Path] = {}
     for name, frame in tables.items():
-        paths[name] = _write_table(frame, output_dir, name)
+        paths[name] = write_csv(frame, output_dir / "tables" / f"{name}.csv")
 
     fit_dir = fit.run_dir.resolve()
     config_path = fit_dir / "config.json"
@@ -1832,12 +1800,10 @@ def write_audit_outputs(
             "Unknown and NH Multi-race have no external surveillance target",
         ],
     }
-    sections = {name: _json_records(frame) for name, frame in tables.items()}
+    sections = {name: json_records(frame) for name, frame in tables.items()}
     payload = {"metadata": metadata, "sections": sections}
     audit_json = output_dir / "audit.json"
-    audit_json.write_text(
-        json.dumps(payload, indent=2, allow_nan=False), encoding="utf-8"
-    )
+    write_text_atomically(audit_json, json.dumps(payload, indent=2, allow_nan=False))
     paths["audit_json"] = audit_json
 
     prevalence_png, prevalence_svg = plot_centered_prevalence_comparison(
@@ -1864,8 +1830,8 @@ def write_audit_outputs(
     config_payload["artefact_paths"] = {
         key: str(path.relative_to(output_dir)) for key, path in paths.items()
     }
-    config_path_out.write_text(
-        json.dumps(config_payload, indent=2, allow_nan=False), encoding="utf-8"
+    write_text_atomically(
+        config_path_out, json.dumps(config_payload, indent=2, allow_nan=False)
     )
     return paths
 
@@ -1943,7 +1909,15 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
     parser.add_argument("--interval-prob", type=float, default=DEFAULT_ETI_PROB)
     parser.add_argument("--table", default="us_births")
-    parser.add_argument("--output-dir", type=Path, default=None)
+    parser.add_argument(
+        "--output-dir",
+        type=Path,
+        help=(
+            "Output directory (default: a new one in selection_core_reduction/audits/"
+            "DSP004-race-surveillance under DSPOP_OUTPUT_ROOT, or under output/ when "
+            "that is unset)."
+        ),
+    )
     return parser.parse_args(argv)
 
 
@@ -1952,7 +1926,9 @@ def main(argv: list[str] | None = None) -> int:
     raw_args = list(sys.argv[1:] if argv is None else argv)
     ns = parse_args(raw_args)
     output_dir = ns.output_dir or (
-        DEFAULT_OUTPUT_ROOT / datetime.now().strftime("%Y%m%d-%H%M%S")
+        resolve_output_root()
+        / "selection_core_reduction/audits/DSP004-race-surveillance"
+        / datetime.now().strftime("%Y%m%d-%H%M%S")
     )
     paths, decision = run_audit(
         fit_dir=ns.fit_dir,
