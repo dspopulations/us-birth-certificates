@@ -190,8 +190,27 @@ def test_collapsing_certificates_keeps_every_count():
     assert not collapsed.duplicated(["year", "age"]).any()
 
 
+ALL_AGES = range(15, 48)
+
+
 def test_validation_accepts_a_complete_long_run_table():
-    trend.validate_cells(_full_cells())
+    trend.validate_cells(_full_cells(ages=ALL_AGES))
+
+
+@pytest.mark.parametrize(
+    ("missing", "message"),
+    [
+        (lambda c: (c.year == 2020) & (c.age == 30), "unbroken maternal ages"),
+        (lambda c: (c.year == 2020) & (c.age < 20), "unbroken maternal ages"),
+        (lambda c: (c.year == 1995) & (c.age != 30), "unbroken maternal ages"),
+        (lambda c: (c.year == 2010) & (c.revised == 1), "year and certificate items"),
+        (lambda c: (c.year == 2010) & (c.revised == 0), "year and certificate items"),
+    ],
+)
+def test_validation_rejects_an_incomplete_table(missing, message):
+    cells = _full_cells(ages=ALL_AGES)
+    with pytest.raises(ValueError, match=message):
+        trend.validate_cells(cells.loc[~missing(cells)])
 
 
 def test_validation_rejects_births_that_do_not_match_statuses():

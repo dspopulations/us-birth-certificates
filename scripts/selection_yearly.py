@@ -111,7 +111,12 @@ def main() -> int:
     ax2.set_ylim(0, None)
     ax2.set_xlabel("Year")
     ax2.legend(fontsize=7, loc="lower right")
-    out = pd.concat({v: data[v]["df"] for v in data}, axis=1)
+    # The recorded counts leave out births with an unknown clinical field, so the
+    # table omits them: other tables would give the few that are missing.
+    out = pd.concat(
+        [data[v]["df"].drop(columns="recorded").add_prefix(f"{v}_") for v in data],
+        axis=1,
+    )
     out.index.name = "year"
     save_fig(fig, OUTPUT_DIR, "selection_ds_by_year", data=out.reset_index())
     plt.close(fig)

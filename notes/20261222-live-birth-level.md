@@ -89,11 +89,13 @@ Eleven NBDPN releases give cases and births under and over 35, for windows from 
 | 2012–2016 to 2018–2022 | All | 34 | −6.2% | −11.5% to −1.5% | −6.2% |
 | | Outcomes and case finding unchanged | 25 | −4.9% | −8.6% to −0.8% | −5.9% |
 
-Correction, 23 December 2026: the 2016–2020 pair includes Michigan, whose count for that window also held possible and probable diagnoses. Without Michigan the two falls are 3.3% and 3.2%. The other pairs shown are unchanged, or fall slightly more. See the [registry note](20261223-registry-age-adjustment.md#a-correction-to-the-level-note).
+Correction, 23 December 2026: Michigan's count for 2016–2020 also held possible and probable diagnoses. This affects both pairs that use that window. For 2016–2020 to 2018–2022, the two falls without Michigan are 3.3% and 3.2%. The pair from 2012–2016 to 2016–2020 is covered below. The other pairs shown are unchanged, or fall slightly more. See the [registry note](20261223-registry-age-adjustment.md#a-correction-to-the-level-note).
 
 Fixed rates by age imply no change. A constant certificate ratio implies −5.5%, −5.0% and −4.7% for the three pairs. Most results lie between these two readings, and some go past the second.
 
 - **The direction is consistent.** Every group in every pair shows a fall, and so does the median programme. The two earlier pairs in the saved table also show falls, of about 2% to 5%, but their intervals include no change.
+- **Michigan's high count hides part of an earlier fall.** Without Michigan, the fall from 2012–2016 to 2016–2020 is 3.7% for all programmes, and its interval includes no change. It is 8.2% (4.8% to 12.5%) where both windows exclude terminations, and 4.3% (1.0% to 7.3%) without the five unusual states. It stays at 2.2% where methods did not change, because that group does not include Michigan.
+- **Atlanta is left out of one pair.** Its programme went from five counties to three in 2012. The saved comparison of 2010–2014 with 2014–2018 no longer includes it. This correction was made on 23 December 2026. The falls in that pair are now 1.9% to 3.8%, where they were 2.4% to 4.5%.
 - **The size is uncertain.** It depends on the programmes chosen. Colorado, Maine, Ohio and Mississippi show very large changes. They were set aside, with Massachusetts, after seeing the results.
 - **The cause is not settled.** Programmes may have found fewer of the cases that occurred. Florida reports that fewer certificates could be matched to hospital records over 2018–2022. A fall in case finding would look the same as a fall in rates.
 - **The pairs are not separate tests.** They share programmes, and 2016–2020 and 2018–2022 share three years.
@@ -170,4 +172,4 @@ The script reads tracked aggregate files and writes a new run under `output/live
 - `case_finding_scenarios.csv` holds the totals if every programme made the errors that one study measured.
 - `manifest.json` records the hash of each input, the script and each table.
 
-The births come from the paper 1 counts, which the [paper plan](../plans/2026-12-20-papers.md#data-terms-and-small-counts) proposes to merge across months. The script needs only year and age, so it can read the merged file.
+Births by year and single year of age come from the paper 1 table `resident_births_by_age.csv`. Recorded entries by year come from its table `historical_rates.csv`. The script stops if the two give different births.

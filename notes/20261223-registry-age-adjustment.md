@@ -53,7 +53,7 @@ Cases found as a share of cases expected, all three states:
 
 | 2010 | 2011 | 2012 | 2013 | 2014 | 2015 | 2016 | 2017 | 2018 | 2019 | 2020 | 2021 | 2022 |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 1.02 | 0.98 | 1.01 | 0.95 | 0.95 | 0.86 | 0.96 | 0.95 | 0.97 | 0.92 | 0.95 | 0.92 | 0.86 |
+| 1.02 | 0.98 | 1.01 | 0.95 | 0.95 | 0.86 | 0.96 | 0.95 | 0.97 | 0.92 | 0.95 | 0.91 | 0.86 |
 
 The change over other periods, and the national total if every state followed it:
 
@@ -88,7 +88,14 @@ So the yearly check supports three statements:
 
 Michigan's count for 2016–2020 in the national release was 1,016. Its own yearly table gives 762 for the same years. The release says that its Michigan data include possible and probable diagnoses, and that a change in reporting from 2018 may make them differ from earlier reports. The next release, for 2018–2022, gives 794.
 
-This overstated the fall in one secondary comparison in the level note, 2016–2020 to 2018–2022. Without Michigan, the fall for all programmes is 3.3% (0.7% to 6.4%) and not 4.3%. Where outcomes and case finding did not change it is 3.2% (0.4% to 6.6%). The main comparison does not include Michigan, so the national range is unaffected.
+The release was also higher than the yearly table for the other two windows: 784 against 646 for 2012–2016, and 794 against 727 for 2018–2022. So the extra diagnoses may not explain the whole gap.
+
+This affects two secondary comparisons in the level note.
+
+- **2016–2020 to 2018–2022.** The note overstated the fall. Without Michigan, it is 3.3% (0.7% to 6.4%) for all programmes and not 4.3%. Where outcomes and case finding did not change it is 3.2% (0.4% to 6.6%).
+- **2012–2016 to 2016–2020.** The note understated the fall. Without Michigan, it is 3.7% for all programmes and not 2.0%. The interval runs from 7.5% fewer cases to 0.7% more.
+
+The main comparison does not include Michigan, so the national range is unaffected.
 
 ## Limits
 

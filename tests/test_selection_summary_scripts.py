@@ -203,10 +203,13 @@ def test_summary_figures_render_all_seven_races(
     table = pd.read_csv(output / "ds_rate_by_ethnicity.csv")
     assert table["ethnicity"].tolist() == RACE_LEVELS
     assert len(table) == 7
+    # Unrounded recorded rates give back counts, so the table omits them.
+    assert "recorded_per10k" not in table
+    recorded = script.load_variant("C")["rec10k"]
     for race in range(7):
         mask = cells["race_idx"].to_numpy() == race
         n = cells.loc[mask, "N_cell"].to_numpy()
-        assert table.loc[race, "recorded_per10k"] == pytest.approx(
+        assert recorded[race] == pytest.approx(
             cells.loc[mask, "R_cell"].sum() / n.sum() * 1e4
         )
         for variant in ("B", "C"):

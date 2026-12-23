@@ -142,7 +142,8 @@ def validate_cells(cells):
     Births must equal the sum of all statuses. Confirmed and pending exist only
     on the revised item; the yes code exists only on the 1989 item. The revised
     item may appear only from 2004, and known 1989-item statuses only before
-    2016, so each period holds the certificate items its label states.
+    2016, so each period holds the certificate items its label states. Each
+    item must be present in all its years, with no gap between maternal ages.
     """
     keys = ["year", "age", "revised"]
     if cells.duplicated(keys).any():
@@ -174,6 +175,15 @@ def validate_cells(cells):
     late = unrevised & (cells.year >= REVISED_ONLY_FROM)
     if (cells.loc[late, ["unrevised_yes", "no"]].to_numpy() != 0).any():
         raise ValueError(f"1989-item statuses from {REVISED_ONLY_FROM}")
+    expected = {(year, 0) for year in ALL_YEARS if year < REVISED_ONLY_FROM}
+    expected |= {(year, 1) for year in ALL_YEARS if year >= TRANSITION[0]}
+    ages = cells.groupby(["year", "revised"]).age.agg(["min", "max", "count"])
+    if missing := expected - set(ages.index):
+        raise ValueError(f"No births for {len(missing)} year and certificate items")
+    # The oldest and youngest ages in the files vary by year.
+    gaps = ages["max"] - ages["min"] + 1 != ages["count"]
+    if (gaps | (ages["min"] > 19) | (ages["max"] < 45)).any():
+        raise ValueError("Expected unbroken maternal ages from under 20 to over 44")
 
 
 def add_derived(cells):

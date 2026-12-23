@@ -42,14 +42,24 @@ WITHHELD = "withheld"
 UNPUBLISHED = "unpublished"
 
 # Columns that count births, or records of Down syndrome, in tracked tables.
+# Names are in lower case and match a column in any case.
 BIRTH_COUNT_COLUMNS: frozenset[str] = frozenset(
     {
         "births",
         "births_bc",
         "cases",
+        "certificate_births",
+        "certificate_cases",
+        "certificate_live_births",
         "confirmed",
+        "denominator",
+        "ds_confirmed",
+        "ds_cp",
+        "foreign_resident",
         "known",
         "known_births",
+        "live_births",
+        "livebirths",
         "medicaid_births",
         "medicaid_confirmed",
         "medicaid_recorded",
@@ -58,13 +68,21 @@ BIRTH_COUNT_COLUMNS: frozenset[str] = frozenset(
         "n_positive",
         "no",
         "observed",
+        "occurrence",
         "pending",
+        "r",
+        "rec_absent",
+        "rec_present",
         "recorded",
         "recorded_bc",
         "recorded_ds",
         "records",
+        "resident",
         "unknown",
         "unrevised_yes",
+        "us_births",
+        "wonder_resident_births",
+        "wonder_resident_recorded",
     }
 )
 # A count and a part of it. Their difference is a count too.
@@ -73,9 +91,36 @@ COUNT_PARTS: tuple[tuple[str, str], ...] = (
     ("births", "known_births"),
     ("births", "unknown"),
     ("births", "recorded"),
+    ("births", "recorded_ds"),
+    ("births", "records"),
+    ("births", "confirmed"),
+    ("births", "pending"),
+    ("births", "no"),
+    ("births", "missing"),
+    ("births", "unrevised_yes"),
+    ("births", "denominator"),
+    ("births", "ds_cp"),
+    ("births", "wonder_resident_births"),
+    ("births_bc", "recorded_bc"),
     ("known", "recorded"),
+    ("known", "confirmed"),
+    ("known", "pending"),
+    ("known_births", "recorded"),
+    ("denominator", "recorded"),
     ("recorded", "confirmed"),
     ("recorded", "pending"),
+    ("ds_cp", "ds_confirmed"),
+    ("n", "n_positive"),
+    ("n", "r"),
+    ("occurrence", "resident"),
+    ("occurrence", "foreign_resident"),
+    ("medicaid_births", "medicaid_recorded"),
+    ("medicaid_births", "medicaid_confirmed"),
+    ("medicaid_recorded", "medicaid_confirmed"),
+    ("us_births", "certificate_births"),
+    ("certificate_births", "certificate_cases"),
+    ("certificate_live_births", "certificate_cases"),
+    ("wonder_resident_births", "wonder_resident_recorded"),
 )
 
 NATIONAL_YEAR = Path("data/us-births-wonder-national-year-2016-2024.csv")
@@ -121,24 +166,28 @@ RACE_GROUP_COLUMNS: tuple[str, ...] = (
 
 
 def small_cells(frame: pd.DataFrame) -> dict[str, int]:
-    """Number of cells from 1 to 9 in each count column of a table.
+    """Number of cells that break the rule in each count column of a table.
 
-    A column that gives a small count when taken from another is named by both,
-    such as ``recorded - confirmed``. The result is empty when the table meets
-    the rule by itself. It does not compare the table with any other.
+    A cell breaks it when it holds a count from 1 to 9. A column that gives a
+    small count when taken from another is named by both, such as ``recorded -
+    confirmed``. Text with a digit, such as ``<10``, cannot be checked, so it
+    counts too, under a name such as ``births (text)``. The result is empty
+    when the table meets the rule by itself. A column with any other name is
+    not read, and the table is not compared with any other.
     """
-    counts = {
-        str(name): pd.to_numeric(frame[name], errors="coerce")
-        for name in frame.columns
-        if str(name).lower() in BIRTH_COUNT_COLUMNS
-    }
+    counts: dict[str, pd.Series] = {}
+    found: dict[str, int] = {}
+    for name in frame.columns:
+        key = str(name).lower()
+        if key in BIRTH_COUNT_COLUMNS:
+            counts[key] = pd.to_numeric(frame[name], errors="coerce")
+            unread = frame.loc[counts[key].isna(), name].dropna().astype(str)
+            found[f"{key} (text)"] = int(unread.str.contains(r"\d").sum())
     for whole, part in COUNT_PARTS:
         if whole in counts and part in counts:
             counts[f"{whole} - {part}"] = counts[whole] - counts[part]
-    found = {
-        name: int(values.between(HIDDEN_LOW, HIDDEN_HIGH).sum())
-        for name, values in counts.items()
-    }
+    for name, values in counts.items():
+        found[name] = int(values.between(HIDDEN_LOW, HIDDEN_HIGH).sum())
     return {name: number for name, number in found.items() if number}
 
 
@@ -265,8 +314,11 @@ def published_ranges(
     highest value that fits, and ``values``, the number of values left.
 
     ``state_year`` and ``state_race_group`` rows are single hidden cells. A
-    ``state_remainder`` row is what a state's total leaves for mothers in none
-    of the five groups. No table prints that count, but subtraction can.
+    ``state_pooled`` row is a state total that WONDER hides. The other rows are
+    counts that no table prints, but subtraction can give. ``state_group_sum``
+    is the count of a group with several hidden cells and no visible part.
+    ``state_remainder`` is what a state's total leaves for mothers in none of
+    the five groups.
     """
     system = LinearSystem()
     names: dict[str, str] = {
@@ -298,11 +350,25 @@ def published_ranges(
         national["year"].astype(str), _numbers(national, measure), strict=True
     ):
         system.add(year_terms[year], float(value) - year_visible[year])
-    for code, value in zip(
-        pooled["state"].map(names), _numbers(pooled, measure), strict=True
+    for code, value, status in zip(
+        pooled["state"].map(names),
+        _numbers(pooled, measure),
+        pooled[f"{measure}_status"],
+        strict=True,
     ):
         if pd.notna(value):
             system.add(state_terms[code], float(value) - state_visible[code])
+            continue
+        # The status still limits the total. WONDER hides 1 to 9, and shows the
+        # totals that this repository withholds.
+        source_hides = status == SUPPRESSED
+        limits = (
+            (HIDDEN_LOW, HIDDEN_HIGH) if source_hides else (HIDDEN_HIGH + 1, np.inf)
+        )
+        total = system.unknown(*limits)
+        system.add({**state_terms[code], total: -1.0}, -state_visible[code])
+        if source_hides:
+            rows.append(("state_pooled", code, total, 1))
 
     group_terms: dict[str, dict[int, float]] = {group: {} for group in GROUPS}
     group_visible: dict[str, float] = dict.fromkeys(GROUPS, 0.0)
@@ -323,6 +389,8 @@ def published_ranges(
                 index = system.unknown(HIDDEN_LOW * hidden, HIDDEN_HIGH * hidden)
                 terms[index] = group_terms[group][index] = 1.0
                 rows.append(("state_race_group", f"{code} {group}", index, hidden))
+                if hidden > 1 and not shown:  # Their sum is a count too.
+                    rows.append(("state_group_sum", f"{code} {group}", index, 0))
         rest = system.unknown()
         terms[rest] = remainders[rest] = 1.0
         rows.append(("state_remainder", code, rest, 0))
@@ -407,14 +475,14 @@ def check_published_tables(
         )
         parts.append(ranges.assign(measure=measure))
     found = pd.concat(parts, ignore_index=True)
-    # A remainder is not a hidden count, but a small one must stay unknown too.
+    # Some counts are not hidden cells, but a small one must stay unknown too.
     # One that cannot be small, or that is certainly zero, needs no protection.
-    remainder = found["table"].eq("state_remainder")
-    small_remainder = found["highest"].between(HIDDEN_LOW, HIDDEN_HIGH)
-    exposed = (found["values"] < MIN_VALUES) & (~remainder | small_remainder)
+    derived = found["table"].isin(["state_remainder", "state_group_sum"])
+    may_be_small = found["lowest"].le(HIDDEN_HIGH) & found["highest"].ge(HIDDEN_LOW)
+    exposed = (found["values"] < MIN_VALUES) & (~derived | may_be_small)
     if exposed.any():
         raise ValueError(
             f"{int(exposed.sum())} hidden counts have fewer than {MIN_VALUES} "
             "possible values"
         )
-    return found.loc[~remainder].reset_index(drop=True)
+    return found.loc[~derived].reset_index(drop=True)

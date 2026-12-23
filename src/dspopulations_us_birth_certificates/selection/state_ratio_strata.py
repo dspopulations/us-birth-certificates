@@ -132,6 +132,8 @@ def load_wonder_state_race(path: Path = DEFAULT_WONDER_STATE_RACE) -> pd.DataFra
     if unknown := set(frame["geography_code"]) - set(GEOGRAPHY_CODES.values()):
         raise ValueError(f"{path}: unknown state codes {sorted(unknown)}")
     rows = frame.loc[frame["group"].isin(RACE_GROUPS)]
+    if rows["ds_cp_visible"].isna().any():
+        raise ValueError(f"{path}: a visible count is missing")
     if rows["births_hidden_cells"].ne(0).any():
         raise ValueError(f"{path}: births are hidden for a race group")
     if not rows["ds_cp_hidden_cells"].isin([0, 1]).all():

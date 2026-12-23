@@ -1,7 +1,7 @@
 {
   "ai_assisted": "Claude Code (Opus 5.6)",
-  "generated_at": "2026-12-23T11:48:53.706951+00:00",
-  "git_commit": "aa92a3e323df38e4c46e20f20b058cb651dcf533",
+  "generated_at": "2026-12-23T14:27:03.360032+00:00",
+  "git_commit": "f3728e66dd33e3ab82889acd031f710f975ae776",
   "git_dirty": true,
   "python": "3.14.10",
   "packages": {
@@ -9,7 +9,7 @@
     "pandas": "3.1.2"
   },
   "code_sha256": {
-    "scripts/analyse_live_birth_level.py": "f2d32fd8a90c478555d37f4a8721a378f8e615a0f188cc6da4d86ea68bc0aa69"
+    "scripts/analyse_live_birth_level.py": "d53d3aec51fd66e367fed0fb35e7804425278c8f03dd6836a154d99ffe53da7a"
   },
   "input_sha256": {
     "notes/data/20261222-live-birth-level/published_live_birth_rates_2013_2017.csv": "e4d361e448149ccc3917b572cb46024ce05fcb04ec08cb0359183abc512b11b6",
@@ -57,7 +57,7 @@
     "programme_level.csv": "fd21ffe9076121abe171fc18a778496506710878abb948814ffea22d75a88f86",
     "surveillance_path_totals.csv": "499ce2c79557d37d95179b1479c682e99b0c40fb7734d0ae66a13a5be4e6c4df",
     "window_levels.csv": "63cd20027d1c0860d48f69dd0c626bac17c0cc46ea4961bf5aec76984ca86788",
-    "within_programme_changes.csv": "873a481a055ea4959b87e2e4aa6fd527f37aba44e9cd1097c274daa8b450eda9",
+    "within_programme_changes.csv": "419f5296ee888fe7c475b45de15a69c9e11727e2627359cf5d2ad3eeef9af750",
     "yearly_paths.csv": "0f75df03a256bf2fb34f92d41670667ae65f43d28c2e63cb801f80370bbda20e"
   }
 }

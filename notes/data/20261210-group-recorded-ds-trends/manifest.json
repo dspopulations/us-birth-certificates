@@ -1,11 +1,11 @@
 {
   "ai_assisted": "Claude Code (Opus 5.5)",
-  "generated_at": "2026-12-23T11:48:49.259417+00:00",
+  "generated_at": "2026-12-23T14:27:56.263008+00:00",
   "source": "/Users/frankbuckley/dev/dspopulations/us-birth-certificates/data/us_births.db",
   "source_sha256": "76c155a9c5ace6c7fcce4cb62bafa847e434d4f36aca1546432edcae353b8e01",
   "source_type": "duckdb",
   "source_stat_unchanged": true,
-  "git_commit": "aa92a3e323df38e4c46e20f20b058cb651dcf533",
+  "git_commit": "f3728e66dd33e3ab82889acd031f710f975ae776",
   "git_dirty": true,
   "python": "3.14.10",
   "packages": {
@@ -17,9 +17,10 @@
     "duckdb": "2.0.1"
   },
   "code_sha256": {
-    "scripts/analyse_group_recorded_ds_trends.py": "c96a05c3620303caf760575ee38cfdbc04ca48cda71a95d92f5491543052350d",
+    "scripts/analyse_group_recorded_ds_trends.py": "8254cecbfd7bd22230dcd13123ffb21729d45fa529d5b5ed47b4e81abfd9395c",
     "src/dspopulations_us_birth_certificates/recorded_trends.py": "9197f217ad3144d61e59581800c76dc3104981d2705c55c3666b6ebfdb84c3bb",
-    "src/dspopulations_us_birth_certificates/chance.py": "d821ebb9a4ca6d163cb2a490dd7e819c5e2bb1406060202c30a63b9b000f6cef"
+    "src/dspopulations_us_birth_certificates/chance.py": "d821ebb9a4ca6d163cb2a490dd7e819c5e2bb1406060202c30a63b9b000f6cef",
+    "src/dspopulations_us_birth_certificates/small_counts.py": "769aff0629dbda37c93cdb666d1facdb96c6dc626d2add5ba8362f92d7f1871d"
   },
   "recorded": "ca_down_c in C or P: confirmed or pending on the revised item, or yes on the 1989 item.",
   "source_checks": "Passed: status classes match down_ind and stored Morris chances match the formula in every record.",
@@ -59,15 +60,15 @@
   "intervals": "Pointwise 95% Wald, also widened by Pearson dispersion when above one. Standardised rates use Fay-Feuer gamma intervals over strata with births.",
   "small_counts": "In a year when a group has 1 to 9 recorded births, annual_by_group.csv joins it to the next smallest group. Trends and tests use the separate groups.",
   "unpublished_sha256": {
-    "year_group_age_counts.csv": "9aab375f9d07470c6bac514c24fbc0a148aa35122f1ff9bfedb0a07c3744a445"
+    "year_group_age_counts.csv": "908cd4951d9b5121b21bb4d805a6afd22d7f55c084add6c88fe5eb13342c71ed"
   },
   "interpretation": "Trends describe certificate recording. They equal trends in live-birth prevalence only if the share of affected live births recorded is constant within each group over the period.",
   "artefact_sha256": {
-    "annual_by_group.csv": "bf557ac185a15b0aeefebb3723c0d551d64bcb75bc4c68c1e6621d50d7437a83",
+    "annual_by_group.csv": "ff55e1c621b7f16ce4876c858170aae044d16fbb2ede25ff4e5959e49b582bea",
     "group_difference_tests.csv": "4b73afd7805ed444f3875628fdfe1357afe4d7eaa478c18e26b238d3b1b0797b",
     "group_recorded_trends.png": "752580b199a25cd1c0f3603fcdbfa1637cc65a4b843747a38cb238c4c550af83",
-    "group_recorded_trends.svg": "0602cbdfcc405571c4cb3f273653e837a0c014859af3e53fd3e78377c2e8c886",
-    "period_trends.csv": "a10cd516442a30f0f79583e9d32851623f38fd8efc7dfb64b588bc1a2c6b05a5",
-    "sensitivity_period_trends.csv": "15db5b534dd1f77fb6edcf1457e4715086b7302c24ea456e6344a792871a0690"
+    "group_recorded_trends.svg": "bb822bcdac8aec08d9355b884eef43e9ee830bf1e9eb682ad2e0931f2889ae73",
+    "period_trends.csv": "3705453f9aab15134093f05f9ff35091811447f2eb62ae23bc293f39e3d92e3c",
+    "sensitivity_period_trends.csv": "99bf6035177c73ea2e39e5f9e528ea2f75b8b0ee01f3a5a0364ca27bf0b5b019"
   }
 }

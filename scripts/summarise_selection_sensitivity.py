@@ -130,6 +130,11 @@ def main(argv=None):
         print(f"Summarised {scenario}: {validation['status']}", flush=True)
     for name, frames in tables.items():
         table = pd.concat(frames, ignore_index=True)
+        if name in ("annual", "predictive_checks"):
+            # These counts leave out births with an unknown clinical field, so
+            # they sit just below the national counts that other tables show.
+            # See "Small counts in published tables" in docs/data-preparation.md.
+            table = table.drop(columns="recorded")
         if name != "validation":
             table["validation_status"] = table.scenario.map(
                 {

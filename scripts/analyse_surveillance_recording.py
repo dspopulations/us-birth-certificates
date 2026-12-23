@@ -494,6 +494,10 @@ def wonder_race_groups(wonder: pd.DataFrame) -> pd.DataFrame:
         raise ValueError(f"WONDER race groups lack columns {sorted(missing)}")
     if set(wonder.group) - set(GROUPS):
         raise ValueError("WONDER race groups have unknown names")
+    if set(wonder.geography_code) - set(GEOGRAPHY_CODES.values()):
+        raise ValueError("WONDER race groups have unknown state codes")
+    if wonder[list(RACE_GROUP_COLUMNS)].isna().to_numpy().any():
+        raise ValueError("WONDER race groups have missing values")
     out = pd.DataFrame(
         dict(
             geography_code=wonder.geography_code,

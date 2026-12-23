@@ -16,8 +16,9 @@ Supplied prior scales cover selected interpolation and extrapolation uncertainty
 they do not measure all source or transport error. Unknown and multi-race have
 weak fallback priors because no matching surveillance categories are available.
 
-Writes recording_anchor.py, a surface CSV and diagnostic figures. Check saved
-source definitions and hashes before regenerating inputs used by existing fits.
+Writes recording_anchor.py, an unpublished surface CSV and diagnostic figures.
+Check saved source definitions and hashes before regenerating inputs used by
+existing fits.
 
 Usage:
     uv run python scripts/derive_recording_rates.py
@@ -57,7 +58,8 @@ RACE_IDX_CASE = case_from_map("mracehisp_c", RACE_MAP, default=RACE_UNKNOWN_IDX)
 
 DB = "data/us_births.db"
 CSV = "data/reference/ds_prevalence_ethnicity_2000_2023.csv"
-OUT_CSV = "data/reference/recording_rates_by_race_year.csv"
+# Git ignores this folder. With other tables, the counts here give small ones.
+OUT_CSV = "data/unpublished/recording_rates_by_race_year.csv"
 ANCHOR_MODULE = "src/dspopulations_us_birth_certificates/selection/recording_anchor.py"
 OUTPUT_DIR = "notes/figures"
 
@@ -418,6 +420,7 @@ def main() -> int:
         "s_logit_sigma",
     ]
     surf = surf[cols].sort_values(["race_idx", "year"]).reset_index(drop=True)
+    os.makedirs(os.path.dirname(OUT_CSV), exist_ok=True)
     surf.to_csv(OUT_CSV, index=False)
     _write_anchor_module(surf, STUDY_YEARS)
 
@@ -449,7 +452,7 @@ def main() -> int:
     print(pooled.round({"s_pooled": 3, "true": 0}).to_string())
 
     fig = _figure(sr, surf)
-    save_fig(fig, OUTPUT_DIR, "recording_rates_anchor", data=surf)
+    save_fig(fig, OUTPUT_DIR, "recording_rates_anchor")
     plt.close(fig)
     print(f"\nwrote {OUT_CSV}")
     print(f"wrote recording_rates_anchor to {OUTPUT_DIR}/")

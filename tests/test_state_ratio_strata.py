@@ -413,6 +413,7 @@ def test_wonder_state_race_reads_the_two_groups(tmp_path: Path) -> None:
     fails([*rows, rows[0]], "appears twice")
     fails([{**rows[0], "births_hidden_cells": 1}, *rows[1:]], "births are hidden")
     fails([{**rows[0], "ds_cp_hidden_cells": 2}, *rows[1:]], "must be one cell")
+    fails([{**rows[0], "ds_cp_visible": None}, *rows[1:]], "visible count is missing")
     fails([{**rows[0], "ds_cp_hidden_cells": 1}, *rows[1:]], "visible part")
     fails([{k: v for k, v in r.items() if k != "group"} for r in rows], "missing")
 

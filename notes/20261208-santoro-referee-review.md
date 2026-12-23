@@ -1,4 +1,7 @@
 > [!NOTE]
+> AI-assisted revision by Claude Code (Opus 5.6).
+
+> [!NOTE]
 > AI-assisted revision by Codex (GPT-6).
 
 # Referee assessment of the US birth certificate manuscript
@@ -15,7 +18,7 @@
 
 **4. The prevalence comparison needs a common population and outcome.** The surveillance figure of 16.1 per 10,000 for 2018–2022 covers selected areas and includes pregnancy outcomes beyond live births. The national certificate figure of 5.32 for the same years uses live births only. Their ratio is unsuitable as a national correction. The revised discussion also distinguishes how often a marked diagnosis was confirmed on chart review from how often known diagnoses were marked on certificates. An age-specific decline can reflect changes in live birth prevalence, in recording or in both. The certificates cannot estimate their respective contributions. [Surveillance data brief, pp. 3 and 12–14](https://www.cdc.gov/birth-defects/media/pdfs/2026/04/Data-Brief-Birth-Defects-National-Estimates-2018-2022.pdf) · [Tennessee validation study](https://www.mdpi.com/2227-9067/11/10/1271)
 
-**Verification.** I reran the analysis from the natality database and separately from the retained aggregate counts. Both runs reproduced all seven tables and the two figure images. A second calculation that conditions on each age group's total recorded count reproduced the 13 supplementary trend estimates and confidence limits to within 0.000001 percentage points per year. Recalculating the two recent standardised series with the 2018 age weights also reproduced the rates for all ten years. These checks verify the numerical work under the stated definitions. [Analysis script](../scripts/analyse_santoro_comparison.py) · [Run manifest](data/20261208-santoro-comparison/manifest.json)
+**Verification.** I reran the analysis from the natality database and separately from the aggregate counts retained at the time. Those counts were removed on 23 December 2026. Both runs reproduced all seven tables and the two figure images. A second calculation that conditions on each age group's total recorded count reproduced the 13 supplementary trend estimates and confidence limits to within 0.000001 percentage points per year. Recalculating the two recent standardised series with the 2018 age weights also reproduced the rates for all ten years. These checks verify the numerical work under the stated definitions. [Analysis script](../scripts/analyse_santoro_comparison.py) · [Run manifest](data/20261208-santoro-comparison/manifest.json)
 
 ## Before submission
 

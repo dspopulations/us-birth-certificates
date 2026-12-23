@@ -136,6 +136,88 @@ def test_window_counts_replace_births_that_do_not_fit_the_rate():
     assert births.loc["ZZ"].tolist() == pytest.approx([80_000, 10_000])
 
 
+def test_window_counts_drop_a_programme_with_a_suppressed_band():
+    """Its hidden cases must not be moved to the other band as unknown ages."""
+    estimates = pd.concat(
+        [
+            _release("r", [60, 40], [80_000, 10_000], 100),
+            _release("r", [18, np.nan], [20_000, 3_000], 25, code="YY"),
+        ]
+    )
+    estimates.loc[estimates["cases"].isna(), "prevalence_per_10000"] = np.nan
+    cases, births, years = analysis.window_counts(estimates, "r")
+    for frame in (cases, births, years):
+        assert frame.index.tolist() == ["ZZ"]
+    assert cases.notna().all(axis=None)
+
+
+def _changes(monkeypatch, codes, flags):
+    """Changes from 2010-2014 to 2014-2018 when every programme's cases halve."""
+    windows = {(2010, 2014): "early", (2014, 2018): "late"}
+    monkeypatch.setattr(analysis, "WINDOW_SOURCES", windows)
+    monkeypatch.setattr(analysis, "WINDOW_PAIRS", [tuple(windows)])
+    estimates = pd.concat(
+        [
+            _release(source, cases, [80_000, 10_000], sum(cases), code, window)
+            for (window, source), cases in zip(
+                windows.items(), ([60, 40], [30, 20]), strict=True
+            )
+            for code in codes
+        ]
+    )
+    profiles = pd.DataFrame(
+        [
+            {
+                "source_id": source,
+                "geography_code": code,
+                "includes_fetal_deaths": True,
+                "includes_terminations": False,
+                "ascertainment": flags.get((source, code), "active"),
+            }
+            for source in windows.values()
+            for code in codes
+        ]
+    )
+    births = pd.DataFrame(
+        [
+            {"year": year, "stratum": age, "births": 900}
+            for year in range(2010, 2019)
+            for age in (20, 36)
+        ]
+    )
+    rates = pd.DataFrame(
+        {
+            "age_band": ["<35", "35+"],
+            "age_from": [0, 35],
+            "age_to": [34, 99],
+            "prevalence_per_10000": [10.0, 30.0],
+        }
+    )
+    paths = pd.DataFrame(
+        {"year": range(2010, 2019), "recorded": 1.0, "fixed_rates_by_age": 1.0}
+    )
+    changes = analysis.within_programme_changes(
+        estimates, profiles, births, rates, paths
+    )
+    return changes.set_index("group")
+
+
+def test_a_programme_that_changed_area_is_left_out(monkeypatch):
+    changes = _changes(monkeypatch, ["AA", "BB", "GA-MACDP"], {})
+    assert changes["programmes"].tolist() == [2, 2, 2, 2]
+    assert changes["change_pct"].to_numpy() == pytest.approx(-50.0)
+    monkeypatch.setattr(analysis, "AREA_CHANGES", {"GA-MACDP": 2010})
+    changes = _changes(monkeypatch, ["AA", "BB", "GA-MACDP"], {})
+    assert changes.loc["all", "programmes"] == 3
+
+
+def test_a_method_missing_from_a_release_is_not_called_unchanged(monkeypatch):
+    flags = {("early", "BB"): np.nan, ("late", "BB"): np.nan, ("late", "CC"): "passive"}
+    changes = _changes(monkeypatch, ["AA", "BB", "CC"], flags)
+    assert changes.loc["all", "programmes"] == 3
+    assert changes.loc["outcomes and case finding unchanged", "programmes"] == 1
+
+
 def test_change_summary_recovers_a_uniform_fall():
     expected = np.array([[100.0, 50.0], [400.0, 300.0], [30.0, 20.0]])
     result = analysis.change_summary(0.9 * expected, expected, np.random.default_rng(1))

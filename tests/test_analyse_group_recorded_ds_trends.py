@@ -218,8 +218,51 @@ def test_annual_series_requires_every_stratum_in_the_standard():
         trend.annual_series(cells, standard / standard.sum())
 
 
+@pytest.mark.parametrize(
+    "counts", [(5, 6, 7), (1, 9, 9), (4, 6, 6), (0, 0, 9), (3, 40, 50)]
+)
+def test_joining_groups_leaves_no_small_group(counts):
+    cells = _cells().loc[lambda c: c.age == 30].copy()
+    cells["recorded"] = 500
+    for code, count in zip((3, 6, 7), counts, strict=True):
+        cells.loc[(cells.year == 2020) & (cells.group_code == code), "recorded"] = count
+    merged = trend.merge_small_groups(cells)
+    in_2020 = merged.loc[merged.year == 2020]
+    assert not in_2020.recorded.between(1, 9).any()
+    assert in_2020.recorded.sum() == 4 * 500 + sum(counts)
+
+
+def test_a_small_unknown_count_stops_the_run(tmp_path, monkeypatch):
+    """``births`` less ``known`` would give it back, and no group is joined for it."""
+    monkeypatch.chdir(REPO_ROOT)
+    cells = _cells()
+    rows = (cells.year == 2020) & (cells.group_code == 3)
+    cells.loc[rows, "known"] = cells.loc[rows, "births"]
+    cells.loc[rows, "unknown"] = 0
+    row = cells.index[rows][0]
+    cells.loc[row, ["known", "unknown"]] += [-4, 4]
+    path = tmp_path / "counts.csv"
+    cells.drop(columns="group").to_csv(path, index=False)
+    with pytest.raises(ValueError, match="counts from 1 to 9"):
+        trend.main(["--counts-csv", str(path), "--output-dir", str(tmp_path / "out")])
+
+
 def test_validation_accepts_a_complete_table():
     trend.validate_cells(_cells())
+
+
+@pytest.mark.parametrize(
+    "missing",
+    [
+        lambda c: (c.year == 2020) & (c.group_code == 5),
+        lambda c: (c.year == 2020) & (c.group_code == 5) & (c.age == 35),
+        lambda c: c.group_code == 2,
+    ],
+)
+def test_validation_rejects_an_incomplete_table(missing):
+    cells = _cells()
+    with pytest.raises(ValueError, match="every maternal group and age stratum"):
+        trend.validate_cells(cells.loc[~missing(cells)])
 
 
 @pytest.mark.parametrize(

@@ -84,6 +84,9 @@ WINDOW_PAIRS = [
 # and births that changed by no more than these factors.
 MIN_WINDOW_YEARS = 4
 BIRTHS_CHANGE = (0.8, 1.25)
+# First year of the present area. Metropolitan Atlanta covered five counties
+# before 2012 and three of them from 2012. See docs/surveillance-data.md.
+AREA_CHANGES = {"GA-MACDP": 2012}
 # Printed births that differ from cases divided by the printed rate by more
 # than this share are replaced by the implied births.
 MAX_BIRTHS_MISMATCH = 0.03
@@ -324,7 +327,12 @@ def window_counts(
     total = totals.groupby("geography_code")["cases"].first().reindex(cases.index)
     known = cases.sum(axis=1)
     total = total.fillna(known).clip(lower=known)
-    usable = (1 - known / total <= MAX_UNKNOWN_AGE) & births.notna().all(axis=1)
+    # A suppressed band is not an unknown age, so both bands must be printed.
+    usable = (
+        (1 - known / total <= MAX_UNKNOWN_AGE)
+        & cases.notna().all(axis=1)
+        & births.notna().all(axis=1)
+    )
     # Share cases with unknown maternal age between the bands.
     cases = cases.mul(total / known, axis=0)
     years = rows.groupby("geography_code")[["period_start", "period_end"]].first()
@@ -396,11 +404,13 @@ def within_programme_changes(
             for years in (years_a, years_b)
         ]
         growth = births_b.loc[both].sum(axis=1) / births_a.loc[both].sum(axis=1)
+        same_area_from = both.map(lambda code: AREA_CHANGES.get(code, 0))
         keep = (
             (spans[0] >= MIN_WINDOW_YEARS)
             & (spans[1] >= MIN_WINDOW_YEARS)
             & (years_b.loc[both, "period_end"] > years_a.loc[both, "period_end"])
             & growth.between(*BIRTHS_CHANGE)
+            & (years_a.loc[both, "period_start"] >= same_area_from)
         )
         both = both[keep.to_numpy()]
         observed = cases_b.loc[both]
@@ -410,18 +420,20 @@ def within_programme_changes(
             * births_b.loc[both]
             * band_ageing(births, rates, early, late)
         )
+        # A method that either release leaves out is not known to be unchanged.
         before, after = (
             keyed.loc[WINDOW_SOURCES[window]]
             .reindex(both)[[*flags, "ascertainment"]]
             .astype(str)
             for window in (early, late)
         )
+        known = before.notna() & after.notna()
         excludes = (before["includes_terminations"] == "False") & (
             after["includes_terminations"] == "False"
         )
         groups = {
             "all": np.full(len(both), True),
-            "outcomes and case finding unchanged": (before == after)
+            "outcomes and case finding unchanged": ((before == after) & known)
             .all(axis=1)
             .to_numpy(),
             "excludes terminations in both": excludes.to_numpy(),

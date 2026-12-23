@@ -52,7 +52,7 @@ The corrected extraction distinguished observed surveillance prevalence from a w
 | production (`--anchor-margin`) | 40,637 | 39,138–42,205 |
 | Gert col-I tail (`--degraaf-tail`) | 40,041 | 38,437–41,607 |
 
-The tracked file leaves out the rows for one group in 2010 and 2012. With them, other tables would give back a [small count](../docs/data-preparation.md#small-counts-in-published-tables). No analysis in the repository uses those rows. The workbook still holds them.
+The extraction, `us-births-degraaf-prevalence-recording-2000-2024.csv`, was removed from the published files on 23 December 2026. Its certificate counts code race differently from other tables, so the two together gave [small counts](../docs/data-preparation.md#small-counts-in-published-tables). `scripts/audit_core_race_surveillance.py` reads a local copy in `data/unpublished/`, which Git ignores. The workbook holds the same values.
 
 The file's year labels are not sufficient to define an annual observation. The [August workbook audit](20260803-degraaf-surveillance-workbook-extraction.md) established that the surveillance values represent centred five-year windows. That later audit supersedes annual interpretations of these rows.
 

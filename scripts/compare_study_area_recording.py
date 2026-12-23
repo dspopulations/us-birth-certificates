@@ -228,6 +228,8 @@ def confirmation_independence(n_perm: int = 50_000, seed: int = 20260804) -> dic
     cannot answer (2): with `conf = q * total` and `pend = (1 - q) * total`, any
     variance in `q` drags the slope below 1 through `cov(log q, log(1-q)) < 0`
     whether or not `q` covaries with `total`.
+
+    States with a hidden year are left out, as in `state_dispersion`.
     """
     rng = np.random.default_rng(seed)
     frame = pd.read_csv(WONDER_STATE_CSV)
@@ -452,8 +454,8 @@ def main() -> None:
         if not row.empty:
             row = row.iloc[0]
             print(
-                f"  {name}: {row.prev10k:.2f} = {row.ratio_to_national:.2f}x national,"
-                f" {row.percentile:.0f}th percentile"
+                f"  {name}: {row.prev10k:.2f} = {row.ratio_to_national:.2f}x the rate of"
+                f" these {len(states)} states, percentile {row.percentile:.0f}"
             )
 
     print("\nConfirmed share of recorded flags (2003-revision records only)")
@@ -467,7 +469,7 @@ def main() -> None:
     print(f"  Salemi Florida 2007-2011: {salemi_share:.3f}")
 
     ind = confirmation_independence()
-    print("\nIs the confirmed share q constant across states?")
+    print("\nIs the confirmed share q constant across states with no hidden year?")
     print(
         f"  {ind['n_states']} states, pooled q = {ind['q_pooled']:.4f},"
         f" range {ind['q_min']:.3f} ({ind['q_min_state']})"

@@ -128,6 +128,10 @@ def test_wonder_groups_reject_a_changed_table():
         analysis.wonder_race_groups(_wonder().drop(columns="ds_cp_hidden_cells"))
     with pytest.raises(ValueError, match="unknown names"):
         analysis.wonder_race_groups(_wonder().assign(group="other"))
+    with pytest.raises(ValueError, match="unknown state codes"):
+        analysis.wonder_race_groups(_wonder().assign(geography_code="ZZ"))
+    with pytest.raises(ValueError, match="missing values"):
+        analysis.wonder_race_groups(_wonder().assign(ds_cp_visible=np.nan))
 
 
 def test_race_cells_drop_groups_with_wide_suppression():

@@ -1,4 +1,7 @@
 > [!NOTE]
+> AI-assisted revision by Claude Code (Opus 5.6).
+
+> [!NOTE]
 > AI-assisted revision by Codex (GPT-6).
 
 # Nested classifier evaluation and selection-model sensitivities
@@ -78,11 +81,13 @@ All eight selected fits pass the stated numerical checks. The high-baseline case
 
 The [total estimates](data/20261108-model-review/selection/totals.csv) and [annual estimates](data/20261108-model-review/selection/annual.csv) retain unrounded values. The [numerical checks](data/20261108-model-review/selection/validation.csv) and [run provenance](data/20261108-model-review/selection/provenance.json) retain sampling settings and failed earlier checks.
 
+On 23 December 2026 we removed the observed counts from the annual table and the replicated-count table. The models leave out births with an unknown clinical field. Set beside the national counts, the model's counts gave [small counts](../docs/data-preparation.md#small-counts-in-published-tables) for those births. No estimate changed.
+
 ## Predictive and anchor checks
 
-All nine annual recorded counts lie within their 89% replicated-count intervals in all eight cases. That does not imply adequate fit to all groups. The baseline covers six of seven age groups. For ages 20–24, the observed count is 1,638, below the interval of 1,657–1,836. The low-baseline case covers only four age groups; wider recording covers five; doubled false positives cover five and also miss one race group. The wider baseline and wider termination cases cover all seven age groups. These are descriptive checks on data used for fitting, not independent coverage tests.
+All nine annual recorded counts lie within their 89% replicated-count intervals in all eight cases. That does not imply adequate fit to all groups. The baseline covers six of seven age groups. For ages 20–24, the observed count is below the interval of 1,657–1,836. The low-baseline case covers only four age groups; wider recording covers five; doubled false positives cover five and also miss one race group. The wider baseline and wider termination cases cover all seven age groups. These are descriptive checks on data used for fitting, not independent coverage tests.
 
-The [replicated-count table](data/20261108-model-review/selection/predictive_checks.csv) exposes every year, race and age comparison. It uses simulated recorded outcomes, including binomial variation. The older saved plots labelled PPC use expected recorded counts, so their intervals answer a different question.
+The [replicated-count table](data/20261108-model-review/selection/predictive_checks.csv) covers every year, race and age comparison, and says whether each observed count lies in its interval. It uses simulated recorded outcomes, including binomial variation. The older saved plots labelled PPC use expected recorded counts, so their intervals answer a different question.
 
 The [recording-anchor table](data/20261108-model-review/selection/recording_anchor.csv) retains all 63 race-by-year prior/posterior comparisons per scenario. In the baseline, the median posterior standard deviation is 0.60 times the prior standard deviation. The largest absolute mean shift is 1.40 prior standard deviations. Such narrowing shows the effect of this likelihood and prior together. It does not establish independent evidence for recording sensitivity because the anchor already uses recorded counts.
 
