@@ -39,6 +39,7 @@ from tempfile import TemporaryDirectory
 
 import duckdb
 import pandas as pd
+from dse_research_utils.storage.files import atomic_write
 
 from dspopulations_us_birth_certificates import data_utils
 from dspopulations_us_birth_certificates.file_io import write_atomically
@@ -714,7 +715,8 @@ def write_database(path: Path, tables: dict[str, pd.DataFrame]) -> None:
                 WHERE e.stratum_type = 'total'
                 """
             )
-        temporary.replace(path)
+        # The shared writer retries briefly if Windows refuses the replacement.
+        atomic_write(path, temporary.replace)
 
 
 __all__ = [
