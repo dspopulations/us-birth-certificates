@@ -1,4 +1,7 @@
 > [!NOTE]
+> AI-assisted revision by Claude Code (Opus 5.6).
+
+> [!NOTE]
 > AI-assisted revision by Codex (GPT-6).
 
 > [!NOTE]
@@ -103,6 +106,50 @@ The build runs five kinds of check:
 5. Denominator checks: for a source that prints a rate but no live births, cases divided by the rate give an implied denominator. It must be within 5% of certificate live births for the same state and years.
 
 A check that fails is reported, not corrected. `config/surveillance/known-source-issues.csv` lists confirmed errors in the published tables, each with an explanation. Any other issue is new and makes the build exit with status 1. Review a new issue against the source before adding it to that list. The build also reports known issues that it no longer finds.
+
+## CDC WONDER tables
+
+CDC WONDER hides state counts from 1 to 9. Its [terms](https://wonder.cdc.gov/datause.html) bar publishing them. A hidden count can also be worked out when a total and its other parts are visible. So the repository tracks only four tables, and tests them together:
+
+| File in `data/` | Contents |
+| --- | --- |
+| `us-births-wonder-national-year-2016-2024.csv` | National births and counts by year |
+| `us-births-wonder-state-year-2016-2024.csv` | State births and counts by year |
+| `us-births-wonder-state-pooled-2016-2024.csv` | State births and counts over all years. Counts are `withheld` for every state with a hidden year |
+| `us-births-wonder-state-race-groups-2016-2024.csv` | State births and counts over all years for five maternal groups, as a visible sum and a number of hidden cells |
+
+Keep raw extracts in `data/raw/wonder/`, which Git ignores. To rebuild the last two tables, or to test the tracked ones, run:
+
+```bash
+uv run python scripts/protect_wonder_tables.py
+uv run python scripts/protect_wonder_tables.py --check
+```
+
+The check reads the tracked tables only. It fails if any hidden count has fewer than five possible values left. That includes the sum of a merged group's hidden cells, a hidden total over all years and what remains of a total. It also uses what a status tells the reader: `suppressed` means 1 to 9, and `withheld` means 10 or more. It reports how many counts fail and names no state. It covers these four tables and the national counts by maternal group. It does not read text, so do not quote a state total or rate that the tables withhold.
+
+### Raw extracts
+
+The rebuild needs two raw extracts, which are not published. They were taken on 3 August 2026 from [Natality, 2016–2024 (expanded)](https://wonder.cdc.gov/natality-expanded-current.html), WONDER dataset `D149`. To take them again:
+
+1. Accept the data use terms.
+2. Group by state of residence (`D149.V21-level1`). For the race extract, also group by Single Race 6 (`D149.V42`) and Hispanic origin (`D149.V43`).
+3. Include all years, and show zero and suppressed values.
+4. Run one query for all births. Run another for births with Down syndrome (`D149.V132`) confirmed or pending. For the state totals, run a third for confirmed alone.
+5. Join the results into one CSV file for each extract, with the columns below. The repository has no script for this step.
+
+| File in `data/raw/wonder/` | Rows | Columns |
+| --- | ---: | --- |
+| `us-births-wonder-state-pooled-2016-2024.csv` | 51 | `state`, `state_code`, `births`, `births_status`, `ds_cp`, `ds_cp_status`, `ds_confirmed`, `ds_confirmed_status` |
+| `us-births-wonder-state-race-pooled-2016-2024.csv` | 1,377 | `state`, `race6`, `hisp`, `state_code`, `race6_code`, `hisp_code`, `births`, `births_status`, `ds_cp`, `ds_cp_status` |
+
+`ds_cp` counts confirmed or pending entries. Each status is `observed`, `suppressed` or `zero`. A suppressed value is the word `Suppressed`.
+
+The SHA-256 hashes of the extracts we used are below. A new extract may differ in layout and so in hash.
+
+```text
+7d40a0a0bc3ba5a6779c1c9a8325a83f746079f51384e0525e1de8a71fbcfd4d  us-births-wonder-state-pooled-2016-2024.csv
+648b0c67fb6f85fedb007360137c3c2b332f7c4694a2ce531b061e17494d8b04  us-births-wonder-state-race-pooled-2016-2024.csv
+```
 
 ## Comparing with birth certificates
 

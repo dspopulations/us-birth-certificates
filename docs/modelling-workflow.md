@@ -1,4 +1,7 @@
 > [!NOTE]
+> AI-assisted revision by Claude Code (Opus 5.6).
+
+> [!NOTE]
 > AI-assisted revision by Claude Code (Fable 5.2).
 
 > [!NOTE]
@@ -178,9 +181,11 @@ uv run python scripts/analyse_recorded_ds_trends.py
 The command reads the database without changing it and writes a new run under
 `output/recorded_ds_age_dependent/`. It fits separate age-dependent models for
 the two statuses, simulates the group-difference tests, and saves aggregate
-tables and PNG/SVG figures. `--counts-csv` accepts the retained aggregate
-counts in `notes/data/20261108-recorded-ds-trends/aggregate_counts.csv` instead
-of querying the database. `--output-dir` selects an exact new directory.
+tables and PNG/SVG figures. The run keeps its counts by age and group in an
+`unpublished` folder, because many are
+[too small to publish](data-preparation.md#small-counts-in-published-tables).
+`--counts-csv` accepts that file from an earlier run instead of querying the
+database. `--output-dir` selects an exact new directory.
 Read the [research note](../notes/20261108-recorded-ds-age-dependent-trends.md)
 for the exploratory findings and limits. These models describe recorded
 status, not true prevalence or recording sensitivity.
@@ -200,8 +205,8 @@ comparable across certificate revisions, with births of known status as the
 denominator. It fits trends within periods set by certificate changes and
 unknown-status shares, and tests the gap between certificate types in
 2004–2015.
-`--counts-csv` accepts the retained counts in
-`notes/data/20261125-national-recorded-ds-trend/year_age_certificate_counts.csv`.
+`--counts-csv` accepts `unpublished/year_age_certificate_counts.csv` from an
+earlier run.
 Read the [research note](../notes/20261125-national-recorded-ds-trend.md) for
 the findings and limits.
 
@@ -219,6 +224,30 @@ and Michigan registries and compares maternal race and Hispanic-origin groups
 within states. Read the
 [research note](../notes/20261211-surveillance-recording-evidence.md) for the
 findings and limits. The ratio is not recording sensitivity.
+
+To estimate national live births from surveillance rates by maternal age, run:
+
+```bash
+uv run python scripts/analyse_live_birth_level.py
+```
+
+The command reads tracked aggregate CSVs and writes a new run under
+`output/live_birth_level/`. It also compares each programme with itself over
+time, and sets the results beside DSP008 and DSP010. Read
+the [level note](../notes/20261222-live-birth-level.md) for the findings and
+limits.
+
+To adjust the yearly Texas, New York and Michigan registry counts for maternal
+age, run:
+
+```bash
+uv run python scripts/adjust_registry_series_for_age.py
+```
+
+The command reads tracked aggregate CSVs and writes a new run under
+`output/registry_age_adjustment/`. Read the
+[registry note](../notes/20261223-registry-age-adjustment.md) for the findings
+and limits.
 
 ```bash
 uv run python scripts/analyse_descriptive.py --render

@@ -1,4 +1,7 @@
 > [!NOTE]
+> AI-assisted revision by Claude Code (Opus 5.6).
+
+> [!NOTE]
 > AI-assisted draft by Claude Code (Opus 5.5).
 
 # Recorded Down syndrome trends by maternal race and Hispanic origin, 2000–2025
@@ -61,7 +64,7 @@ To test whether the five main groups share one age-adjusted trend, we compared a
 
 ![Age-standardised recorded rates and recorded-to-expected ratios by group, 2000–2025](figures/20261210-group-recorded-ds-trends/group_recorded_trends.png)
 
-Panel A standardises to the 2018 maternal age distribution of all births. Panel B divides recorded births by Morris expected births. AI/AN mothers have about 20 records a year, so their series is dotted. The grey band marks 2014–2015.
+Panel A standardises to the 2018 maternal age distribution of all births. Panel B divides recorded births by Morris expected births. AI/AN mothers have about 20 records a year, so their series is dotted. It has no value for 2010 or 2012, when their count is [joined to another group](../docs/data-preparation.md#small-counts-in-published-tables). The grey band marks 2014–2015.
 
 ## Results, 2016–2025
 
@@ -153,19 +156,15 @@ uv run python scripts/analyse_group_recorded_ds_trends.py
 
 The script, [analyse_group_recorded_ds_trends.py](../scripts/analyse_group_recorded_ds_trends.py), opens the database read-only and writes a new directory under `output/recorded_ds_group_trends/`. It checks its status classes against `down_ind` and the stored Morris chances against the formula. It reuses [recorded_trends.py](../src/dspopulations_us_birth_certificates/recorded_trends.py) for Fay–Feuer intervals. Its [tests](../tests/test_analyse_group_recorded_ds_trends.py) include a complete run from saved counts.
 
-To reproduce every table and the figure from the retained counts:
+The analysis needs the database, because its counts by group and age are [too small to publish](../docs/data-preparation.md#small-counts-in-published-tables). Each run saves them in its `unpublished` folder. `--counts-csv` accepts that file, so a later run can skip the database.
 
-```bash
-uv run python scripts/analyse_group_recorded_ds_trends.py \
-  --counts-csv notes/data/20261210-group-recorded-ds-trends/year_group_age_counts.csv
-```
+On 23 December 2026 we removed those counts from the retained results. In a year when a group has fewer than 10 recorded births, `annual_by_group.csv` now joins it to the next smallest group. This affects 2010 and 2012. The trends and tests use the separate groups, and they did not change.
 
 The [retained outputs](data/20261210-group-recorded-ds-trends/) are:
 
 | File | Contents |
 | --- | --- |
-| `year_group_age_counts.csv` | Births, known-status births, recorded, confirmed, pending and unknown-status counts and Morris expected births, by year, group and age stratum |
-| `annual_by_group.csv` | Crude, expected and age-standardised rates with 95% intervals, and recorded-to-expected ratios, by year and group |
+| `annual_by_group.csv` | Births, known-status births and recorded births, with crude, expected and age-standardised rates with 95% intervals, and recorded-to-expected ratios, by year and group |
 | `period_trends.csv` | Trends for 2000–2013 and 2016–2025 by group and measure |
 | `sensitivity_period_trends.csv` | The same for 2004–2013 and 2017–2025 |
 | `group_difference_tests.csv` | Tests of one common trend across the five main groups |

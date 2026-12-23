@@ -1,4 +1,7 @@
 > [!NOTE]
+> AI-assisted revision by Claude Code (Opus 5.6).
+
+> [!NOTE]
 > AI-assisted draft by Codex (GPT-6).
 > AI-assisted revision by Codex (GPT-6).
 
@@ -107,7 +110,7 @@ From 2016 to 2025, the rate of US resident births recorded with Down syndrome fe
 
 ## Data and code availability
 
-NCHS provides the public-use natality files and annual user guides (1). The analysis script, national aggregate counts, age weights and unrounded estimates accompany this draft. The calculations use Python 3.14 and statsmodels 0.15.0.
+NCHS provides the public-use natality files and annual user guides (1). The analysis script, national counts by month, births by maternal age, age weights and unrounded estimates accompany this draft. Many counts of recorded births by month and age are below 10. We do not publish them, and the script rebuilds them from the public-use files. The calculations use Python 3.14 and statsmodels 0.15.0.
 
 ## Declarations
 
@@ -128,15 +131,14 @@ This study used public-use natality data. The authors should complete the byline
 
 ## Reproduction
 
-Run the following command from the repository root to reproduce the tables and both figures from the retained aggregate counts:
+Run the following command from the repository root to reproduce the tables and both figures from the natality database:
 
 ```bash
-uv run --locked python scripts/analyse_santoro_comparison.py \
-  --counts-csv notes/data/20261208-santoro-comparison/resident_counts.csv
+uv run --locked python scripts/analyse_santoro_comparison.py
 ```
 
-Omit the counts option to read the natality database. The [script](../scripts/analyse_santoro_comparison.py) includes the resident, date and status definitions. The [published annual counts](../data/us-births-santoro-2026-table-1.csv) come from Santoro et al.'s Table 1. The [historical rates](data/20261208-santoro-comparison/historical_rates.csv), [recent crude and standardised rates](data/20261208-santoro-comparison/recent_rates.csv), [trend estimates](data/20261208-santoro-comparison/trend_estimates.csv) and [age-band tests](data/20261208-santoro-comparison/age_trend_tests.csv) retain the unrounded results. The [run manifest](data/20261208-santoro-comparison/manifest.json) identifies the inputs, code, package versions and output tables.
+The age-adjusted results need counts by month and single year of age, which are [too small to publish](../docs/data-preparation.md#small-counts-in-published-tables). Each run saves them in its `unpublished` folder, and the manifest gives their hash. The [counts by month](data/20261208-santoro-comparison/resident_counts_by_month.csv) cover all ages together and are enough to check every crude trend. The [births by age](data/20261208-santoro-comparison/resident_births_by_age.csv) give the denominators. The [trend estimates](data/20261208-santoro-comparison/trend_estimates.csv) leave out the number of recorded births in each age band, because other tables in the repository give it for all US births and the difference is small. The [script](../scripts/analyse_santoro_comparison.py) includes the resident, date and status definitions. The [published annual counts](../data/us-births-santoro-2026-table-1.csv) come from Santoro et al.'s Table 1. The [historical rates](data/20261208-santoro-comparison/historical_rates.csv), [recent crude and standardised rates](data/20261208-santoro-comparison/recent_rates.csv), [trend estimates](data/20261208-santoro-comparison/trend_estimates.csv) and [age-band tests](data/20261208-santoro-comparison/age_trend_tests.csv) retain the unrounded results. The [run manifest](data/20261208-santoro-comparison/manifest.json) identifies the inputs, code, package versions and output tables.
 
 We checked all 21 annual trend estimates for the final files against a second calculation. We counted the original certificate codes, grouped births by the source maternal age field, and fitted the slopes by conditioning on the total number of recorded births in each age group. The birth and recorded counts agreed exactly. The estimates and confidence limits agreed to within 0.000001 percentage points per year.
 
-The [sensitivity analyses](data/20261208-santoro-comparison/sensitivity_trends.csv) include fits restricted to the shared final years, separate trends for confirmed and pending entries, the known-status denominator and checks of model fit. We reproduced all seven aggregate tables and both figure images from the natality database and again from the retained counts.
+The [sensitivity analyses](data/20261208-santoro-comparison/sensitivity_trends.csv) include fits restricted to the shared final years, separate trends for confirmed and pending entries, the known-status denominator and checks of model fit. On 23 December 2026 we removed the counts by month and age. A new run from the natality database gave the same estimates and the same two figure images.

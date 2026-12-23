@@ -55,6 +55,7 @@ from dspopulations_us_birth_certificates.plot_colours import (
     ordered_palette,
 )
 from dspopulations_us_birth_certificates.recorded_trends import gamma_interval
+from dspopulations_us_birth_certificates.small_counts import UNPUBLISHED
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
@@ -141,7 +142,8 @@ def validate_cells(cells):
     Births must equal the sum of all statuses. Confirmed and pending exist only
     on the revised item; the yes code exists only on the 1989 item. The revised
     item may appear only from 2004, and known 1989-item statuses only before
-    2016, so each period holds the certificate items its label states.
+    2016, so each period holds the certificate items its label states. Each
+    item must be present in all its years, with no gap between maternal ages.
     """
     keys = ["year", "age", "revised"]
     if cells.duplicated(keys).any():
@@ -173,6 +175,15 @@ def validate_cells(cells):
     late = unrevised & (cells.year >= REVISED_ONLY_FROM)
     if (cells.loc[late, ["unrevised_yes", "no"]].to_numpy() != 0).any():
         raise ValueError(f"1989-item statuses from {REVISED_ONLY_FROM}")
+    expected = {(year, 0) for year in ALL_YEARS if year < REVISED_ONLY_FROM}
+    expected |= {(year, 1) for year in ALL_YEARS if year >= TRANSITION[0]}
+    ages = cells.groupby(["year", "revised"]).age.agg(["min", "max", "count"])
+    if missing := expected - set(ages.index):
+        raise ValueError(f"No births for {len(missing)} year and certificate items")
+    # The oldest and youngest ages in the files vary by year.
+    gaps = ages["max"] - ages["min"] + 1 != ages["count"]
+    if (gaps | (ages["min"] > 19) | (ages["max"] < 45)).any():
+        raise ValueError("Expected unbroken maternal ages from under 20 to over 44")
 
 
 def add_derived(cells):
@@ -938,7 +949,7 @@ def main(argv=None):
     source.add_argument(
         "--counts-csv",
         type=Path,
-        help="Saved year by single-age by certificate-type aggregate counts",
+        help="Local year by single-age by certificate-type counts from an earlier run",
     )
     parser.add_argument("--output-dir", type=Path)
     args = parser.parse_args(argv)
@@ -972,7 +983,11 @@ def main(argv=None):
     recent = recent_analysis(recent_cells)
     long = long_analysis(cells, recent["weights"])
 
-    save_csv(cells[keys + COUNTS], out, "year_age_certificate_counts.csv")
+    # Many cells by age hold fewer than 10 births, so publish them without age.
+    (out / UNPUBLISHED).mkdir()
+    save_csv(cells[keys + COUNTS], out / UNPUBLISHED, "year_age_certificate_counts.csv")
+    by_certificate = cells.groupby(["year", "revised"], as_index=False)[COUNTS].sum()
+    save_csv(by_certificate, out, "year_certificate_counts.csv")
     save_csv(recent["weights"].rename("weight").reset_index(), out, "age_weights.csv")
     save_csv(recent["national"], out, "national_summary.csv")
     save_csv(recent["standardised"], out, "standardised_rates_95ci.csv")
@@ -1044,6 +1059,9 @@ def main(argv=None):
             "No state identifier. Unknown-status shares fall sharply before 1996 and certificate type changes by state in 2004-2015; changes in which areas report or which states use each item can shift rates without any change in recording within a state.",
             "Maternal age top-coding differs by period (49 before 1997, 54 in 1997-2003, 50 from 2004); the pooled 45+ stratum absorbs this.",
         ],
+        unpublished_sha256={
+            p.name: sha256(p) for p in sorted((out / UNPUBLISHED).glob("*.csv"))
+        },
         artefact_sha256={
             p.name: sha256(p)
             for p in sorted(out.iterdir())

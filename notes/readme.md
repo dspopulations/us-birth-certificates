@@ -1,4 +1,7 @@
 > [!NOTE]
+> AI-assisted revision by Claude Code (Opus 5.6).
+
+> [!NOTE]
 > AI-assisted revision by Claude Code (Opus 5.5).
 
 > [!NOTE]
@@ -49,5 +52,8 @@ The October documentation review removed completed task lists, duplicate instruc
 - [Design for a state-level model of certificate and surveillance counts](20261217-state-surveillance-model-design.md). It proposes a model and its checks. Stage 1 is built as `SSR001`; no fit has been reviewed, and the later stages are not built.
 - [Held-out checks of the stage 1 state ratio model](20261218-state-ratio-heldout-checks.md). It records one unreviewed run of six checks of `SSR001`, repeated on 19 December 2026 after a correction to the fitted windows: leave one state out, forward in time, annual registries, other releases, counts by maternal age and race, and two linked studies. It also records ten scenario fits set side by side, a simulation-based calibration of the model, and what the results imply under the design note's rules.
 - [Design for using surveillance counts to sharpen the national estimates and to study race and economic status](20261220-surveillance-cross-reference-design.md). It finds that the level of the national estimates is their main uncertainty and that programmes counting terminations seem to count few of them. It ranks five ways to narrow the uncertainty and sets out analyses of race and payment source. Nothing in it is built. Its aggregate tables are in `data/20261220-surveillance-cross-reference/`.
+- [National live births with Down syndrome from surveillance rates by maternal age](20261222-live-birth-level.md). It finds that published data support an estimate of about 5,000 live births a year, that rates at each maternal age appear to have fallen within the same programmes, and that missed and wrong cases remain uncertain. The estimate does not use the DSP models. No person has reviewed it.
+- [Missed cases and wrong entries in US birth defects surveillance](20261222-surveillance-completeness.md). It reviews studies of registry completeness and accuracy. Florida's figures imply about 5% more true cases than reported ones. No study covers recent years. No person has reviewed it.
+- [Yearly registry counts in Texas, New York and Michigan, adjusted for maternal age](20261223-registry-age-adjustment.md). It finds a small fall at each age, or no change, and shows that the answer depends on the years used. It leaves the national range as it was and corrects two secondary comparisons in the live-birth note. No person has reviewed it.
 
 Earlier monthly models and selection-model totals remain as history. The filenames preserve links from code and past reviews. They do not designate the preferred current model.

@@ -16,7 +16,8 @@ default; run with ``fit_selection_model.py --degraaf-tail``.
 
 ``DEGRAAF_TAIL_PREV`` rows = race idx 0-4 (NH White, NH Black, NH AIAN, NH Asian/PI,
 Hispanic); columns = 2020-2024. Sourced verbatim from column ``est_true_prev_per10k`` of
-``data/us-births-degraaf-prevalence-recording-2000-2024.csv`` (his corrected workbook).
+``us-births-degraaf-prevalence-recording-2000-2024.csv`` (his corrected workbook). That
+file is not published, because with other tables it gives counts from 1 to 9.
 """
 
 from __future__ import annotations

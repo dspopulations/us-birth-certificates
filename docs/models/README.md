@@ -1,4 +1,7 @@
 > [!NOTE]
+> AI-assisted revision by Claude Code (Opus 5.6).
+
+> [!NOTE]
 > AI-assisted revision by Claude Code (Fable 5.2).
 
 > [!NOTE]
@@ -207,7 +210,7 @@ Use more draws and a higher target acceptance than the profile default, as the f
 
 The registry and release checks are not independent of the fit. The registries and the other releases come from programmes whose totals are in the fit, and most of their years lie inside a fitted window. The fit also holds the certificate counts. A large error points to revised counts, changed methods or a wrong trend. A small error is weak evidence. Each row records how far it overlaps the fit.
 
-The strata check withholds nothing. Its counts by group come from the tables that give the fitted totals. A state's own level cancels in a split between two groups, so the fit supplies only the extra spread of the counts and the prevalence that is compared with maternal ages. The check reads two more tracked files: `data/surveillance/down-syndrome-estimates.csv` and `data/us-births-wonder-state-race-pooled-2016-2024.csv`. The check in the design needs births by single year of maternal age and certificate counts by maternal age. The repository holds neither.
+The strata check withholds nothing. Its counts by group come from the tables that give the fitted totals. A state's own level cancels in a split between two groups, so the fit supplies only the extra spread of the counts and the prevalence that is compared with maternal ages. The check reads two more tracked files: `data/surveillance/down-syndrome-estimates.csv` and `data/us-births-wonder-state-race-groups-2016-2024.csv`. The check in the design needs births by single year of maternal age and certificate counts by maternal age. The repository holds neither.
 
 Each prediction has three scores. Coverage is the share of counts inside the 89% predictive interval. The log error is the log of predicted over observed, so 0.1 means a prediction about 10% too high. The log score is the log of the predicted probability of the observed count. A higher log score is better. A hidden certificate count scores the predicted probability of a count from 1 to 9.
 

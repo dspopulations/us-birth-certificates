@@ -1,4 +1,7 @@
 > [!NOTE]
+> AI-assisted revision by Claude Code (Opus 5.6).
+
+> [!NOTE]
 > AI-assisted revision by Codex (GPT-6).
 
 > [!NOTE]
@@ -30,4 +33,5 @@ proposed extensions and do not establish that every depicted model is implemente
 
 `study-area-recording-transport.csv` contains conditional national rescalings of
 local validation results. Read the [transport note](../20260804-salemi-boulet-study-area-transport.md)
-before using them.
+before using them. Its state counts cover the 36 states with no hidden year. The
+columns `ratio_to_national` and `percentile` compare an area with those states.

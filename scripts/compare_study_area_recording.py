@@ -176,7 +176,12 @@ def revision_contrast(frame: pd.DataFrame, years: tuple[int, int]) -> dict:
 
 
 def state_dispersion() -> pd.DataFrame:
-    """Recorded DS prevalence by state, 2016-2024 pooled, from the WONDER extract."""
+    """Recorded DS prevalence by state, 2016-2024 pooled, from the WONDER extract.
+
+    The table withholds the counts of every state with a hidden year, so that
+    no hidden count can be worked out. Those states are left out here, and the
+    "national" rate covers the states that remain.
+    """
     frame = pd.read_csv(WONDER_STATE_CSV)
     frame = frame[
         (frame.births_status == "observed") & (frame.ds_cp_status == "observed")
@@ -223,6 +228,8 @@ def confirmation_independence(n_perm: int = 50_000, seed: int = 20260804) -> dic
     cannot answer (2): with `conf = q * total` and `pend = (1 - q) * total`, any
     variance in `q` drags the slope below 1 through `cov(log q, log(1-q)) < 0`
     whether or not `q` covaries with `total`.
+
+    States with a hidden year are left out, as in `state_dispersion`.
     """
     rng = np.random.default_rng(seed)
     frame = pd.read_csv(WONDER_STATE_CSV)
@@ -427,8 +434,8 @@ def main() -> None:
 
     states = state_dispersion()
     national_prev = 1e4 * states.ds_cp.sum() / states.births.sum()
-    print(f"\nState dispersion 2016-2024 ({len(states)} states with observed counts)")
-    print(f"  national {national_prev:.2f} per 10,000")
+    print(f"\nState dispersion 2016-2024 ({len(states)} states with no hidden year)")
+    print(f"  these states together {national_prev:.2f} per 10,000")
     print(
         f"  range {states.prev10k.min():.2f} ({states.iloc[0].state})"
         f" to {states.prev10k.max():.2f} ({states.iloc[-1].state})"
@@ -447,8 +454,8 @@ def main() -> None:
         if not row.empty:
             row = row.iloc[0]
             print(
-                f"  {name}: {row.prev10k:.2f} = {row.ratio_to_national:.2f}x national,"
-                f" {row.percentile:.0f}th percentile"
+                f"  {name}: {row.prev10k:.2f} = {row.ratio_to_national:.2f}x the rate of"
+                f" these {len(states)} states, percentile {row.percentile:.0f}"
             )
 
     print("\nConfirmed share of recorded flags (2003-revision records only)")
@@ -462,7 +469,7 @@ def main() -> None:
     print(f"  Salemi Florida 2007-2011: {salemi_share:.3f}")
 
     ind = confirmation_independence()
-    print("\nIs the confirmed share q constant across states?")
+    print("\nIs the confirmed share q constant across states with no hidden year?")
     print(
         f"  {ind['n_states']} states, pooled q = {ind['q_pooled']:.4f},"
         f" range {ind['q_min']:.3f} ({ind['q_min_state']})"

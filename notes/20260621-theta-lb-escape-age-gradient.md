@@ -1,4 +1,7 @@
 > [!NOTE]
+> AI-assisted revision by Claude Code (Opus 5.6).
+
+> [!NOTE]
 > AI-assisted revision by Codex (GPT-6), 7 October 2026.
 
 # Natural-rate prior conflict and the maternal-age gradient
@@ -23,15 +26,17 @@ The early selection model produced large totals while moving the natural-rate pa
 | 40–44 | 0.01522 | 0.05249 | +12.8σ |
 | 45+ | 0.03071 | 0.05324 | +5.7σ |
 
-| age | N frac | R | R/N | Morris | (R/N)/Morris = η·s |
-|---|---|---|---|---|---|
-| <20 | 0.045 | 433 | 2.89e-4 | 6.6e-4 | 0.438 |
-| 20–24 | 0.184 | 1638 | 2.65e-4 | 7.0e-4 | 0.379 |
-| 25–29 | 0.283 | 2613 | 2.76e-4 | 8.4e-4 | 0.328 |
-| 30–34 | 0.295 | 3652 | 3.69e-4 | 1.48e-3 | 0.249 |
-| 35–39 | 0.156 | 5326 | 1.02e-3 | 4.72e-3 | 0.216 |
-| 40–44 | 0.034 | 3711 | 3.30e-3 | 1.52e-2 | 0.217 |
-| 45+ | 0.003 | 403 | 4.54e-3 | 3.07e-2 | 0.148 |
+| age | N frac | R/N | Morris | (R/N)/Morris = η·s |
+|---|---|---|---|---|
+| <20 | 0.045 | 2.89e-4 | 6.6e-4 | 0.438 |
+| 20–24 | 0.184 | 2.65e-4 | 7.0e-4 | 0.379 |
+| 25–29 | 0.283 | 2.76e-4 | 8.4e-4 | 0.328 |
+| 30–34 | 0.295 | 3.69e-4 | 1.48e-3 | 0.249 |
+| 35–39 | 0.156 | 1.02e-3 | 4.72e-3 | 0.216 |
+| 40–44 | 0.034 | 3.30e-3 | 1.52e-2 | 0.217 |
+| 45+ | 0.003 | 4.54e-3 | 3.07e-2 | 0.148 |
+
+`R/N` is recorded births over all births. On 23 December 2026 we removed the recorded counts, `R`. They leave out births with an unknown clinical field, so beside the national counts they gave [small counts](../docs/data-preparation.md#small-counts-in-published-tables).
 
 | <20 | 20–24 | 25–29 | 30–34 | 35–39 | 40–44 | 45+ |
 |---|---|---|---|---|---|---|

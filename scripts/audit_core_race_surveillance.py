@@ -68,8 +68,9 @@ SOURCE_POOLED_COLOUR = plot_styles.CHART_COLOURS[1]
 DEFAULT_DB_PATH = Path("data/us_births.db")
 REPO_ROOT = Path(__file__).resolve().parents[1]
 PROTOCOL_PATH = REPO_ROOT / "notes/20260803-dsp004-race-surveillance-audit.md"
+# Git ignores this folder. With other tables, the counts here give small ones.
 DEFAULT_SURVEILLANCE_CSV = Path(
-    "data/us-births-degraaf-prevalence-recording-2000-2024.csv"
+    "data/unpublished/us-births-degraaf-prevalence-recording-2000-2024.csv"
 )
 DEFAULT_OUTPUT_ROOT = Path(
     "output/selection_core_reduction/audits/DSP004-race-surveillance"

@@ -190,8 +190,27 @@ def test_collapsing_certificates_keeps_every_count():
     assert not collapsed.duplicated(["year", "age"]).any()
 
 
+ALL_AGES = range(15, 48)
+
+
 def test_validation_accepts_a_complete_long_run_table():
-    trend.validate_cells(_full_cells())
+    trend.validate_cells(_full_cells(ages=ALL_AGES))
+
+
+@pytest.mark.parametrize(
+    ("missing", "message"),
+    [
+        (lambda c: (c.year == 2020) & (c.age == 30), "unbroken maternal ages"),
+        (lambda c: (c.year == 2020) & (c.age < 20), "unbroken maternal ages"),
+        (lambda c: (c.year == 1995) & (c.age != 30), "unbroken maternal ages"),
+        (lambda c: (c.year == 2010) & (c.revised == 1), "year and certificate items"),
+        (lambda c: (c.year == 2010) & (c.revised == 0), "year and certificate items"),
+    ],
+)
+def test_validation_rejects_an_incomplete_table(missing, message):
+    cells = _full_cells(ages=ALL_AGES)
+    with pytest.raises(ValueError, match=message):
+        trend.validate_cells(cells.loc[~missing(cells)])
 
 
 def test_validation_rejects_births_that_do_not_match_statuses():
@@ -240,7 +259,7 @@ def test_main_writes_every_output_from_saved_counts(tmp_path, monkeypatch):
     out = tmp_path / "run"
     assert trend.main(["--counts-csv", str(counts), "--output-dir", str(out)]) == 0
     for name in [
-        "year_age_certificate_counts.csv",
+        "year_certificate_counts.csv",
         "national_summary.csv",
         "age_adjusted_trends.csv",
         "long_run_summary.csv",
@@ -260,7 +279,11 @@ def test_main_writes_every_output_from_saved_counts(tmp_path, monkeypatch):
     assert len(periods) == len(trend.ERAS) * (len(trend.BANDS) + 1) + 1
     assert periods.certificate_term.sum() == 1
     keys = ["year", "age", "revised"]
-    saved = pd.read_csv(out / "year_age_certificate_counts.csv")
+    by_certificate = pd.read_csv(out / "year_certificate_counts.csv")
+    assert "age" not in by_certificate
+    assert not (out / "year_age_certificate_counts.csv").exists()
+    saved = pd.read_csv(out / "unpublished/year_age_certificate_counts.csv")
+    assert by_certificate.births.sum() == saved.births.sum()
     original = pd.read_csv(counts)[saved.columns].sort_values(keys)
     pd.testing.assert_frame_equal(saved, original.reset_index(drop=True))
 

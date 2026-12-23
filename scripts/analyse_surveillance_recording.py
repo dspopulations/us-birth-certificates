@@ -57,6 +57,10 @@ from dspopulations_us_birth_certificates.file_io import (
 )
 from dspopulations_us_birth_certificates.ingest.layouts import sha256
 from dspopulations_us_birth_certificates.plot_colours import RECORDED_COLOUR
+from dspopulations_us_birth_certificates.small_counts import (
+    RACE_GROUP_COLUMNS,
+    STATE_RACE_GROUPS,
+)
 from dspopulations_us_birth_certificates.surveillance.schema import GEOGRAPHY_CODES
 
 matplotlib.use("Agg")
@@ -66,7 +70,7 @@ INPUTS = {
     "comparison": Path("data/surveillance/state-certificate-comparison.csv"),
     "profiles": Path("data/surveillance/programme-profiles.csv"),
     "estimates": Path("data/surveillance/down-syndrome-estimates.csv"),
-    "wonder_race": Path("data/us-births-wonder-state-race-pooled-2016-2024.csv"),
+    "wonder_race": STATE_RACE_GROUPS,
     "wonder_national": Path("data/us-births-wonder-national-year-2016-2024.csv"),
     "wonder_state_year": Path("data/us-births-wonder-state-year-2016-2024.csv"),
 }
@@ -101,13 +105,6 @@ ANNUAL_OUTCOMES = {
 RACE_RELEASE = "nbdpn_2026_all_states_pdf"
 GROUPS = ["nh_white", "nh_black", "hispanic", "nh_api", "nh_aian"]
 REFERENCE_GROUP = "nh_white"
-WONDER_RACE_GROUPS = {
-    "White": "nh_white",
-    "Black or African American": "nh_black",
-    "Asian": "nh_api",
-    "Native Hawaiian or Other Pacific Islander": "nh_api",
-    "American Indian or Alaska Native": "nh_aian",
-}
 # WONDER hides sub-national counts from 1 to 9.
 WONDER_SUPPRESSED = (1, 9)
 # Keep a state and group only if its hidden cells could change the
@@ -488,37 +485,28 @@ def births_composition(
 def wonder_race_groups(wonder: pd.DataFrame) -> pd.DataFrame:
     """Certificate births and counts by state and group, with bounds.
 
+    ``wonder`` is the table that ``scripts/protect_wonder_tables.py`` writes.
     Hispanic mothers of any race form one group. Non-Hispanic mothers are
     grouped by single race; Asian and Pacific Islander are combined. Mothers
     of more than one race and those with unknown Hispanic origin are left out.
     """
-    frame = wonder.copy()
-    frame["geography_code"] = frame.state.map(GEOGRAPHY_CODES)
-    if frame.geography_code.isna().any():
-        raise ValueError("WONDER race extract has unknown state names")
-    hispanic = frame.hisp == "Hispanic or Latino"
-    non_hispanic = frame.hisp == "Not Hispanic or Latino"
-    frame["group"] = np.where(
-        hispanic, "hispanic", frame.race6.map(WONDER_RACE_GROUPS).where(non_hispanic)
-    )
-    frame = frame.loc[frame.group.notna()].copy()
-    if not set(frame.ds_cp_status) <= {"observed", "suppressed", "zero"}:
-        raise ValueError("Unexpected WONDER status values")
-    frame["suppressed"] = frame.ds_cp_status == "suppressed"
-    frame["observed"] = pd.to_numeric(
-        frame.ds_cp.where(~frame.suppressed), errors="coerce"
-    ).fillna(0)
-    frame["births_n"] = pd.to_numeric(frame.births, errors="coerce")
-    frame["births_suppressed"] = frame.births_n.isna()
-    out = (
-        frame.groupby(["geography_code", "group"])
-        .agg(
-            certificate_births=("births_n", "sum"),
-            births_suppressed=("births_suppressed", "any"),
-            observed=("observed", "sum"),
-            suppressed_cells=("suppressed", "sum"),
+    if missing := set(RACE_GROUP_COLUMNS) - set(wonder.columns):
+        raise ValueError(f"WONDER race groups lack columns {sorted(missing)}")
+    if set(wonder.group) - set(GROUPS):
+        raise ValueError("WONDER race groups have unknown names")
+    if set(wonder.geography_code) - set(GEOGRAPHY_CODES.values()):
+        raise ValueError("WONDER race groups have unknown state codes")
+    if wonder[list(RACE_GROUP_COLUMNS)].isna().to_numpy().any():
+        raise ValueError("WONDER race groups have missing values")
+    out = pd.DataFrame(
+        dict(
+            geography_code=wonder.geography_code,
+            group=wonder.group,
+            certificate_births=wonder.births_visible.astype(float),
+            births_suppressed=wonder.births_hidden_cells > 0,
+            observed=wonder.ds_cp_visible.astype(float),
+            suppressed_cells=wonder.ds_cp_hidden_cells,
         )
-        .reset_index()
     )
     low, high = WONDER_SUPPRESSED
     out["certificate_cases_lower"] = out.observed + low * out.suppressed_cells

@@ -377,25 +377,23 @@ def test_age_relation_does_not_depend_on_the_index_labels() -> None:
 
 
 def test_wonder_state_race_reads_the_two_groups(tmp_path: Path) -> None:
-    def row(state, race, hisp, births, cases, status):
+    def row(code, group, births, cases, hidden=0):
         return {
-            "state": state,
-            "race6": race,
-            "hisp": hisp,
-            "births": births,
-            "births_status": "observed",
-            "ds_cp": cases,
-            "ds_cp_status": status,
+            "geography_code": code,
+            "group": group,
+            "births_visible": births,
+            "births_hidden_cells": 0,
+            "ds_cp_visible": cases,
+            "ds_cp_hidden_cells": hidden,
         }
 
-    no, yes = "Not Hispanic or Latino", "Hispanic or Latino"
     rows = [
-        row("Alabama", "White", no, 300_000, 120, "observed"),
-        row("Alabama", "Black or African American", no, 150_000, None, "suppressed"),
-        row("Alabama", "White", yes, 40_000, 30, "observed"),
-        row("Alabama", "Asian", no, 9_000, None, "suppressed"),
-        row("Alaska", "White", no, 50_000, 20, "observed"),
-        row("Alaska", "Black or African American", no, 3_000, 0, "zero"),
+        row("AL", "nh_white", 300_000, 120),
+        row("AL", "nh_black", 150_000, 0, hidden=1),
+        row("AL", "hispanic", 40_000, 30, hidden=2),
+        row("AL", "nh_api", 9_000, 0, hidden=1),
+        row("AK", "nh_white", 50_000, 20),
+        row("AK", "nh_black", 3_000, 0),
     ]
     path = tmp_path / "race.csv"
     pd.DataFrame(rows).to_csv(path, index=False)
@@ -411,11 +409,13 @@ def test_wonder_state_race_reads_the_two_groups(tmp_path: Path) -> None:
         with pytest.raises(ValueError, match=match):
             load_wonder_state_race(path)
 
-    fails([*rows, row("Atlantis", "White", no, 1, 0, "zero")], "unknown state names")
+    fails([*rows, row("XX", "nh_white", 1, 0)], "unknown state codes")
     fails([*rows, rows[0]], "appears twice")
-    fails([{**rows[0], "births_status": "suppressed"}, *rows[1:]], "births are hidden")
-    fails([{**rows[0], "ds_cp_status": "missing"}, *rows[1:]], "count statuses")
-    fails([{k: v for k, v in r.items() if k != "hisp"} for r in rows], "missing")
+    fails([{**rows[0], "births_hidden_cells": 1}, *rows[1:]], "births are hidden")
+    fails([{**rows[0], "ds_cp_hidden_cells": 2}, *rows[1:]], "must be one cell")
+    fails([{**rows[0], "ds_cp_visible": None}, *rows[1:]], "visible count is missing")
+    fails([{**rows[0], "ds_cp_hidden_cells": 1}, *rows[1:]], "visible part")
+    fails([{k: v for k, v in r.items() if k != "group"} for r in rows], "missing")
 
 
 def test_race_group_states_mark_unusable_programmes() -> None:

@@ -236,10 +236,11 @@ def fig_ethnicity(c: dict, b: dict) -> None:
     ax.set_ylabel("DS livebirths per 10,000")
     ax.set_title("Expected and recorded DS livebirth rates by race and origin")
     ax.legend(fontsize=8)
+    # The table omits the recorded rates. Unrounded, they give back counts that
+    # leave small differences from the national ones.
     data = pd.DataFrame(
         {
             "ethnicity": RACE_LEVELS,
-            "recorded_per10k": c["rec10k"],
             "true_per10k_C": c["true10k"],
             "true_per10k_B": b["true10k"],
         }

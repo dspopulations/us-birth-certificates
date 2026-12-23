@@ -71,12 +71,14 @@ from dspopulations_us_birth_certificates.selection.state_ratio_data import (
     StateRatioInputs,
     _is_true,
 )
+from dspopulations_us_birth_certificates.small_counts import (
+    RACE_GROUP_COLUMNS,
+    STATE_RACE_GROUPS,
+)
 from dspopulations_us_birth_certificates.surveillance.schema import GEOGRAPHY_CODES
 
 DEFAULT_ESTIMATES = Path("data/surveillance/down-syndrome-estimates.csv")
-DEFAULT_WONDER_STATE_RACE = Path(
-    "data/us-births-wonder-state-race-pooled-2016-2024.csv"
-)
+DEFAULT_WONDER_STATE_RACE = STATE_RACE_GROUPS
 
 AGE_TABLE = "maternal_age"
 AGE_STRATUM = "maternal_age"
@@ -90,11 +92,6 @@ RACE_TABLE = "race_ethnicity"
 RACE_STRATUM = "maternal_race_ethnicity"
 WHITE, BLACK = "nh_white", "nh_black"
 RACE_GROUPS: tuple[str, ...] = (WHITE, BLACK)
-WONDER_RACE_GROUPS: dict[str, str] = {
-    "White": WHITE,
-    "Black or African American": BLACK,
-}
-WONDER_NOT_HISPANIC = "Not Hispanic or Latino"
 RACE_LABELS: dict[str, str] = {WHITE: "White", BLACK: "Black"}
 # Ratio for non-Hispanic Black against non-Hispanic White mothers within
 # states, with its 95% interval. From the Poisson model of
@@ -102,15 +99,6 @@ RACE_LABELS: dict[str, str] = {WHITE: "White", BLACK: "Black"}
 DECEMBER_BLACK_TO_WHITE: tuple[float, float, float] = (0.81, 0.72, 0.91)
 
 _WINDOW_KEYS = ["source_id", "geography_code", "period_start", "period_end"]
-_WONDER_RACE_COLUMNS = {
-    "state",
-    "race6",
-    "hisp",
-    "births",
-    "births_status",
-    "ds_cp",
-    "ds_cp_status",
-}
 _STRATUM_COLUMNS = {
     *_WINDOW_KEYS,
     "table_id",
@@ -134,38 +122,36 @@ def strata_input_paths(data_dir: Path | str = ".") -> dict[str, Path]:
 def load_wonder_state_race(path: Path = DEFAULT_WONDER_STATE_RACE) -> pd.DataFrame:
     """Certificate births and counts for the two race groups, by state.
 
-    The extract pools the certificate years. A group is one cell of the
-    extract: non-Hispanic mothers of a single race. ``cases`` is missing when
-    the source hides the count, which it does for counts from 1 to 9.
+    The table pools the certificate years. Each of these groups is one cell of
+    the CDC WONDER extract. ``cases`` is missing when the source hides the
+    count, which it does for counts from 1 to 9.
     """
-    frame = pd.read_csv(path, dtype=str)
-    if missing := _WONDER_RACE_COLUMNS - set(frame.columns):
+    frame = pd.read_csv(path)
+    if missing := set(RACE_GROUP_COLUMNS) - set(frame.columns):
         raise ValueError(f"{path}: missing columns {sorted(missing)}")
-    if unknown := set(frame["state"]) - set(GEOGRAPHY_CODES):
-        raise ValueError(f"{path}: unknown state names {sorted(unknown)}")
-    if not set(frame["ds_cp_status"]) <= {"observed", "suppressed", "zero"}:
-        raise ValueError(f"{path}: unexpected count statuses")
-    rows = frame.loc[
-        (frame["hisp"] == WONDER_NOT_HISPANIC) & frame["race6"].isin(WONDER_RACE_GROUPS)
-    ]
-    if rows["births_status"].ne("observed").any():
+    if unknown := set(frame["geography_code"]) - set(GEOGRAPHY_CODES.values()):
+        raise ValueError(f"{path}: unknown state codes {sorted(unknown)}")
+    rows = frame.loc[frame["group"].isin(RACE_GROUPS)]
+    if rows["ds_cp_visible"].isna().any():
+        raise ValueError(f"{path}: a visible count is missing")
+    if rows["births_hidden_cells"].ne(0).any():
         raise ValueError(f"{path}: births are hidden for a race group")
-    hidden = rows["ds_cp_status"].eq("suppressed")
-    cases = pd.to_numeric(rows["ds_cp"].where(rows["ds_cp_status"] == "observed"))
-    cases = cases.mask(rows["ds_cp_status"] == "zero", 0)
+    if not rows["ds_cp_hidden_cells"].isin([0, 1]).all():
+        raise ValueError(f"{path}: a race group must be one cell")
+    hidden = rows["ds_cp_hidden_cells"].eq(1)
+    if rows.loc[hidden, "ds_cp_visible"].ne(0).any():
+        raise ValueError(f"{path}: a hidden count also has a visible part")
     out = pd.DataFrame(
         {
-            "geography_code": rows["state"].map(GEOGRAPHY_CODES),
-            "group": rows["race6"].map(WONDER_RACE_GROUPS),
-            "births": rows["births"].astype(int),
-            "cases": cases.astype("Int64"),
+            "geography_code": rows["geography_code"],
+            "group": rows["group"],
+            "births": rows["births_visible"].astype(int),
+            "cases": rows["ds_cp_visible"].astype("Int64").mask(hidden),
             "hidden": hidden.astype(bool),
         }
     ).reset_index(drop=True)
     if out.duplicated(["geography_code", "group"]).any():
         raise ValueError(f"{path}: a state and race group appears twice")
-    if out.loc[~out["hidden"], "cases"].isna().any():
-        raise ValueError(f"{path}: a visible count is missing")
     return out
 
 
