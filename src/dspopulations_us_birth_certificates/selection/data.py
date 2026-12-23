@@ -29,7 +29,6 @@ AI-assisted documentation revision by Codex (GPT-6).
 
 from __future__ import annotations
 
-from pathlib import Path
 from typing import Any
 
 import duckdb
@@ -44,7 +43,6 @@ from dspopulations_us_birth_certificates.selection.priors import (
     N_RACE,
 )
 
-DEFAULT_DB_PATH = Path("data/us_births.db")
 DEFAULT_YEAR_RANGE: tuple[int, int] = (2016, 2024)
 
 

@@ -535,7 +535,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         render_forest(comparison, cli.output_dir / "comparison_forest")
         cli_output.success(f"comparison_forest.png/.svg -> {cli.output_dir}")
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         cli_output.warning(f"Forest plot failed: {type(exc).__name__}: {exc}")
 
     cli_output.section("Headline")

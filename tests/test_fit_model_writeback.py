@@ -19,7 +19,7 @@ class _FakeBooster:
 
     best_iteration = 1
 
-    def predict(self, X, num_iteration=None):  # noqa: ANN001
+    def predict(self, X, num_iteration=None):
         return X["f1"].to_numpy(dtype=float)
 
 

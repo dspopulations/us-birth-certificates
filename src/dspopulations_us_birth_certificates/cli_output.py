@@ -25,9 +25,6 @@ from dse_research_utils.console.sections import (
 from dse_research_utils.console.sections import (
     section_header as _section_header,
 )
-from dse_research_utils.console.sections import (
-    subsection as _subsection,
-)
 from dse_research_utils.console.tables import key_value_table as _key_value_table
 from rich.box import SIMPLE_HEAVY
 from rich.markup import escape
@@ -51,11 +48,6 @@ def banner(title: str, subtitle: str | None = None) -> None:
 def section(title: str) -> None:
     """Print a section rule. Use once per logical pipeline step."""
     _section_header(title)
-
-
-def subsection(title: str) -> None:
-    """Print a minor section marker (e.g. sub-step within a pipeline stage)."""
-    _subsection(title)
 
 
 def _styled(message: str) -> str:
@@ -374,7 +366,7 @@ def print_optuna_summary(study: Any, *, n_top: int = 10) -> None:
         best_value = float(study.best_value)
         best_params = dict(study.best_params)
         trials = list(study.trials)
-    except Exception as exc:  # noqa: BLE001 - diagnostics should never abort a run
+    except Exception as exc:  # Diagnostics should never abort a run
         warning(f"Could not summarise study: {exc}")
         return
 
@@ -483,7 +475,6 @@ __all__ = [
     "print_shap_importance",
     "print_split_summary",
     "section",
-    "subsection",
     "success",
     "warning",
 ]

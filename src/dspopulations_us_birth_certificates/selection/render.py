@@ -26,7 +26,7 @@ the rest still render.
 from __future__ import annotations
 
 import json
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -95,7 +95,7 @@ def _guarded(
     """Execute one diagnostic; log but do not re-raise on failure."""
     try:
         fig, data = func()
-    except Exception as exc:  # noqa: BLE001 — one failure mustn't sink the batch
+    except Exception as exc:  # One failure mustn't sink the batch
         cli_output.warning(f"{label}: {type(exc).__name__}: {exc}")
         return
     _save_figure(fig, plots_dir, stem, data=data)
@@ -220,21 +220,8 @@ def render_all(
         )
 
 
-def expected_stems(strata: Iterable[str] = DEFAULT_STRATA) -> tuple[str, ...]:
-    """Stem names of the figures :func:`render_all` writes (tests rely on this)."""
-    base = (
-        "identifiability",
-        "s_anchor_shrinkage",
-        "eta_term_year_trajectory",
-        "cchd_consistency",
-        "age_curve",
-    )
-    return base + tuple(f"ppc_{s}" for s in strata)
-
-
 __all__ = [
     "DEFAULT_STRATA",
     "RenderOptions",
-    "expected_stems",
     "render_all",
 ]

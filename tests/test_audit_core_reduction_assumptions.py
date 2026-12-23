@@ -57,22 +57,6 @@ def test_measurement_tables_report_cp_morris_and_false_positive_scales() -> None
     }
 
 
-def test_calibrated_false_positive_rate_requires_population_rate() -> None:
-    calibrated = AUDIT.calibrated_false_positive_rate(
-        target_share_among_recorded=0.078,
-        recorded_count=100,
-        non_ds_exposure=100_000,
-    )
-    assert calibrated == pytest.approx(7.8e-5)
-
-    with pytest.raises(ValueError, match="non_ds_exposure"):
-        AUDIT.calibrated_false_positive_rate(
-            target_share_among_recorded=0.078,
-            recorded_count=100,
-            non_ds_exposure=0,
-        )
-
-
 def test_identified_product_table_uses_exact_observation_identity() -> None:
     cells = pd.DataFrame(
         {

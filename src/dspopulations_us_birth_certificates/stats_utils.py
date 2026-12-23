@@ -15,7 +15,6 @@ from dse_research_utils.ml.feature_dependence import (
     spearman_distance_matrix as spearman_distance_matrix,
 )
 from dse_research_utils.statistics.descriptive import describe as _shared_describe
-from pandas.api.typing import DataFrameGroupBy
 
 
 def describe(series: list[float] | np.ndarray | pd.Series, alpha: float) -> pd.Series:
@@ -29,8 +28,3 @@ def describe_all(df: pd.DataFrame, alpha: float) -> pd.DataFrame:
     """Summarise numeric columns with this project's descriptive-table schema."""
     numeric_cols = df.select_dtypes(include=["number"]).columns
     return df[numeric_cols].apply(lambda col: describe(col, alpha))
-
-
-def describe_all_grouped(df: DataFrameGroupBy, alpha: float) -> pd.DataFrame:
-    """Retain grouped table layout and exclude grouping columns."""
-    return df.apply(lambda group: describe_all(group, alpha), include_groups=False)

@@ -56,8 +56,6 @@ DATABASE_NAME = "surveillance.db"
 
 ISSUE_COLUMNS = ("source_id", "check", "detail", "status", "explanation")
 
-EstimateParser = Callable[[Path, str], pd.DataFrame]
-
 
 @dataclass(frozen=True)
 class FamilyParser:

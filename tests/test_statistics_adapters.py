@@ -38,10 +38,6 @@ def test_descriptive_table_keeps_existing_rows_and_group_layout():
     assert summary.index.tolist() == expected
     assert summary.columns.tolist() == ["x"]
     assert summary.loc["mean", "x"] == frame.x.mean()
-    grouped = stats_utils.describe_all_grouped(frame.groupby("group"), alpha=0.05)
-    for key in ("a", "b"):
-        assert grouped.loc[key].index.tolist() == expected
-        assert grouped.loc[(key, "count"), "x"] == 10
 
 
 @pytest.mark.parametrize("as_frame", [False, True])

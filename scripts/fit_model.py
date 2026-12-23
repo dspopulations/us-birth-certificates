@@ -416,7 +416,7 @@ def _recover_loaded_params(model_path: Path) -> dict:
 
     try:
         booster = lgb.Booster(model_file=str(model_path))
-    except Exception:  # noqa: BLE001 - surface any LightGBM failure as empty
+    except Exception:  # Surface any LightGBM failure as empty
         return {}
     params = getattr(booster, "params", None) or {}
     return dict(params)
