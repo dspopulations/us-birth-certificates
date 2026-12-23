@@ -31,7 +31,7 @@ from pathlib import Path
 import pandas as pd
 from dse_research_utils.environment.setup import init_script
 
-from dspopulations_us_birth_certificates.file_io import write_atomically
+from dspopulations_us_birth_certificates.file_io import write_csv
 from dspopulations_us_birth_certificates.small_counts import (
     MIN_VALUES,
     NATIONAL_YEAR,
@@ -79,9 +79,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     if not args.check:
         for frame, path in ((pooled, STATE_POOLED), (groups, STATE_RACE_GROUPS)):
-            write_atomically(
-                path, lambda target, frame=frame: frame.to_csv(target, index=False)
-            )
+            write_csv(frame, path)
             print(f"wrote {path}")
     return 0
 

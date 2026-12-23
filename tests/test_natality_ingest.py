@@ -631,7 +631,7 @@ def test_descriptive_report_rejects_2025_before_writing_figures(
     _, output, _, _ = published_pilot
     destination = tmp_path / "report"
     with pytest.raises(ValueError, match="2025"):
-        build_all(output, destination)
+        build_all(output, destination, years=(2025, 2025))
     assert not list(destination.iterdir())
 
 

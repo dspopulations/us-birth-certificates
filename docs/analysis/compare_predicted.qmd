@@ -11,12 +11,25 @@ format:
     number-sections: true
     toc: true
     toc-depth: 2
-    code-links:
-      - repo
+    other-links:
+      - text: Source repository
+        href: https://github.com/dspopulations/us-birth-certificates
+        icon: github
 ---
 
 ::: {.callout-note title="AI-assisted"}
+AI-assisted revision by Claude Code (Opus 5.6).
+:::
+
+::: {.callout-note title="AI-assisted"}
 AI-assisted revision by Codex (GPT-6) on 7 October 2026.
+:::
+
+::: {.callout-important title="Local working file: do not publish"}
+The tables and figures can show counts from 1 to 9. The small-count rule does
+not allow such counts in published output. Keep this report, its images and its
+CSV files on your computer. See
+[small counts](https://github.com/dspopulations/us-birth-certificates/blob/main/docs/data-preparation.md#small-counts-in-published-tables).
 :::
 
 ::: {.callout-warning title="Preliminary diagnostic output"}
@@ -25,38 +38,37 @@ those births as missed Down syndrome cases.
 :::
 
 The input runs can differ in features, training labels or both. Read their
-metadata before attributing a change to feature removal. Compare the same years
-and variable-specific denominators. A change in a group's share shows selection
+metadata before attributing a change to feature removal. Compare the same
+variable-specific denominators. A change in a group's share shows selection
 sensitivity; agreement with a published pattern does not prove bias correction.
 
 ```{python}
 # | echo: false
-import json
 from pathlib import Path
 
 import pandas as pd
+from dspopulations_us_birth_certificates.report_readers import read_csv_artefact, read_json_artefact
 from IPython.display import Markdown
 
-config = json.loads(Path("compare_config.json").read_text())
+config = read_json_artefact(Path("compare_config.json"))
 
-left_label = config.get("left_label", "left")
-right_label = config.get("right_label", "right")
+left_label = config["left_label"]
+right_label = config["right_label"]
 
 
 def _load(side: str, variable: str) -> pd.DataFrame:
-    return pd.read_csv(f"{variable}_summary_{side}.csv")
+    return read_csv_artefact(f"{variable}_summary_{side}.csv")
 
 
 def _side_meta() -> str:
     lines = []
     for side, label in (("left", left_label), ("right", right_label)):
-        cfg = config.get(f"{side}_config", {})
-        flag = cfg.get("flag_column", "?")
-        pred = cfg.get("predictions_column", "?")
-        src = config.get(f"{side}_source", "?")
+        cfg = config[f"{side}_config"]
+        source = config[f"{side}_source"]
         lines.append(
-            f"- **{label}**, flag `{flag}`, predictions `{pred}` "
-            f"(`{src}`)"
+            f"- **{label}**, {cfg['start_year']}–{cfg['end_year']}, "
+            f"flag `{cfg['flag_column']}`, "
+            f"predictions `{cfg['predictions_column']}` (`{source}`)"
         )
     return "\n".join(lines)
 
@@ -64,10 +76,11 @@ def _side_meta() -> str:
 def _render_compare_table(variable: str) -> pd.DataFrame:
     left = _load("left", variable)
     right = _load("right", variable)
-    merged = left.merge(right, on=["code", "label"], suffixes=("_l", "_r"))
+    # Runs from different dates can word a label differently, so match on code.
+    merged = left.merge(right, on="code", suffixes=("_l", "_r"), validate="one_to_one")
 
     display_df = pd.DataFrame({
-        "Category": merged["label"],
+        "Category": merged["label_r"],
         f"{left_label} (n)": merged["predicted_n_l"].astype(int),
         f"{left_label} (%)": merged["predicted_pct_l"].astype(float),
         f"{right_label} (n)": merged["predicted_n_r"].astype(int),
@@ -99,11 +112,12 @@ Markdown(_side_meta())
 ```{python}
 # | echo: false
 Markdown(
-    "The `Δ (%)` column gives the **right-minus-left** change in share, "
+    "The `Δ (percentage points)` column gives the **right-minus-left** change in share, "
     "in percentage points. A positive value means the right-hand "
     "classifier selects a larger share from that category. "
     "`Recorded (%)` gives the left run's recorded-case share as a reference. "
-    "Check that the runs use the same years and denominator before comparing."
+    "The script checks that both runs cover the same years. Check that they "
+    "use the same denominator before comparing."
 )
 ```
 

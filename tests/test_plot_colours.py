@@ -64,6 +64,9 @@ def test_race_colours_cover_every_model_group() -> None:
 
 def test_roles_that_share_a_figure_are_distinct() -> None:
     c = plot_colours
+    # Recorded against expected births in the descriptive report.
+    expected = {c.REFERENCE_COLOUR, c.AFTER_REDUCTION_COLOUR, c.NATURAL_COLOUR}
+    assert len({c.RECORDED_COLOUR, *expected}) == 4
     # Ascertainment funnel; previous-model yearly figure; yearly screening figure.
     assert len({c.NATURAL_COLOUR, c.ESTIMATED_COLOUR, c.RECORDED_COLOUR}) == 3
     assert len({c.ESTIMATED_COLOUR, c.RECORDED_COLOUR, c.REDUCTION_COLOUR}) == 3

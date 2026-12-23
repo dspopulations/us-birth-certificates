@@ -1,4 +1,7 @@
 > [!NOTE]
+> AI-assisted revision by Claude Code (Opus 5.6).
+
+> [!NOTE]
 > AI-assisted revision by Codex (GPT-6).
 
 > [!NOTE]
@@ -14,11 +17,17 @@ uv run python scripts/analyse_descriptive.py --render
 
 The script queries `data/us_births.db` read-only, writes tables, figures and `config.json` to `output/analyse_descriptive/<timestamp>/`, and copies `descriptive.qmd` into that directory. Quarto renders the copy when `--render` is supplied. The calculations and queries are in `src/dspopulations_us_birth_certificates/descriptive_analyses.py`.
 
+The report covers 1989 to 2024 by default. `--years` chooses another range, for example `--years 2003-2024`. The titles and captions follow the range. The range must be in the database and must end in 2014 or later. The script stops if a birth in the range has no expected count. This applies to 2025, because the surveillance and reduction reference series end in 2024.
+
+The rendered report is a local working file. Its tables, figures and CSV files can show counts from 1 to 9. Do not publish them. See the rule on [small counts](../data-preparation.md#small-counts-in-published-tables).
+
 ## Population and denominators
 
 Recorded births have `down_ind = 1`, normally confirmed or pending Down syndrome (`ca_down_c` C or P). The database retains NULL for unknown or absent status. The report includes those births in all-birth denominators but not in the recorded numerator. Time series exclude missing year. This differs from Bayesian cell cohorts that exclude unknown status.
 
 A confirmed-only series avoids including a pending category that did not exist in the older certificate. It does not remove other changes in reporting. The revised certificate phased in through 2015 and reached full national coverage in 2016. The report's shaded 2003–2013 band marks the earlier transition years, not the complete phase-in.
+
+The share married uses recorded births with a stated marital status. From 2017, NCHS cannot release this item for births in California or to California residents (NCHS user guide for 2017, page 57). From 2017, 91% to 93% of recorded births have a stated status each year. Before 2017 all of them do. The figure shows this coverage. Do not read a change between 2016 and 2017 as a change in marital status alone.
 
 ## Sections and benchmarks
 

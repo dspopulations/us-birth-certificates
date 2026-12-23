@@ -10,12 +10,14 @@ from __future__ import annotations
 
 import csv
 import subprocess
+from fnmatch import fnmatch
 from pathlib import Path
 
 import pandas as pd
 import pytest
 
 from dspopulations_us_birth_certificates import small_counts as sc
+from dspopulations_us_birth_certificates.surveillance.schema import GEOGRAPHY_CODES
 
 STATES = {"Alabama": "AL", "Alaska": "AK", "Arizona": "AZ"}
 # Made-up counts. ``None`` marks a hidden cell.
@@ -26,13 +28,85 @@ YEARS = {
 }
 
 
-# Tables whose counts come from other sources, which have their own terms.
+HELD_OUT = "notes/data/20261218-state-ratio-heldout-checks"
+SURVEILLANCE = "notes/data/20261211-surveillance-recording-evidence"
+# Tables whose counts come from other sources, which have their own terms: CDC
+# WONDER, surveillance programmes, registries and published studies.
 OTHER_SOURCES = (
     "config/",
     "data/surveillance/",
     "data/us-births-wonder-",
-    "notes/data/20261218-state-ratio-heldout-checks/",
-    "notes/data/20261223-registry-age-adjustment/",
+    f"{HELD_OUT}/comparisons/other_releases/windows.csv",
+    f"{HELD_OUT}/comparisons/registries/window_overlap.csv",
+    f"{HELD_OUT}/comparisons/registries/years.csv",
+    f"{HELD_OUT}/full_fit/tables/hidden_totals.csv",
+    f"{HELD_OUT}/full_fit_centred/tables/hidden_totals.csv",
+    f"{HELD_OUT}/heldout/forward/windows.csv",
+    f"{HELD_OUT}/heldout/forward/year_totals.csv",
+    f"{HELD_OUT}/strata_and_linked_studies/linked_studies/studies.csv",
+    f"{HELD_OUT}/strata_and_linked_studies/strata/age_groups.csv",
+    f"{HELD_OUT}/strata_and_linked_studies/strata/race_groups.csv",
+    f"{HELD_OUT}/strata_and_linked_studies/strata/race_summary.csv",
+    "notes/data/20261223-registry-age-adjustment/registry_state_births.csv",
+    "notes/data/20261223-registry-age-adjustment/women_by_age.csv",
+)
+# Columns of whole numbers that count no births, in tables where the name alone
+# does not say so. Each entry gives the tables, the columns and what they hold.
+NOT_COUNTS_HERE = (
+    (
+        "notes/data/20261108-model-review/classifier-*-trials.csv",
+        {"number"},
+        "position of a tuning trial",
+    ),
+    (
+        "notes/data/20261108-model-review/selection/predictive_checks.csv",
+        {"level"},
+        "code of a level of the grouping variable",
+    ),
+    (
+        "notes/data/20261219-dsp-refits/*/core_ppc_by_year.csv",
+        {"label"},
+        "year",
+    ),
+    (
+        f"{SURVEILLANCE}/*.csv",
+        {
+            "certificate_cases_lower",
+            "certificate_cases_upper",
+            "nh_black_certificate_cases_lower",
+        },
+        "bounds on CDC WONDER counts, tested with the WONDER tables",
+    ),
+    (
+        f"{HELD_OUT}/calibration_*/quantities.csv",
+        {"label"},
+        "position of a parameter",
+    ),
+    (
+        f"{HELD_OUT}/calibration_*/rank_histogram.csv",
+        {"count"},
+        "simulations in a bin",
+    ),
+    (
+        f"{HELD_OUT}/calibration_*/variables.csv",
+        {"quantities", "tested", "flagged"},
+        "model quantities",
+    ),
+    (
+        f"{HELD_OUT}/comparisons/*/summary.csv",
+        {"level", "registry_coverage"},
+        "level of a grouping, and a share that is 0 or 1 in each row",
+    ),
+    (
+        f"{HELD_OUT}/heldout/forward/*.csv",
+        {"cells", "states_favouring_first"},
+        "forecast cells and states",
+    ),
+    (
+        f"{HELD_OUT}/scenarios/state_shifts.csv",
+        {"count", "outside_main_interval"},
+        "states",
+    ),
 )
 GROUP_TRENDS = Path("notes/data/20261210-group-recorded-ds-trends")
 STATUS_TRENDS = Path("notes/data/20261108-recorded-ds-trends")
@@ -392,21 +466,28 @@ def test_small_cells_finds_counts_and_differences() -> None:
         }
     )
     # The year and the modelled count are not counts of births.
-    parts = ("recorded", "confirmed", "pending")
+    parts = ("recorded", "confirmed", "pending", "confirmed - pending")
     expected = {"births": 1, **{f"births - {part}": 1 for part in parts}}
     assert sc.small_cells(table) == expected
-    table = table.head(2).assign(confirmed=[25, 0])
+    table = table.head(2).assign(confirmed=[25, 0], pending=[None, 0])
     assert sc.small_cells(table) == {"recorded - confirmed": 1}
     assert sc.small_cells(table.assign(confirmed=[None, 0])) == {}
+    # A part above its whole gives the same difference.
+    assert sc.small_cells(table.assign(confirmed=[35, 0])) == {
+        "recorded - confirmed": 1
+    }
 
 
 def test_small_cells_reads_other_spellings_and_reports_text() -> None:
     capitals = pd.DataFrame({"Births": [40], "Recorded": [35]})
     assert sc.small_cells(capitals) == {"births - recorded": 1}
-    for whole, part in sc.COUNT_PARTS:
-        assert {whole, part} <= sc.BIRTH_COUNT_COLUMNS
-        table = pd.DataFrame({whole: [40, 40, 40], part: [35, 40, 20]})
-        assert sc.small_cells(table) == {f"{whole} - {part}": 1}
+    for whole, *parts in sc.COUNT_PARTS:
+        assert {whole, *parts} <= sc.BIRTH_COUNT_COLUMNS
+        # The parts leave 5, 0 and 20 of the whole.
+        size = 100 * len(parts)
+        table = pd.DataFrame({name: [100] * 3 for name in parts})
+        table[whole] = [size + 5, size, size + 20]
+        assert sc.small_cells(table)[" - ".join((whole, *parts))] == 1
     text = pd.DataFrame({"births": ["7*", "<10", "1,234", "120", None]})
     assert sc.small_cells(text) == {"births (text)": 3}
     # A description is not a count.
@@ -414,17 +495,144 @@ def test_small_cells_reads_other_spellings_and_reports_text() -> None:
     assert sc.small_cells(words) == {}
 
 
+@pytest.mark.parametrize(
+    ("name", "values"),
+    [
+        ("n_births", [4, 1200]),
+        ("n_births", [1200, 1500]),
+        ("total", [4.0, None]),
+        ("count", ["<10", "1,234"]),
+        ("recorded_nhw", ["7*", "n/a"]),
+        ("births.1", ["6 (0.2%)", "80 (3%)"]),
+    ],
+)
+def test_a_whole_number_column_that_the_check_does_not_know_is_reported(
+    name: str, values: list
+) -> None:
+    """Large values count too, because the check cannot take them from a total."""
+    table = pd.DataFrame({"year": [2020, 2021], name: values})
+    assert list(sc.small_cells(table)) == [f"{name} (not recognised)"]
+    assert sc.small_cells(table, not_counts={name}) == {}
+
+
+def test_columns_that_cannot_be_counts_are_not_reported() -> None:
+    table = pd.DataFrame(
+        {
+            "year": [2020, 2021],
+            "share": [0.5, 1.0],
+            "significant": [True, False],
+            "empty": [0, 0],
+            "period": ["2016-2024", "2020"],
+            "group": ["NHW", "45+"],
+        }
+    )
+    assert sc.small_cells(table) == {}
+
+
+def test_small_cells_reads_names_with_spaces_and_reports_a_repeated_name() -> None:
+    padded = pd.DataFrame({"\ufeffbirths ": [40, 7]})
+    assert sc.small_cells(padded) == {"births": 1}
+    twice = pd.DataFrame([[40, 7]], columns=["births", "Births"])
+    assert sc.small_cells(twice) == {"births (repeated name)": 2}
+
+
+def test_no_name_is_both_a_count_and_not_a_count() -> None:
+    assert not sc.BIRTH_COUNT_COLUMNS & set().union(*sc.NOT_BIRTH_COUNTS.values())
+
+
 def test_birth_record_tables_hold_no_small_counts() -> None:
     """The rule is in docs/data-preparation.md."""
     tables = {n for n in _published("*.csv") if not n.startswith(OTHER_SOURCES)}
     assert len(tables) > 100
-    failing = {n for n in tables if sc.small_cells(pd.read_csv(n, low_memory=False))}
+    failing = {}
+    for name in tables:
+        exempt = [cols for files, cols, _ in NOT_COUNTS_HERE if fnmatch(name, files)]
+        table = pd.read_csv(name, low_memory=False)
+        if found := sc.small_cells(table, not_counts=set().union(*exempt)):
+            failing[name] = sorted(found)
     assert not failing
     for name in tables:
         with Path(name).open(encoding="utf-8", newline="") as file:
             header = next(csv.reader(file))
         # With two header rows, the check above would read no column.
         assert len(set(header)) == len(header), name
+
+
+def test_state_tables_show_no_certificate_count_over_a_hidden_year() -> None:
+    """Such a count, less the visible years, would limit the hidden one."""
+    yearly = pd.read_csv(sc.STATE_YEAR, dtype=str)
+    yearly = yearly[yearly["ds_cp_status"] == sc.SUPPRESSED]
+    hidden = set(
+        zip(
+            yearly["state"].map(GEOGRAPHY_CODES),
+            yearly["year"].astype(int),
+            strict=True,
+        )
+    )
+    checked = {
+        path.as_posix()
+        for path in (
+            sc.NATIONAL_YEAR,
+            sc.STATE_YEAR,
+            sc.STATE_POOLED,
+            sc.STATE_RACE_GROUPS,
+        )
+    }
+    seen = set()
+    for name in _published("*.csv") - checked:
+        table = pd.read_csv(name, low_memory=False)
+        columns = {"certificate_cases", "ds_cp", "ds_confirmed"} & {*table}
+        # The forecast table names its WONDER counts "cases" and marks hidden rows.
+        columns |= {"cases"} & {*table} if "hidden" in table else set()
+        place = next((c for c in ("geography_code", "state") if c in table), None)
+        if place is None or not columns:
+            continue
+        code = table[place].map(lambda value: GEOGRAPHY_CODES.get(value, value))
+        years = pd.Series([sc.CERTIFICATE_YEARS] * len(table), index=table.index)
+        if "year" in table:
+            years = table["year"].map(lambda year: (year, year))
+        elif "period_start" in table:
+            bounds = table[["period_start", "period_end"]].itertuples(index=False)
+            years = pd.Series([tuple(row) for row in bounds], index=table.index)
+        covers = [
+            any((state, year) in hidden for year in range(int(first), int(last) + 1))
+            for state, (first, last) in zip(code, years, strict=True)
+        ]
+        shown = table.loc[covers, sorted(columns)].apply(pd.to_numeric, errors="coerce")
+        assert not shown.notna().any(axis=None), name
+        seen.add(name)
+    assert seen >= {
+        "data/surveillance/state-certificate-comparison.csv",
+        f"{HELD_OUT}/comparisons/registries/years.csv",
+        f"{HELD_OUT}/heldout/forward/cells.csv",
+        f"{SURVEILLANCE}/annual_series.csv",
+        f"{SURVEILLANCE}/state_ratios.csv",
+        "notes/figures/study-area-recording-transport.csv",
+    }
+
+
+def test_tables_by_state_and_race_repeat_the_checked_table() -> None:
+    """They must add nothing to the counts that the WONDER check measures."""
+    checked = pd.read_csv(sc.STATE_RACE_GROUPS).set_index(["geography_code", "group"])
+    cells = pd.read_csv(f"{SURVEILLANCE}/race_cells.csv")
+    cells = cells.join(checked, on=["geography_code", "group"])
+    hidden = cells["ds_cp_hidden_cells"]
+    assert (cells["observed"] == cells["ds_cp_visible"]).all()
+    assert (cells["suppressed_cells"] == hidden).all()
+    assert (cells["certificate_births"] == cells["births_visible"]).all()
+    # The bounds give each hidden cell its lowest and its highest value.
+    for bound, value in (("lower", sc.HIDDEN_LOW), ("upper", sc.HIDDEN_HIGH)):
+        expected = cells["ds_cp_visible"] + value * hidden
+        assert (cells[f"certificate_cases_{bound}"] == expected).all()
+
+    groups = pd.read_csv(f"{HELD_OUT}/strata_and_linked_studies/strata/race_groups.csv")
+    for group in ("nh_white", "nh_black"):
+        rows = groups.dropna(subset=[f"certificate_cases_{group}"]).join(
+            checked.xs(group, level="group"), on="geography_code"
+        )
+        assert len(rows) > 30
+        assert (rows["ds_cp_hidden_cells"] == 0).all()
+        assert (rows[f"certificate_cases_{group}"] == rows["ds_cp_visible"]).all()
 
 
 def test_yearly_tables_leave_no_small_count_against_the_national_totals() -> None:

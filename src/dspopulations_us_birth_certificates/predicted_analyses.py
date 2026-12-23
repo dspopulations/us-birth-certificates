@@ -1,4 +1,4 @@
-"""Analyses comparing recorded, predicted-missing, and recorded+predicted DS births.
+"""Compare recorded DS births with births that the classifier selected.
 
 This module assumes that the LightGBM prediction pipeline has already
 populated ``us_births.p_ds_lb_pred_01`` and the derived
@@ -7,7 +7,8 @@ specifically ``write_predictions_to_duckdb`` — for the flagging logic.
 
 Three populations are compared throughout:
 
-- ``predicted``  — ``ds_pred_missing = TRUE`` (likely-missing cases)
+- ``predicted``  — ``ds_pred_missing = TRUE`` (births the classifier selected,
+  not verified missed cases)
 - ``recorded``   — ``down_ind = 1`` (birth-certificate-recorded cases)
 - ``rprime``     — ``down_ind = 1 OR ds_pred_missing`` (union = R')
 
@@ -32,6 +33,7 @@ from dse_research_utils.plot import styles
 from matplotlib.figure import Figure
 
 from dspopulations_us_birth_certificates.data_utils import check_identifier
+from dspopulations_us_birth_certificates.file_io import write_csv, write_json
 from dspopulations_us_birth_certificates.plot_colours import ordered_palette
 from dspopulations_us_birth_certificates.plot_utils import save_fig
 
@@ -56,9 +58,8 @@ LEGACY_ORDERED_COLORMAP = "viridis"
 
 # 2014+ NCHS coding for the raw `mracehisp` column. The same integer
 # codes follow a different ORRACEM-style scheme pre-2014, so this label
-# set is only correct for rows from the 2014 certificate revision
-# onward. The analyse_predicted CLI defaults to year >= 2016 (matching
-# the model training window), so the regimes never collide here — see
+# set is only correct for births from 2014. Every registered model trains
+# on later years, so the default range holds one scheme. See
 # notes/202604201112-mracehisp-error.md.
 MRACEHISP_LABELS: dict[int, str] = {
     1: "Non-Hispanic White",
@@ -71,10 +72,9 @@ MRACEHISP_LABELS: dict[int, str] = {
     8: "Origin unknown or not stated",
 }
 
-# fracehisp shares codes 1–8 with mracehisp from 2014 on and adds a 9
-# bucket for records where paternal ethnicity is unclassified (commonly
-# when the father is not on the birth certificate). Same regime caveat
-# as MRACEHISP_LABELS.
+# Codes from page 17 of the NCHS user guide for 2020. Code 8 is common when
+# the father is not on the certificate. The limit on years for
+# MRACEHISP_LABELS applies here too.
 FRACEHISP_LABELS: dict[int, str] = {
     1: "Non-Hispanic White",
     2: "Non-Hispanic Black",
@@ -84,7 +84,7 @@ FRACEHISP_LABELS: dict[int, str] = {
     6: "Non-Hispanic more than one race",
     7: "Hispanic",
     8: "Origin unknown or not stated",
-    9: "Unknown or not classified",
+    9: "Non-Hispanic, race unknown or not stated",
 }
 
 MAGE_C_LABELS: dict[int, str] = {
@@ -236,8 +236,8 @@ SEX_LABELS: dict[int, str] = {
     1: "Male",
 }
 
-# Maternal pre-pregnancy BMI banded into WHO clinical categories, with
-# a final "Not stated" bucket for the NCHS sentinel (≈ 99.875).
+# Maternal pre-pregnancy BMI in WHO clinical categories. The layout gives
+# 13.0 to 69.9 as valid and 99.9 as not stated.
 BMI_LABELS: dict[int, str] = {
     1: "Underweight (< 18.5)",
     2: "Normal (18.5–24.9)",
@@ -478,13 +478,13 @@ CATEGORY_GROUPINGS: dict[str, CategoryGrouping] = {
         legend_title="bmi",
         group_sql=(
             "CASE "
-            "WHEN bmi >= 69.9 THEN 7 "
+            "WHEN bmi > 69.9 THEN 7 "
             "WHEN bmi < 18.5 THEN 1 "
             "WHEN bmi < 25 THEN 2 "
             "WHEN bmi < 30 THEN 3 "
             "WHEN bmi < 35 THEN 4 "
             "WHEN bmi < 40 THEN 5 "
-            "WHEN bmi < 69.9 THEN 6 "
+            "WHEN bmi <= 69.9 THEN 6 "
             "END"
         ),
         labels=BMI_LABELS,
@@ -664,13 +664,11 @@ class PopulationColumn:
     title: str
 
 
-# Column order runs left → right on the plot. The user's requested layout
-# is: predicted on the left, recorded in the centre, recorded+predicted
-# on the right.
+# Column order on the plot, from left to right.
 POPULATION_COLUMNS: tuple[PopulationColumn, ...] = (
-    PopulationColumn("predicted", "Predicted missing"),
+    PopulationColumn("predicted", "Selected"),
     PopulationColumn("recorded", "Recorded"),
-    PopulationColumn("rprime", "Recorded + predicted"),
+    PopulationColumn("rprime", "Combined"),
 )
 
 
@@ -682,8 +680,8 @@ POPULATION_COLUMNS: tuple[PopulationColumn, ...] = (
 def load_category_counts(
     grouping: CategoryGrouping,
     db_path: str | Path,
-    start_year: int | None = None,
-    end_year: int | None = None,
+    start_year: int,
+    end_year: int,
     restrict_to_prediction_coverage: bool = True,
     flag_column: str = DEFAULT_FLAG_COLUMN,
     predictions_column: str = DEFAULT_PREDICTIONS_COLUMN,
@@ -696,12 +694,12 @@ def load_category_counts(
     and a ``label`` column the human-readable name.
 
     By default the query is restricted to rows with a non-null
-    ``predictions_column``, so ``recorded`` and ``predicted`` describe
-    the same underlying year range (the model's training years). Pass
-    ``restrict_to_prediction_coverage=False`` to count all years.
+    ``predictions_column``, so ``recorded`` and ``predicted`` describe the
+    same births. Pass ``restrict_to_prediction_coverage=False`` to count
+    births that the model did not score as well.
 
-    ``flag_column`` names the BOOLEAN column that marks predicted-
-    missing rows (default ``ds_pred_missing`` for usbc10). Pair it with
+    ``flag_column`` names the BOOLEAN column that marks the births the
+    classifier selected (default ``ds_pred_missing`` for usbc10). Pair it with
     the matching ``predictions_column`` (default ``p_ds_lb_pred_01``).
     Point both at a different model's columns (e.g. ``ds_pred_missing_02``
     + ``p_ds_lb_pred_02`` for usbc11) to compare predicted pools from
@@ -710,19 +708,12 @@ def load_category_counts(
     check_identifier(flag_column, "flag column")
     check_identifier(predictions_column, "predictions column")
 
-    where: list[str] = []
-    params: list[int] = []
+    where = ["year BETWEEN ? AND ?"]
     if grouping.not_null_filter:
         where.append(grouping.not_null_filter)
     if restrict_to_prediction_coverage:
         where.append(f"{predictions_column} IS NOT NULL")
-    if start_year is not None:
-        where.append("year >= ?")
-        params.append(start_year)
-    if end_year is not None:
-        where.append("year <= ?")
-        params.append(end_year)
-    where_sql = " AND ".join(where) if where else "1 = 1"
+    where_sql = " AND ".join(where)
 
     sql = f"""
         SELECT ({grouping.group_sql}) AS code,
@@ -738,7 +729,7 @@ def load_category_counts(
 
     con = duckdb.connect(str(db_path), read_only=True)
     try:
-        df = con.execute(sql, params).fetchdf()
+        df = con.execute(sql, [start_year, end_year]).fetchdf()
     finally:
         con.close()
 
@@ -980,14 +971,6 @@ def category_summary(counts: pd.DataFrame) -> pd.DataFrame:
 # ---------------------------------------------------------------------------
 
 
-def save_config(output_dir: Path, config: dict) -> None:
-    """Write ``config.json`` to ``output_dir``."""
-    output_dir.mkdir(parents=True, exist_ok=True)
-    (output_dir / "config.json").write_text(
-        json.dumps(config, indent=2, default=str), encoding="utf-8"
-    )
-
-
 def save_category_summary(
     counts: pd.DataFrame,
     output_dir: Path,
@@ -995,13 +978,25 @@ def save_category_summary(
     variable: str,
 ) -> None:
     """Write ``<variable>_summary.csv`` to ``output_dir``."""
-    output_dir.mkdir(parents=True, exist_ok=True)
-    category_summary(counts).to_csv(output_dir / f"{variable}_summary.csv", index=False)
+    write_csv(category_summary(counts), output_dir / f"{variable}_summary.csv")
 
 
 # ---------------------------------------------------------------------------
 # Cross-run comparison (usbc10 vs usbc11 etc.)
 # ---------------------------------------------------------------------------
+
+
+def _read_run(run_dir: Path) -> dict:
+    """Return the ``config.json`` of a complete ``analyse_predicted`` run."""
+    names = ["config.json", *(f"{v}_summary.csv" for v in CATEGORY_GROUPINGS)]
+    missing = [name for name in names if not (run_dir / name).is_file()]
+    if missing == names:
+        raise FileNotFoundError(f"{run_dir} is not an analyse_predicted run folder.")
+    if missing:
+        raise FileNotFoundError(
+            f"{run_dir} is not a complete run. It lacks {', '.join(missing)}."
+        )
+    return json.loads((run_dir / "config.json").read_text(encoding="utf-8"))
 
 
 def stage_compare_artefacts(
@@ -1012,37 +1007,35 @@ def stage_compare_artefacts(
     left_label: str,
     right_label: str,
 ) -> dict:
-    """Copy `<var>_summary.csv` from two source runs into ``output_dir``.
+    """Copy each ``<variable>_summary.csv`` from two runs into ``output_dir``.
 
-    Both runs must have been produced by ``scripts/analyse_predicted.py``
-    — i.e. contain a ``config.json`` plus one
-    ``<variable>_summary.csv`` per registered grouping. Files from
-    ``left_dir`` are suffixed ``_left`` in the output, files from
-    ``right_dir`` are suffixed ``_right``; the Quarto compare template
-    keys off those suffixes.
+    Both folders must be complete runs of ``scripts/analyse_predicted.py`` for
+    the same years. The function raises before it writes a file if they are
+    not. The copies end in ``_left.csv`` and ``_right.csv``, and the compare
+    template reads them by those names.
 
-    Returns the compare config (also written as
-    ``compare_config.json`` inside ``output_dir``).
+    Returns the settings that it writes to ``compare_config.json``.
     """
+    left_config, right_config = _read_run(left_dir), _read_run(right_dir)
+    years = [
+        (config.get("start_year"), config.get("end_year"))
+        for config in (left_config, right_config)
+    ]
+    if years[0] != years[1]:
+        raise ValueError(
+            "The two runs cover different years: {}–{} and {}–{}. Run "
+            "analyse_predicted.py again with the same --years.".format(
+                *years[0], *years[1]
+            )
+        )
+
     output_dir.mkdir(parents=True, exist_ok=True)
-
-    left_config: dict = {}
-    right_config: dict = {}
-    try:
-        left_config = json.loads((left_dir / "config.json").read_text())
-    except FileNotFoundError:
-        pass
-    try:
-        right_config = json.loads((right_dir / "config.json").read_text())
-    except FileNotFoundError:
-        pass
-
     for variable in CATEGORY_GROUPINGS:
         for side, src_dir in (("left", left_dir), ("right", right_dir)):
-            src = src_dir / f"{variable}_summary.csv"
-            if not src.exists():
-                continue
-            shutil.copy(src, output_dir / f"{variable}_summary_{side}.csv")
+            shutil.copy(
+                src_dir / f"{variable}_summary.csv",
+                output_dir / f"{variable}_summary_{side}.csv",
+            )
 
     compare_config = {
         "left_label": left_label,
@@ -1052,7 +1045,5 @@ def stage_compare_artefacts(
         "left_config": left_config,
         "right_config": right_config,
     }
-    (output_dir / "compare_config.json").write_text(
-        json.dumps(compare_config, indent=2, default=str), encoding="utf-8"
-    )
+    write_json(compare_config, output_dir / "compare_config.json")
     return compare_config
