@@ -59,7 +59,7 @@ from dspopulations_us_birth_certificates.small_counts import (
 )
 
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
+import matplotlib.pyplot as plt
 
 YEARS = range(2000, 2026)
 PERIODS = {"2000-2013": (2000, 2013), "2016-2025": (2016, 2025)}

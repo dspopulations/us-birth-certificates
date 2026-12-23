@@ -18,21 +18,19 @@ Usage:
     uv run python scripts/cooccurring_class_prior.py
 """
 
-from __future__ import annotations  # noqa: I001
+from __future__ import annotations
 
-import dspopulations_us_birth_certificates.env_guard  # noqa: F401
+import os
 
-import os  # noqa: E402
+import duckdb
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+from dse_research_utils.environment import setup
+from dse_research_utils.plot import styles
 
-import duckdb  # noqa: E402
-import matplotlib.pyplot as plt  # noqa: E402
-import numpy as np  # noqa: E402
-import pandas as pd  # noqa: E402
-from dse_research_utils.environment import setup  # noqa: E402
-from dse_research_utils.plot import styles  # noqa: E402
-
-from dspopulations_us_birth_certificates.data_utils import required_row  # noqa: E402
-from dspopulations_us_birth_certificates.plot_utils import save_fig  # noqa: E402
+from dspopulations_us_birth_certificates.data_utils import required_row
+from dspopulations_us_birth_certificates.plot_utils import save_fig
 
 OUTPUT_DIR = "notes/figures"
 DB = "data/us_births.db"

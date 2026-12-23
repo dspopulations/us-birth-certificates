@@ -64,7 +64,7 @@ from dspopulations_us_birth_certificates.small_counts import (
 from dspopulations_us_birth_certificates.surveillance.schema import GEOGRAPHY_CODES
 
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
+import matplotlib.pyplot as plt
 
 INPUTS = {
     "comparison": Path("data/surveillance/state-certificate-comparison.csv"),

@@ -11,19 +11,17 @@ Usage:
     python scripts/model_dag_figure.py
 """
 
-from __future__ import annotations  # noqa: I001
+from __future__ import annotations
 
-import dspopulations_us_birth_certificates.env_guard  # noqa: F401
+import os
 
-import os  # noqa: E402
+import matplotlib.pyplot as plt
+from dse_research_utils.environment import setup
+from dse_research_utils.plot import styles
+from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
+from matplotlib.path import Path
 
-import matplotlib.pyplot as plt  # noqa: E402
-from dse_research_utils.environment import setup  # noqa: E402
-from dse_research_utils.plot import styles  # noqa: E402
-from matplotlib.patches import FancyArrowPatch, FancyBboxPatch  # noqa: E402
-from matplotlib.path import Path  # noqa: E402
-
-from dspopulations_us_birth_certificates.plot_utils import save_fig  # noqa: E402
+from dspopulations_us_birth_certificates.plot_utils import save_fig
 
 OUTPUT_DIR = "notes/figures"
 FILE_NAME = "dsp004_dag_extensions"

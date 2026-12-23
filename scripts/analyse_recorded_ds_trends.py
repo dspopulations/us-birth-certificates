@@ -51,7 +51,7 @@ from dspopulations_us_birth_certificates.recorded_trends import (
 from dspopulations_us_birth_certificates.small_counts import UNPUBLISHED
 
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
+import matplotlib.pyplot as plt
 
 YEARS = np.arange(2018, 2026)
 TIMES = YEARS - 2021.5

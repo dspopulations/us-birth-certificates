@@ -19,17 +19,15 @@ Usage:
     uv run python scripts/compare_study_area_recording.py
 """
 
-from __future__ import annotations  # noqa: I001
+from __future__ import annotations
 
-import dspopulations_us_birth_certificates.env_guard  # noqa: F401
+from typing import Any
 
-from typing import Any  # noqa: E402
-
-import duckdb  # noqa: E402
-import numpy as np  # noqa: E402
-import pandas as pd  # noqa: E402
-from dse_research_utils.environment import setup  # noqa: E402
-from scipy import stats  # noqa: E402
+import duckdb
+import numpy as np
+import pandas as pd
+from dse_research_utils.environment import setup
+from scipy import stats
 
 DB_PATH = "data/us_births.db"
 SURVEILLANCE_CSV = "data/us-births-surveillance-prevalence-1989-2024.csv"

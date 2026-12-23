@@ -12,25 +12,23 @@ Usage:
     python scripts/selection_yearly.py
 """
 
-from __future__ import annotations  # noqa: I001
+from __future__ import annotations
 
-import dspopulations_us_birth_certificates.env_guard  # noqa: F401
+import json
+import os
 
-import json  # noqa: E402
-import os  # noqa: E402
+import matplotlib.pyplot as plt
+import pandas as pd
+import xarray as xr
+from dse_research_utils.environment import setup
+from dse_research_utils.plot import styles
 
-import matplotlib.pyplot as plt  # noqa: E402
-import pandas as pd  # noqa: E402
-import xarray as xr  # noqa: E402
-from dse_research_utils.environment import setup  # noqa: E402
-from dse_research_utils.plot import styles  # noqa: E402
-
-from dspopulations_us_birth_certificates.plot_colours import (  # noqa: E402
+from dspopulations_us_birth_certificates.plot_colours import (
     RECORDED_COLOUR,
     VARIANT_COLOURS,
 )
-from dspopulations_us_birth_certificates.plot_utils import save_fig  # noqa: E402
-from dspopulations_us_birth_certificates.selection import (  # noqa: E402
+from dspopulations_us_birth_certificates.plot_utils import save_fig
+from dspopulations_us_birth_certificates.selection import (
     inv_logit,
     latest_fit_dir,
 )

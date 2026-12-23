@@ -58,7 +58,7 @@ from dspopulations_us_birth_certificates.recorded_trends import gamma_interval
 from dspopulations_us_birth_certificates.small_counts import UNPUBLISHED
 
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
+import matplotlib.pyplot as plt
 
 ALL_YEARS = np.arange(1989, 2026)
 YEARS = np.arange(2018, 2026)
