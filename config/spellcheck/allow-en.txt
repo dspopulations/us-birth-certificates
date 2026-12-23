@@ -48,14 +48,11 @@ WTGAIN
 # Statistical / ML vocabulary
 arviz
 BFMI
-colormaps
 cooccurring
 crosswalk
 cutoff
 cutoffs
-dtypes
 estimand
-heldout
 homoscedastic
 hyperparameters
 livebirth
@@ -70,10 +67,8 @@ nonlinear
 nonzero
 nutpie
 parameterisation
-poolable
 readback
 recomputation
-rescalings
 rhat
 unindexed
 unrecoded
@@ -81,12 +76,9 @@ vars
 
 # Tooling
 duckdb
-fastparquet
 Graphviz
 jupytext
-lockfiles
 Matplotlib
-numba
 Optuna
 pytest
 scikit
