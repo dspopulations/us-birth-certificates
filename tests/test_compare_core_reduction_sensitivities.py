@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import sys
 from pathlib import Path
 
 import matplotlib
@@ -15,13 +14,11 @@ import xarray as xr
 from dspopulations_us_birth_certificates.data_utils import iter_rows
 
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
+import matplotlib.pyplot as plt
 
-SCRIPTS_DIR = Path(__file__).resolve().parent.parent / "scripts"
-if str(SCRIPTS_DIR) not in sys.path:
-    sys.path.insert(0, str(SCRIPTS_DIR))
+from .script_loading import load_script
 
-import compare_core_reduction_sensitivities as sensitivity  # noqa: E402
+sensitivity = load_script("compare_core_reduction_sensitivities")
 
 
 def _write_run(

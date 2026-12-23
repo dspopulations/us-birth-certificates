@@ -25,21 +25,18 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-pytest.importorskip("pymc")
-pytest.importorskip("arviz")
-
-from dspopulations_us_birth_certificates.intervals import (  # noqa: E402
+from dspopulations_us_birth_certificates.intervals import (
     DEFAULT_HPDI_PROB,
     eti_quantiles,
     interval_label,
 )
-from dspopulations_us_birth_certificates.selection import (  # noqa: E402
+from dspopulations_us_birth_certificates.selection import (
     TrueParams,
     build_model,
     simulate_cells,
     variant_C_default,
 )
-from dspopulations_us_birth_certificates.selection.config import (  # noqa: E402
+from dspopulations_us_birth_certificates.selection.config import (
     NutsSampler,
 )
 

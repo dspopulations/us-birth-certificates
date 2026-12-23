@@ -8,28 +8,23 @@ AI-assisted by Claude Code (Fable 5.2), revised with Claude Code (Opus 5.5).
 
 from __future__ import annotations
 
-import importlib.util
 import json
-import sys
 from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import pymc as pm
 import pytest
+import xarray as xr
 from scipy import stats
 
-pytest.importorskip("pymc")
-
-import pymc as pm  # noqa: E402
-import xarray as xr  # noqa: E402
-
-from dspopulations_us_birth_certificates.data_utils import iter_rows  # noqa: E402
-from dspopulations_us_birth_certificates.selection.fit_validation import (  # noqa: E402
+from dspopulations_us_birth_certificates.data_utils import iter_rows
+from dspopulations_us_birth_certificates.selection.fit_validation import (
     DSP_FOCAL_NAMES,
     validate_fit,
 )
-from dspopulations_us_birth_certificates.selection.state_ratio import (  # noqa: E402
+from dspopulations_us_birth_certificates.selection.state_ratio import (
     STATE_RATIO_FOCAL_NAMES,
     StateRatioPriors,
     StateRatioSpecification,
@@ -45,12 +40,13 @@ from dspopulations_us_birth_certificates.selection.state_ratio import (  # noqa:
     state_ratio_point,
     state_ratio_tables,
 )
-from dspopulations_us_birth_certificates.selection.state_ratio_data import (  # noqa: E402
+from dspopulations_us_birth_certificates.selection.state_ratio_data import (
     StateRatioRules,
     window_weights,
 )
 
-from .test_state_ratio_data import (  # noqa: E402
+from .script_loading import load_script
+from .test_state_ratio_data import (
     OTHER_RELEASE,
     STATES,
     shared_year_inputs,
@@ -59,7 +55,6 @@ from .test_state_ratio_data import (  # noqa: E402
 )
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-SCRIPT_PATH = REPO_ROOT / "scripts" / "fit_state_ratio_model.py"
 MEANS = (
     "surveillance_expected",
     "certificate_expected",
@@ -537,19 +532,10 @@ def test_validation_checks_the_reported_quantities_it_is_given() -> None:
     assert "national_ratio" in result["checked_variables"]
 
 
-def _load_script():
-    spec = importlib.util.spec_from_file_location("fit_state_ratio_model", SCRIPT_PATH)
-    assert spec and spec.loader
-    module = importlib.util.module_from_spec(spec)
-    sys.modules["fit_state_ratio_model"] = module
-    spec.loader.exec_module(module)
-    return module
-
-
 def test_fit_script_prior_only_writes_inputs_and_prior_ranges(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    script = _load_script()
+    script = load_script("fit_state_ratio_model")
     monkeypatch.chdir(REPO_ROOT)
     monkeypatch.setattr(script.setup, "init_script", lambda: None)
     out = tmp_path / "fit"

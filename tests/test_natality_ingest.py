@@ -6,7 +6,6 @@ All records here are synthetic. No natality microdata is committed in fixtures.
 from __future__ import annotations
 
 import copy
-import importlib.util
 import io
 import json
 import sys
@@ -47,6 +46,8 @@ from dspopulations_us_birth_certificates.reference_data import (
     require_complete_estimates,
 )
 from dspopulations_us_birth_certificates.variables import IMPORTED_VARS
+
+from .script_loading import load_script
 
 
 def record(layout: Layout, *, resident: int = 1) -> bytes:
@@ -118,12 +119,7 @@ def local_source(tmp_path):
 
 @pytest.fixture
 def import_command(monkeypatch):
-    spec = importlib.util.spec_from_file_location(
-        "import_natality", ROOT / "scripts/import_natality.py"
-    )
-    assert spec and spec.loader
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    module = load_script("import_natality")
     monkeypatch.setattr(module, "init_script", lambda: None)
     return module
 
@@ -817,7 +813,6 @@ def test_year_selections():
 
 
 def test_spss_export_keeps_decimal_bmi_numeric(tmp_path):
-    import importlib.util
     from decimal import Decimal
 
     import pandas as pd
@@ -825,14 +820,7 @@ def test_spss_export_keeps_decimal_bmi_numeric(tmp_path):
     import pyarrow.parquet as pq
     import pyreadstat
 
-    from dspopulations_us_birth_certificates.ingest.layouts import ROOT
-
-    spec = importlib.util.spec_from_file_location(
-        "export_spss", ROOT / "scripts/export_spss.py"
-    )
-    assert spec and spec.loader
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    module = load_script("export_spss")
     source, target = tmp_path / "values.parquet", tmp_path / "values.sav"
     pq.write_table(
         pa.table(

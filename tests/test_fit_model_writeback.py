@@ -2,24 +2,13 @@
 
 from __future__ import annotations
 
-import importlib.util
-import sys
 from pathlib import Path
 
 import duckdb
 import numpy as np
 import pandas as pd
 
-SCRIPT_PATH = Path(__file__).resolve().parents[1] / "scripts" / "fit_model.py"
-
-
-def _load_fit_model_module():
-    spec = importlib.util.spec_from_file_location("fit_model_cli", SCRIPT_PATH)
-    assert spec and spec.loader
-    mod = importlib.util.module_from_spec(spec)
-    sys.modules["fit_model_cli"] = mod
-    spec.loader.exec_module(mod)
-    return mod
+from .script_loading import load_script
 
 
 class _FakeBooster:
@@ -30,7 +19,7 @@ class _FakeBooster:
 
 
 def test_write_predictions_clears_stale_values_before_flagging(tmp_path: Path) -> None:
-    mod = _load_fit_model_module()
+    mod = load_script("fit_model")
     db_path = tmp_path / "births.db"
     existing = pd.DataFrame(
         {

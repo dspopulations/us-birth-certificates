@@ -8,32 +8,15 @@ and invoke the CLI through its ``main`` function.
 
 from __future__ import annotations
 
-import importlib.util
-import sys
 from pathlib import Path
 
 import matplotlib
 import pandas as pd
 import pytest
 
+from .script_loading import load_script
+
 matplotlib.use("Agg")
-
-pytest.importorskip("pymc")
-
-
-REPO_ROOT = Path(__file__).resolve().parents[1]
-SCRIPT_PATH = REPO_ROOT / "scripts" / "render_selection_diagnostics.py"
-
-
-def _load_cli_module():
-    spec = importlib.util.spec_from_file_location(
-        "render_selection_diagnostics_cli", SCRIPT_PATH
-    )
-    assert spec and spec.loader
-    mod = importlib.util.module_from_spec(spec)
-    sys.modules["render_selection_diagnostics_cli"] = mod
-    spec.loader.exec_module(mod)
-    return mod
 
 
 @pytest.fixture(scope="module")
@@ -78,7 +61,7 @@ def fit_dir(tmp_path_factory) -> Path:
 
 
 def test_cli_renders_all_figures(fit_dir: Path, tmp_path: Path) -> None:
-    mod = _load_cli_module()
+    mod = load_script("render_selection_diagnostics")
     out_dir = tmp_path / "out"
     exit_code = mod.main(
         [
@@ -131,7 +114,7 @@ def test_cli_renders_all_figures(fit_dir: Path, tmp_path: Path) -> None:
 
 
 def test_summary_interval_cache_check() -> None:
-    mod = _load_cli_module()
+    mod = load_script("render_selection_diagnostics")
     assert mod._summary_has_interval(
         pd.DataFrame(columns=["mean", "hdi89_lb", "hdi89_ub"]),
         0.89,
@@ -143,7 +126,7 @@ def test_summary_interval_cache_check() -> None:
 
 
 def test_cli_rejects_missing_paths(tmp_path: Path) -> None:
-    mod = _load_cli_module()
+    mod = load_script("render_selection_diagnostics")
     with pytest.raises(SystemExit):
         mod.main(
             [
@@ -158,7 +141,7 @@ def test_cli_rejects_missing_paths(tmp_path: Path) -> None:
 
 
 def test_cli_ignores_malformed_config(tmp_path: Path) -> None:
-    mod = _load_cli_module()
+    mod = load_script("render_selection_diagnostics")
     config_path = tmp_path / "config.json"
     config_path.write_text("{not valid json", encoding="utf-8")
 
@@ -166,7 +149,7 @@ def test_cli_ignores_malformed_config(tmp_path: Path) -> None:
 
 
 def test_cli_fit_dir_discovery(fit_dir: Path, tmp_path: Path) -> None:
-    mod = _load_cli_module()
+    mod = load_script("render_selection_diagnostics")
     exit_code = mod.main(
         [
             "--fit-dir",

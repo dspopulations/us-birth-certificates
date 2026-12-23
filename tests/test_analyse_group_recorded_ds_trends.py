@@ -8,9 +8,7 @@ AI-assisted by Claude Code (Opus 5.5).
 
 from __future__ import annotations
 
-import importlib.util
 import json
-import sys
 from pathlib import Path
 
 import duckdb
@@ -20,8 +18,9 @@ import pytest
 
 from dspopulations_us_birth_certificates.chance import get_ds_lb_nt_probability
 
+from .script_loading import load_script
+
 REPO_ROOT = Path(__file__).resolve().parents[1]
-SCRIPT_PATH = REPO_ROOT / "scripts" / "analyse_group_recorded_ds_trends.py"
 BIRTH_COLUMNS = [
     "year",
     "mhisp_c",
@@ -33,16 +32,7 @@ BIRTH_COLUMNS = [
 ]
 
 
-def _load():
-    spec = importlib.util.spec_from_file_location("group_trends", SCRIPT_PATH)
-    assert spec and spec.loader
-    module = importlib.util.module_from_spec(spec)
-    sys.modules["group_trends"] = module
-    spec.loader.exec_module(module)
-    return module
-
-
-trend = _load()
+trend = load_script("analyse_group_recorded_ds_trends")
 
 
 def _cells(factors=None, births=20_000, ages=range(19, 46), seed=7, unknown=0.002):

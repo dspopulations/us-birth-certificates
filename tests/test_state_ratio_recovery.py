@@ -27,16 +27,13 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-pytest.importorskip("pymc")
-pytest.importorskip("nutpie")
-
-from dspopulations_us_birth_certificates.intervals import (  # noqa: E402
+from dspopulations_us_birth_certificates.intervals import (
     equal_tail_interval,
 )
-from dspopulations_us_birth_certificates.selection.fit_validation import (  # noqa: E402
+from dspopulations_us_birth_certificates.selection.fit_validation import (
     validate_fit,
 )
-from dspopulations_us_birth_certificates.selection.state_ratio import (  # noqa: E402
+from dspopulations_us_birth_certificates.selection.state_ratio import (
     STATE_RATIO_FOCAL_NAMES,
     StateRatioSpecification,
     build_state_ratio_model,
@@ -45,7 +42,7 @@ from dspopulations_us_birth_certificates.selection.state_ratio import (  # noqa:
     simulate_shared_year_windows,
     simulate_state_ratio,
 )
-from dspopulations_us_birth_certificates.selection.state_ratio_data import (  # noqa: E402
+from dspopulations_us_birth_certificates.selection.state_ratio_data import (
     OTHER_RELEASES,
     StateRatioRules,
     load_state_ratio_inputs,

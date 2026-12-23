@@ -6,23 +6,16 @@
 AI-assisted by Claude Code (Opus 5.6).
 """
 
-import importlib.util
-from pathlib import Path
-
 import numpy as np
 import pandas as pd
 import pytest
 
-SCRIPT = Path(__file__).resolve().parents[1] / "scripts/analyse_recorded_ds_trends.py"
+from .script_loading import load_script
 
 
 @pytest.fixture(scope="module")
 def trends():
-    spec = importlib.util.spec_from_file_location("recorded_ds_trends", SCRIPT)
-    assert spec and spec.loader
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+    return load_script("analyse_recorded_ds_trends")
 
 
 def test_small_groups_pool_years_and_lose_no_records(trends):

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import sys
 from pathlib import Path
 
 import numpy as np
@@ -13,11 +12,9 @@ import xarray as xr
 
 from dspopulations_us_birth_certificates.chance import get_ds_lb_nt_probability_array
 
-SCRIPTS_DIR = Path(__file__).resolve().parent.parent / "scripts"
-if str(SCRIPTS_DIR) not in sys.path:
-    sys.path.insert(0, str(SCRIPTS_DIR))
+from .script_loading import load_script
 
-import compare_core_reduction_models  # noqa: E402
+compare_core_reduction_models = load_script("compare_core_reduction_models")
 
 
 def _write_fake_core_run(

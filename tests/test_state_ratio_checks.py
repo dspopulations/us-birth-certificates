@@ -8,23 +8,18 @@ AI-assisted by Claude Code (Fable 5.2).
 
 from __future__ import annotations
 
-import importlib.util
 import json
-import sys
 from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import pymc as pm
 import pytest
+import xarray as xr
 from scipy import stats
 
-pytest.importorskip("pymc")
-
-import pymc as pm  # noqa: E402
-import xarray as xr  # noqa: E402
-
-from dspopulations_us_birth_certificates.selection.state_ratio import (  # noqa: E402
+from dspopulations_us_birth_certificates.selection.state_ratio import (
     StateRatioSpecification,
     StateRatioTruth,
     build_state_ratio_model,
@@ -35,7 +30,7 @@ from dspopulations_us_birth_certificates.selection.state_ratio import (  # noqa:
     state_ratio_point,
     state_ratio_tables,
 )
-from dspopulations_us_birth_certificates.selection.state_ratio_checks import (  # noqa: E402
+from dspopulations_us_birth_certificates.selection.state_ratio_checks import (
     LINKED_STUDIES,
     RELEASE_FLAGS,
     LinkedStudy,
@@ -57,7 +52,7 @@ from dspopulations_us_birth_certificates.selection.state_ratio_checks import (  
     withhold_certificate_years,
     withhold_surveillance,
 )
-from dspopulations_us_birth_certificates.selection.state_ratio_data import (  # noqa: E402
+from dspopulations_us_birth_certificates.selection.state_ratio_data import (
     CASE_FINDING,
     OUTCOME_GROUPS,
     load_state_ratio_inputs,
@@ -65,7 +60,8 @@ from dspopulations_us_birth_certificates.selection.state_ratio_data import (  # 
     release_windows,
 )
 
-from .test_state_ratio_data import (  # noqa: E402
+from .script_loading import load_script
+from .test_state_ratio_data import (
     OTHER_RELEASE,
     REGISTRIES,
     STATES,
@@ -76,7 +72,6 @@ from .test_state_ratio_data import (  # noqa: E402
 )
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-SCRIPT_PATH = REPO_ROOT / "scripts" / "check_state_ratio_heldout.py"
 OUTCOME_CONTRASTS = ("live_births", "terminations")
 CASE_FINDING_CONTRASTS = ("mixed", "passive_with_confirmation")
 
@@ -740,17 +735,6 @@ def test_forward_rules_give_windows_that_end_by_the_cut_year() -> None:
     assert set(CASE_FINDING) >= set(training.windows["case_finding"])
 
 
-def _load_script():
-    spec = importlib.util.spec_from_file_location(
-        "check_state_ratio_heldout", SCRIPT_PATH
-    )
-    assert spec and spec.loader
-    module = importlib.util.module_from_spec(spec)
-    sys.modules["check_state_ratio_heldout"] = module
-    spec.loader.exec_module(module)
-    return module
-
-
 def _prior_as_posterior(model, config):
     """Stand in for MCMC: 40 prior draws laid out as two short chains."""
     with model:
@@ -773,7 +757,7 @@ def _prior_as_posterior(model, config):
 
 
 def test_script_selects_the_named_checks() -> None:
-    script = _load_script()
+    script = load_script("check_state_ratio_heldout")
     assert script.parse_args([]).checks == script.CHECKS
     assert script.parse_args(["--check", "all"]).checks == script.CHECKS
     assert script.parse_args(["--check", "forward"]).checks == ("forward",)
@@ -790,7 +774,7 @@ def test_script_selects_the_named_checks() -> None:
 def test_script_writes_every_check_and_reports_failed_validation(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    script = _load_script()
+    script = load_script("check_state_ratio_heldout")
     monkeypatch.chdir(REPO_ROOT)
     monkeypatch.setattr(script.setup, "init_script", lambda: None)
     monkeypatch.setattr(script, "sample_posterior", _prior_as_posterior)

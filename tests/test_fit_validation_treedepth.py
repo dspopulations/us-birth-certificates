@@ -179,7 +179,6 @@ def test_validation_file_records_count_and_source(tmp_path):
 
 def test_nutpie_fit_reports_its_flag_and_depth():
     """Guard the nutpie field names that the count relies on."""
-    pytest.importorskip("nutpie")
     import pymc as pm
 
     with pm.Model():

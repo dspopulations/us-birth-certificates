@@ -8,9 +8,7 @@ rows.
 
 from __future__ import annotations
 
-import importlib.util
 import json
-import sys
 from pathlib import Path
 
 import matplotlib
@@ -18,23 +16,9 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from .script_loading import load_script
+
 matplotlib.use("Agg")
-
-pytest.importorskip("arviz")
-
-REPO_ROOT = Path(__file__).resolve().parents[1]
-SCRIPT_PATH = REPO_ROOT / "scripts" / "compare_selection_variants.py"
-
-
-def _load_cli_module():
-    spec = importlib.util.spec_from_file_location(
-        "compare_selection_variants_cli", SCRIPT_PATH
-    )
-    assert spec and spec.loader
-    mod = importlib.util.module_from_spec(spec)
-    sys.modules["compare_selection_variants_cli"] = mod
-    spec.loader.exec_module(mod)
-    return mod
 
 
 def _build_minimal_fit(fit_dir: Path, variant: str, seed: int) -> None:
@@ -151,7 +135,7 @@ def three_variant_fits(tmp_path: Path) -> Path:
 def test_compare_autodiscovers_and_aggregates(
     three_variant_fits: Path, tmp_path: Path
 ) -> None:
-    mod = _load_cli_module()
+    mod = load_script("compare_selection_variants")
     out = tmp_path / "compare_out"
     exit_code = mod.main(
         [
@@ -172,7 +156,7 @@ def test_compare_autodiscovers_and_aggregates(
 
 
 def test_compare_explicit_fit_dirs(three_variant_fits: Path, tmp_path: Path) -> None:
-    mod = _load_cli_module()
+    mod = load_script("compare_selection_variants")
     fit_dirs = [
         next((three_variant_fits / v / "full").iterdir()) for v in ("A", "B", "C")
     ]
@@ -190,7 +174,7 @@ def test_compare_explicit_fit_dirs(three_variant_fits: Path, tmp_path: Path) -> 
 
 
 def test_compare_rejects_missing_config(tmp_path: Path) -> None:
-    mod = _load_cli_module()
+    mod = load_script("compare_selection_variants")
     bad = tmp_path / "bad"
     bad.mkdir()
     with pytest.raises(SystemExit, match="Missing config"):
@@ -205,7 +189,7 @@ def test_compare_rejects_missing_config(tmp_path: Path) -> None:
 
 
 def test_compare_rejects_empty_root(tmp_path: Path) -> None:
-    mod = _load_cli_module()
+    mod = load_script("compare_selection_variants")
     with pytest.raises(SystemExit, match="No variant fits found"):
         mod.main(
             [

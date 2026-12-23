@@ -8,30 +8,20 @@ AI-assisted by Claude Code (Opus 5.6).
 
 from __future__ import annotations
 
-import importlib.util
 import json
-import sys
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 import pytest
 
+from .script_loading import load_script
+
 REPO_ROOT = Path(__file__).resolve().parents[1]
-SCRIPT_PATH = REPO_ROOT / "scripts" / "analyse_live_birth_level.py"
 NOTE_DATA = REPO_ROOT / "notes" / "data" / "20261222-live-birth-level"
 
 
-def _load():
-    spec = importlib.util.spec_from_file_location("live_birth_level", SCRIPT_PATH)
-    assert spec and spec.loader
-    module = importlib.util.module_from_spec(spec)
-    sys.modules["live_birth_level"] = module
-    spec.loader.exec_module(module)
-    return module
-
-
-analysis = _load()
+analysis = load_script("analyse_live_birth_level")
 
 RATES = pd.DataFrame(
     {

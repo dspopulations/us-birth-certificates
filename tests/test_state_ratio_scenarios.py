@@ -8,27 +8,23 @@ AI-assisted by Claude Code (Fable 5.2).
 
 from __future__ import annotations
 
-import importlib.util
 import json
-import sys
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 import pytest
 
-pytest.importorskip("pymc")
-
-from dspopulations_us_birth_certificates.selection.state_ratio import (  # noqa: E402
+from dspopulations_us_birth_certificates.selection.state_ratio import (
     StateRatioSpecification,
     state_ratio_design,
 )
-from dspopulations_us_birth_certificates.selection.state_ratio_data import (  # noqa: E402
+from dspopulations_us_birth_certificates.selection.state_ratio_data import (
     OTHER_RELEASES,
     StateRatioRules,
     load_state_ratio_inputs,
 )
-from dspopulations_us_birth_certificates.selection.state_ratio_scenarios import (  # noqa: E402
+from dspopulations_us_birth_certificates.selection.state_ratio_scenarios import (
     HEADLINE_QUANTITIES,
     MAIN_SCENARIO,
     changed_settings,
@@ -44,11 +40,11 @@ from dspopulations_us_birth_certificates.selection.state_ratio_scenarios import 
     summarise_state_shifts,
 )
 
-from .test_state_ratio_checks import _prior_as_posterior  # noqa: E402
-from .test_state_ratio_data import synthetic_inputs  # noqa: E402
+from .script_loading import load_script
+from .test_state_ratio_checks import _prior_as_posterior
+from .test_state_ratio_data import synthetic_inputs
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-SCRIPT_PATH = REPO_ROOT / "scripts" / "fit_state_ratio_scenarios.py"
 NAMES = (
     "main",
     "stated-outcomes",
@@ -303,19 +299,8 @@ def test_fit_and_validate_keeps_a_failed_validation() -> None:
         fit_and_validate(inputs, StateRatioSpecification(), config, sampler=broken)
 
 
-def _load_script():
-    spec = importlib.util.spec_from_file_location(
-        "fit_state_ratio_scenarios", SCRIPT_PATH
-    )
-    assert spec and spec.loader
-    module = importlib.util.module_from_spec(spec)
-    sys.modules["fit_state_ratio_scenarios"] = module
-    spec.loader.exec_module(module)
-    return module
-
-
 def test_script_selects_the_named_scenarios() -> None:
-    script = _load_script()
+    script = load_script("fit_state_ratio_scenarios")
     assert script.SCENARIO_NAMES == NAMES
     assert script.parse_args([]).scenarios == NAMES
     assert script.parse_args(["--scenario", "all"]).scenarios == NAMES
@@ -331,7 +316,7 @@ def test_script_selects_the_named_scenarios() -> None:
 def test_script_writes_the_scenarios_side_by_side(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    script = _load_script()
+    script = load_script("fit_state_ratio_scenarios")
     monkeypatch.chdir(REPO_ROOT)
     monkeypatch.setattr(script.setup, "init_script", lambda: None)
     monkeypatch.setattr(script, "sample_posterior", _prior_as_posterior)

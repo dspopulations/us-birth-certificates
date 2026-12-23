@@ -15,10 +15,8 @@ import pytest
 
 matplotlib.use("Agg")  # headless-safe
 
-pytest.importorskip("pymc")
-pytest.importorskip("arviz")
 
-from dspopulations_us_birth_certificates.selection import (  # noqa: E402
+from dspopulations_us_birth_certificates.selection import (
     TrueParams,
     build_model,
     diagnostics,

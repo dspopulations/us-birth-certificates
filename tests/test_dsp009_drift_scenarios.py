@@ -8,10 +8,8 @@ AI-assisted by Claude Code (Opus 5.5).
 
 from __future__ import annotations
 
-import importlib.util
 import json
 import subprocess
-import sys
 from pathlib import Path
 
 import numpy as np
@@ -21,22 +19,10 @@ import xarray as xr
 
 from dspopulations_us_birth_certificates.selection import drift_scenarios as ds
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
+from .script_loading import load_script
 
-
-def _load(name: str, filename: str):
-    spec = importlib.util.spec_from_file_location(
-        name, REPO_ROOT / "scripts" / filename
-    )
-    assert spec and spec.loader
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[name] = module
-    spec.loader.exec_module(module)
-    return module
-
-
-runner = _load("run_dsp009_drift_scenarios", "run_dsp009_drift_scenarios.py")
-fit_script = _load("fit_core_reduction_model", "fit_core_reduction_model.py")
+runner = load_script("run_dsp009_drift_scenarios")
+fit_script = load_script("fit_core_reduction_model")
 
 
 def test_scenarios_span_both_allocation_corners():

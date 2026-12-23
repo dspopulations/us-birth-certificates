@@ -2,10 +2,7 @@
 
 from __future__ import annotations
 
-import importlib.util
 import json
-import sys
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -20,20 +17,14 @@ from dspopulations_us_birth_certificates.selection import (
     SelectionModelConfig,
 )
 
+from .script_loading import load_script
+
 
 @pytest.fixture(scope="module")
 def summary_scripts():
     modules = {}
-    root = Path(__file__).resolve().parents[1]
     for name in ("year_trends", "summary_figures"):
-        spec = importlib.util.spec_from_file_location(
-            f"selection_summary_{name}", root / "scripts" / f"{name}.py"
-        )
-        assert spec and spec.loader
-        module = importlib.util.module_from_spec(spec)
-        sys.modules[spec.name] = module
-        spec.loader.exec_module(module)
-        modules[name] = module
+        modules[name] = load_script(name)
     return modules
 
 

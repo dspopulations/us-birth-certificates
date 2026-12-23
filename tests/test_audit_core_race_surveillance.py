@@ -2,9 +2,7 @@
 
 from __future__ import annotations
 
-import importlib.util
 import json
-import sys
 from pathlib import Path
 
 import duckdb
@@ -16,24 +14,15 @@ import xarray as xr
 
 from dspopulations_us_birth_certificates.data_utils import iter_rows
 
+from .script_loading import load_script
+
 matplotlib.use("Agg")
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SCRIPT_PATH = REPO_ROOT / "scripts" / "audit_core_race_surveillance.py"
 
 
-def _load_audit_module():
-    spec = importlib.util.spec_from_file_location(
-        "audit_core_race_surveillance_cli", SCRIPT_PATH
-    )
-    assert spec and spec.loader
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[spec.name] = module
-    spec.loader.exec_module(module)
-    return module
-
-
-AUDIT = _load_audit_module()
+AUDIT = load_script("audit_core_race_surveillance")
 
 YEARS = tuple(range(2016, 2025))
 SOURCE_YEARS = tuple(range(2014, 2025))
