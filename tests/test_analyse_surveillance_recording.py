@@ -269,7 +269,9 @@ def test_complete_run_on_tracked_data(tmp_path):
     ]:
         assert (out / name).exists(), name
     manifest = json.loads((out / "manifest.json").read_text())
-    assert set(manifest["input_sha256"]) == {str(p) for p in analysis.INPUTS.values()}
+    # The manifest uses forward slashes on every platform.
+    inputs = {path.as_posix() for path in analysis.INPUTS.values()}
+    assert set(manifest["input_sha256"]) == inputs
     assert "annual_trends.csv" in manifest["artefact_sha256"]
     states = pd.read_csv(out / "state_ratios.csv")
     assert set(states.release) == set(analysis.RELEASES)
