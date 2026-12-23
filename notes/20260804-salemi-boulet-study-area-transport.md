@@ -1,4 +1,7 @@
 > [!NOTE]
+> AI-assisted revision by Claude Code (Opus 5.6).
+
+> [!NOTE]
 > AI-assisted revision by Codex (GPT-6), 7 October 2026.
 
 > [!NOTE]
@@ -56,6 +59,6 @@ This is exact only under further restrictions, such as equal true prevalence and
 
 The registry prevalences in the last table were within about 5% of the project's comparator. That is a consistency check, not proof of equality, compatible uncertainty, or nationally transferable recording. The rescaled values near 0.37 and 0.32 are conditional calculations, not newly measured national sensitivities.
 
-The saved 2016 to 2024 state aggregate ranged from 1.44 to 13.43 recorded cases per 10,000 births among unsuppressed states. Florida was near the low end. Those later state figures cannot establish how much of an earlier study-area difference came from recording, and state recorded prevalence is not recording sensitivity.
+Among the 36 states with no hidden year, recorded cases in 2016 to 2024 ranged from 2.57 to 13.43 per 10,000 births. Florida was the lowest. The other states are left out so that [hidden counts](20260803-cdc-wonder-state-level-feasibility.md#hidden-counts) cannot be worked out. Those later state figures cannot establish how much of an earlier study-area difference came from recording, and state recorded prevalence is not recording sensitivity.
 
 The original claim that this calculation validated the model's recording anchor has been removed. Use the measured local rates as external context and test transport assumptions explicitly. See the [WONDER audit](20260803-cdc-wonder-state-level-feasibility.md) and [current model guide](../docs/models/README.md).

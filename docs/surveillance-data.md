@@ -1,4 +1,7 @@
 > [!NOTE]
+> AI-assisted revision by Claude Code (Opus 5.6).
+
+> [!NOTE]
 > AI-assisted revision by Codex (GPT-6).
 
 > [!NOTE]
@@ -103,6 +106,26 @@ The build runs five kinds of check:
 5. Denominator checks: for a source that prints a rate but no live births, cases divided by the rate give an implied denominator. It must be within 5% of certificate live births for the same state and years.
 
 A check that fails is reported, not corrected. `config/surveillance/known-source-issues.csv` lists confirmed errors in the published tables, each with an explanation. Any other issue is new and makes the build exit with status 1. Review a new issue against the source before adding it to that list. The build also reports known issues that it no longer finds.
+
+## CDC WONDER tables
+
+CDC WONDER hides state counts from 1 to 9. Its [terms](https://wonder.cdc.gov/datause.html) bar publishing them. A hidden count can also be worked out when a total and its other parts are visible. So the repository tracks only four tables, and tests them together:
+
+| File in `data/` | Contents |
+| --- | --- |
+| `us-births-wonder-national-year-2016-2024.csv` | National births and counts by year |
+| `us-births-wonder-state-year-2016-2024.csv` | State births and counts by year |
+| `us-births-wonder-state-pooled-2016-2024.csv` | State births and counts over all years. Counts are `withheld` for every state with a hidden year |
+| `us-births-wonder-state-race-groups-2016-2024.csv` | State births and counts over all years for five maternal groups, as a visible sum and a number of hidden cells |
+
+Keep raw extracts in `data/raw/wonder/`, which Git ignores. To rebuild the last two tables, or to test the tracked ones, run:
+
+```bash
+uv run python scripts/protect_wonder_tables.py
+uv run python scripts/protect_wonder_tables.py --check
+```
+
+The check fails if any hidden count has fewer than five possible values left. It reports how many counts fail and names no state. It covers these four tables and the national counts by maternal group. It does not read text, so do not quote a state total or rate that the tables withhold.
 
 ## Comparing with birth certificates
 

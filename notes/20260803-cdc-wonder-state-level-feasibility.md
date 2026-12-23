@@ -1,4 +1,7 @@
 > [!NOTE]
+> AI-assisted revision by Claude Code (Opus 5.6).
+
+> [!NOTE]
 > AI-assisted revision by Codex (GPT-6), 7 October 2026.
 
 > [!NOTE]
@@ -15,7 +18,7 @@ This was an August audit of available aggregate queries, suppression and the rep
 | Design | Cells | Observed | Suppressed | Zero | Captured |
 | --- | --- | --- | --- | --- | --- |
 | Year (national) | 9 | 9 | 0 | 0 | 100% |
-| State, pooled | 51 | 50 | 1 | 0 | 99.97% |
+| State, pooled | 51 | 50 | 1 | 0 | Over 99.9% |
 | State x year | 459 | 367 | 86 | 6 | 97.3% |
 | State x race6 x Hispanic, pooled | 1,377 | 176 | 299 | 902 | 95.0% |
 | State x year x race6 | 4,131 | 436 | 1,064 | 2,631 | 83.5% |
@@ -37,20 +40,34 @@ This was an August audit of available aggregate queries, suppression and the rep
 
 | Lowest | per 10,000 | | Highest | per 10,000 |
 | --- | --- | --- | --- | --- |
-| Hawaii | 1.44 | | Utah | 13.43 |
-| Mississippi | 2.14 | | South Dakota | 13.28 |
-| Florida | 2.57 | | Alaska | 10.37 |
-| Tennessee | 3.55 | | Idaho | 10.24 |
-| Texas | 3.60 | | Nebraska | 9.74 |
-| California | 3.64 | | Iowa | 9.61 |
+| Florida | 2.57 | | Utah | 13.43 |
+| Tennessee | 3.55 | | South Dakota | 13.28 |
+| Texas | 3.60 | | Idaho | 10.24 |
+| California | 3.64 | | Nebraska | 9.74 |
+| Virginia | 3.91 | | Iowa | 9.61 |
+| Michigan | 4.08 | | Wisconsin | 9.13 |
+
+These are the lowest and highest of the 36 states with no hidden year. The other 15 areas (14 states and the District of Columbia) are left out, because a rate over all the years would help to reveal a hidden count.
 
 | File | Rows |
 | --- | --- |
 | `data/us-births-wonder-national-year-2016-2024.csv` | 9 |
-| `data/us-births-wonder-state-pooled-2016-2024.csv` (adds `ds_confirmed`) | 51 |
+| `data/us-births-wonder-state-pooled-2016-2024.csv` (adds `ds_confirmed`; counts for 36 states) | 51 |
 | `data/us-births-wonder-state-year-2016-2024.csv` | 459 |
-| `data/us-births-wonder-state-race-pooled-2016-2024.csv` | 1,377 |
-| `data/us-births-wonder-state-year-race6-2016-2024.csv` | 2,753 |
+| `data/us-births-wonder-state-race-groups-2016-2024.csv` | 255 |
+
+### Hidden counts
+
+WONDER hides state counts from 1 to 9, and its [terms](https://wonder.cdc.gov/datause.html) bar publishing them. In December 2026 we tested the five extracts then tracked. A person could work out some hidden counts by subtracting visible counts from totals. We changed the tables on 23 December 2026:
+
+- The state by year by race extract is removed. No code read it.
+- The state by race by Hispanic origin extract is replaced by five merged groups, the ones the analyses use. Each row gives the sum of the visible cells and the number of hidden cells.
+- State totals over all years are withheld for every state with a hidden year. Their status is `withheld`.
+- The national and state by year tables are unchanged.
+
+The [build script](../scripts/protect_wonder_tables.py) makes these tables from the raw extracts, which stay out of Git. It tests all the published tables together, along with national counts by maternal group. Each hidden count can still take at least five of the nine possible values, and most can take all nine. A test in the default suite repeats the check.
+
+The older tables remain in the public Git history.
 
 | Years | State-resolved Down syndrome from | Notes |
 | --- | --- | --- |

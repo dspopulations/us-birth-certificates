@@ -1,4 +1,7 @@
 > [!NOTE]
+> AI-assisted revision by Claude Code (Opus 5.6).
+
+> [!NOTE]
 > AI-assisted draft by Claude Code (Opus 5.5).
 
 # What published surveillance counts show about Down syndrome recording on birth certificates
@@ -211,5 +214,7 @@ The [retained outputs](data/20261211-surveillance-recording-evidence/) are:
 | `black_white_by_state.csv` | Black and White ratios by state, with hidden cells at 1 |
 | `national_comparison.csv` | National certificate prevalence, overall and by group with hidden cells at 1 and at 9, against the two published estimates |
 | `manifest.json` | Input, code and output hashes, definitions and package versions |
+
+The race table was [replaced on 23 December 2026](20260803-cdc-wonder-state-level-feasibility.md#hidden-counts) to protect hidden counts. A rerun with the new table gave the same eleven CSV files, byte for byte. The retained manifest still names the old table and its hash.
 
 The figure is in [figures/20261211-surveillance-recording-evidence/](figures/20261211-surveillance-recording-evidence/). It was moved there from the run directory, and the manifest's hashes still describe it. The run used the then-uncommitted script on base revision `e4c7a78`.

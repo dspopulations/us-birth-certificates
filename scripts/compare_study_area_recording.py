@@ -176,7 +176,12 @@ def revision_contrast(frame: pd.DataFrame, years: tuple[int, int]) -> dict:
 
 
 def state_dispersion() -> pd.DataFrame:
-    """Recorded DS prevalence by state, 2016-2024 pooled, from the WONDER extract."""
+    """Recorded DS prevalence by state, 2016-2024 pooled, from the WONDER extract.
+
+    The table withholds the counts of every state with a hidden year, so that
+    no hidden count can be worked out. Those states are left out here, and the
+    "national" rate covers the states that remain.
+    """
     frame = pd.read_csv(WONDER_STATE_CSV)
     frame = frame[
         (frame.births_status == "observed") & (frame.ds_cp_status == "observed")
@@ -427,8 +432,8 @@ def main() -> None:
 
     states = state_dispersion()
     national_prev = 1e4 * states.ds_cp.sum() / states.births.sum()
-    print(f"\nState dispersion 2016-2024 ({len(states)} states with observed counts)")
-    print(f"  national {national_prev:.2f} per 10,000")
+    print(f"\nState dispersion 2016-2024 ({len(states)} states with no hidden year)")
+    print(f"  these states together {national_prev:.2f} per 10,000")
     print(
         f"  range {states.prev10k.min():.2f} ({states.iloc[0].state})"
         f" to {states.prev10k.max():.2f} ({states.iloc[-1].state})"

@@ -1,4 +1,7 @@
 > [!NOTE]
+> AI-assisted revision by Claude Code (Opus 5.6).
+
+> [!NOTE]
 > AI-assisted draft by Claude Code (Fable 5.2).
 
 > [!NOTE]
@@ -753,6 +756,8 @@ uv run python scripts/fit_state_ratio_model.py --level-form centred
 ```
 
 The held-out checks ran beside the other runs, so two jobs shared the machine and each took longer than it would alone. The held-out checks took 44 minutes and the ten scenario fits 12 minutes. The full fit, checks 8 and 9, and checks 10 and 11 took about a minute each. The calibration runs took 61 and 49 minutes. Without `--check`, the held-out command runs all six checks. The fit command without its three options uses the default settings, which failed numerical validation here in both forms. The fit and calibration commands return a non-zero status when a fit fails numerical validation, as the two fits at the default settings and both calibration runs did.
+
+The table of certificate counts by race was [replaced on 23 December 2026](20260803-cdc-wonder-state-level-feasibility.md#hidden-counts) to protect hidden counts. The counts and births that check 10 reads are the same in both tables. We did not rerun the check, because its saved fit is not kept. Its settings and manifest still name the old table.
 
 Each manifest records the hash of every input and source file. The runs come from three revisions of the code. A code review changed some files between the second and the third.
 

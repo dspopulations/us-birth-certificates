@@ -17,6 +17,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from dspopulations_us_birth_certificates.small_counts import merge_race_groups
+
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SCRIPT_PATH = REPO_ROOT / "scripts" / "analyse_surveillance_recording.py"
 
@@ -86,9 +88,13 @@ def _wonder(state="Texas"):
             "zero",
         ),
     ]
-    return pd.DataFrame(
+    raw = pd.DataFrame(
         rows, columns=["race6", "hisp", "births", "ds_cp", "ds_cp_status"]
     ).assign(state=state)
+    raw["births_status"] = raw.births.map(
+        lambda value: "suppressed" if value == "Suppressed" else "observed"
+    )
+    return merge_race_groups(raw)
 
 
 def test_wonder_groups_follow_hispanic_origin_and_bound_hidden_counts():
@@ -115,9 +121,13 @@ def test_wonder_groups_follow_hispanic_origin_and_bound_hidden_counts():
     assert (groups.geography_code == "TX").all()
 
 
-def test_wonder_groups_reject_unknown_states():
+def test_wonder_groups_reject_a_changed_table():
     with pytest.raises(ValueError, match="unknown state"):
-        analysis.wonder_race_groups(_wonder(state="Atlantis"))
+        _wonder(state="Atlantis")
+    with pytest.raises(ValueError, match="lack columns"):
+        analysis.wonder_race_groups(_wonder().drop(columns="ds_cp_hidden_cells"))
+    with pytest.raises(ValueError, match="unknown names"):
+        analysis.wonder_race_groups(_wonder().assign(group="other"))
 
 
 def test_race_cells_drop_groups_with_wide_suppression():
