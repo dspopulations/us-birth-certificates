@@ -63,15 +63,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Native Windows is now covered. It was previously omitted because
-        # jax/jaxlib have no conda-forge win-64 build, which forced Windows
-        # contributors onto WSL; on PyPI jaxlib publishes cp314 win_amd64
-        # wheels, so the whole stack installs natively.
-        #
-        # macOS is not tested in CI: hosted macOS arm64 runners were often not
-        # acquired within the job limit. macOS arm64 is still a supported
-        # platform in `tool.uv.environments` (pyproject.toml) and needs
-        # `brew install libomp` locally for the boosting libraries.
+        # macOS arm64 is a supported platform (`tool.uv.environments` in
+        # pyproject.toml), but hosted macOS runners were often not acquired
+        # within the job limit. Test it locally, after `brew install libomp`.
         os: [ubuntu-26.04, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
