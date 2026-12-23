@@ -50,7 +50,6 @@ The fitting commands (`fit_model.py`, `fit_selection_model.py`, `fit_core_reduct
 | `run_dsp_sensitivities.py` | `selection_core_reduction/sensitivity_grids/<timestamp>/` |
 | `compare_core_reduction_models.py` | `selection_core_reduction/comparisons/<baseline>-vs-<extension>/<timestamp>/` |
 | `compare_core_reduction_sensitivities.py` | `selection_core_reduction/sensitivities/<model_id>/<timestamp>/` |
-| `audit_core_race_surveillance.py` | `selection_core_reduction/audits/DSP004-race-surveillance/<timestamp>/` |
 | `audit_core_reduction_assumptions.py` | `core_reduction_assumption_audit/<timestamp>/` |
 | `audit_anchored_chain_health.py` | `anchored_chain_audit/<timestamp>/` |
 | `selection_yearly.py`, `year_trends.py`, `year_standardised.py`, `year_age_interaction.py`, `previous_model_yearly.py`, `totals_triangulation.py`, `summary_figures.py`, `cooccurring_class_prior.py`, `model_dag_figure.py` | `figures/` |

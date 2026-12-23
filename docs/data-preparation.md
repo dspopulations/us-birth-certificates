@@ -137,7 +137,7 @@ The probability and weight columns are statistical inputs, not NCHS diagnostic l
 
 The reduction series appears numerically consistent with `1 - surveillance_prevalence / age_expected_prevalence` in the grounded years. This is a reconstruction, not a documented original derivation. Changing the age-risk curve without revisiting that denominator can make the inputs inconsistent. The [source workbook note](../notes/20260803-degraaf-surveillance-workbook-extraction.md) explains the separate surveillance anchor used by DSP007–DSP010.
 
-A further extraction, `us-births-degraaf-prevalence-recording-2000-2024.csv`, is not an import reference table and is no longer published. It distinguishes raw surveillance prevalence from regression-filled estimates that reuse certificate counts. Set beside other tables, those counts gave small ones. `scripts/audit_core_race_surveillance.py` needs a local copy in `data/unpublished/`, which Git ignores. See the [corrected extraction note](../notes/20260628-degraaf-corrected-prevalence-extraction.md).
+A further extraction, `us-births-degraaf-prevalence-recording-2000-2024.csv`, is not an import reference table and is no longer published. It distinguishes raw surveillance prevalence from regression-filled estimates that reuse certificate counts. Set beside other tables, those counts gave small ones. No current script reads it. See the [corrected extraction note](../notes/20260628-degraaf-corrected-prevalence-extraction.md).
 
 Published state and national surveillance tables are built separately into `data/surveillance/` by `scripts/build_surveillance_database.py`. They are not import inputs. See the [surveillance data guide](surveillance-data.md).
 

@@ -60,7 +60,7 @@ Development fits under each anchor:
 | production (`--anchor-margin`) | 40,637 | 39,138–42,205 |
 | Gert col-I tail (`--degraaf-tail`) | 40,041 | 38,437–41,607 |
 
-The extraction, `us-births-degraaf-prevalence-recording-2000-2024.csv`, was removed from the published files on 23 December 2026. Its certificate counts code race differently from other tables, so the two together gave [small counts](../docs/data-preparation.md#small-counts-in-published-tables). `scripts/audit_core_race_surveillance.py` reads a local copy in `data/unpublished/`, which Git ignores. The workbook holds the same values.
+The extraction, `us-births-degraaf-prevalence-recording-2000-2024.csv`, was removed from the published files on 23 December 2026. Its certificate counts code race differently from other tables, so the two together gave [small counts](../docs/data-preparation.md#small-counts-in-published-tables). The race audit script read a local copy, and that script has also been removed. The workbook holds the same values.
 
 The file's year labels are not sufficient to define an annual observation. The [August workbook audit](20260803-degraaf-surveillance-workbook-extraction.md) established that the surveillance values represent centred five-year windows. That later audit supersedes annual interpretations of these rows.
 

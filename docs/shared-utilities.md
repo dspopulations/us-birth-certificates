@@ -49,7 +49,7 @@ Change study behaviour in the adapter rather than duplicating a shared implement
 ### Sampling and diagnostics
 
 - The project's validation thresholds are local. The shared package supplies the calculations.
-- Use `selection.diagnostics.summary_table` rather than `az.summary` for validation. It calculates the tail effective sample size at the 11% and 89% quantiles, and the race surveillance audit uses the same function. From version 1.4, ArviZ uses the ends of the interval, which are the 5.5% and 94.5% quantiles for an 89% interval. The same draws then give a different value.
+- Use `selection.diagnostics.summary_table` rather than `az.summary` for validation. It calculates the tail effective sample size at the 11% and 89% quantiles. From version 1.4, ArviZ uses the ends of the interval, which are the 5.5% and 94.5% quantiles for an 89% interval. The same draws then give a different value.
 - The cutoff of 400 therefore does not check the outer tails. A change to ArviZ's quantiles is a separate study decision. It would need a check of stored fits against the cutoff.
 
 ### Tuning
