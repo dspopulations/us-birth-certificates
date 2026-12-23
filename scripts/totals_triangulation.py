@@ -7,12 +7,15 @@ and recording-rate labels from an earlier analysis. Those constants are not curr
 estimates or independently validated anchors. Do not use this script as the current
 total-estimation workflow. See docs/modelling-workflow.md and the saved fit manifests.
 
-Outputs are notes/figures/totals_triangulation (PNG, SVG and CSV).
+Writes totals_triangulation (PNG, SVG and CSV). The fixed counts are for 2016 to 2024,
+so the script stops if a fit covers other years.
 """
 
 from __future__ import annotations
 
-import os
+import argparse
+import json
+from pathlib import Path
 
 import duckdb
 import matplotlib.pyplot as plt
@@ -23,6 +26,7 @@ from dse_research_utils.environment import setup
 from dse_research_utils.plot import styles
 
 from dspopulations_us_birth_certificates.data_utils import required_row
+from dspopulations_us_birth_certificates.paths import resolve_output_root
 from dspopulations_us_birth_certificates.plot_colours import (
     RECORDED_COLOUR,
     VARIANT_COLOURS,
@@ -30,7 +34,8 @@ from dspopulations_us_birth_certificates.plot_colours import (
 from dspopulations_us_birth_certificates.plot_utils import save_fig
 from dspopulations_us_birth_certificates.selection import latest_fit_dir
 
-OUTPUT_DIR = "notes/figures"
+YEARS = (2016, 2024)  # the period of the fixed counts below
+RECORDED = 17776
 SURVEILLANCE = 48000  # de Graaf et al., external published estimate (approximate)
 
 # Bars are coloured by method: the structural variants A, B and C share one
@@ -41,6 +46,12 @@ BENCHMARK_COLOUR = styles.CHART_COLOURS[1]  # previous model and surveillance
 
 def total_true(variant: str) -> float:
     fit = latest_fit_dir(variant)
+    years = tuple(json.loads((fit / "config.json").read_text())["year_range"])
+    if years != YEARS:
+        raise SystemExit(
+            f"{fit} covers {years[0]}-{years[1]}. The fixed counts are for "
+            f"{YEARS[0]}-{YEARS[1]}."
+        )
     cells = pd.read_parquet(fit / "cells.parquet")
     n = cells["N_cell"].to_numpy(float)
     with xr.open_dataset(fit / "idata.nc", group="posterior") as post:
@@ -48,23 +59,33 @@ def total_true(variant: str) -> float:
     return float((p * n).sum())
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--duckdb-path", type=Path, default=Path("data/us_births.db"))
+    ap.add_argument(
+        "--output-dir",
+        type=Path,
+        default=None,
+        help="Figure directory (default: figures/ under DSPOP_OUTPUT_ROOT or output/).",
+    )
+    ns = ap.parse_args(argv)
     setup.init_script()
-    os.makedirs(OUTPUT_DIR, exist_ok=True)
+    output_dir = ns.output_dir or resolve_output_root() / "figures"
 
-    con = duckdb.connect("data/us_births.db", read_only=True)
+    con = duckdb.connect(str(ns.duckdb_path), read_only=True)
     prev = required_row(
         con.execute(
             """SELECT SUM(pv.p_ds_lb_wt * c.births) FROM
-           (SELECT year, COUNT(*) births FROM us_births WHERE year BETWEEN 2016 AND 2024 GROUP BY year) c
-           JOIN prevalence_year pv ON pv.year = c.year"""
+           (SELECT year, COUNT(*) births FROM us_births WHERE year BETWEEN ? AND ? GROUP BY year) c
+           JOIN prevalence_year pv ON pv.year = c.year""",
+            YEARS,
         ).fetchone()
     )[0]
     con.close()
 
     tot = {v: total_true(v) for v in ("A", "B", "C", "D")}
     rows = [
-        ("Recorded (certificate)", 17776, RECORDED_COLOUR, "s=1.00"),
+        ("Recorded (certificate)", RECORDED, RECORDED_COLOUR, "s=1.00"),
         ("Variant D — GB-calibrated", tot["D"], VARIANT_COLOURS["D"], "s≈0.69"),
         ("Structural C (pin recording)", tot["C"], STRUCTURAL_COLOUR, "s≈0.40"),
         ("Structural A (pin recording)", tot["A"], STRUCTURAL_COLOUR, "s≈0.40"),
@@ -97,7 +118,7 @@ def main() -> int:
     ax.set_xlim(0, max(vals) * 1.18)
     save_fig(
         fig,
-        OUTPUT_DIR,
+        str(output_dir),
         "totals_triangulation",
         data=pd.DataFrame({"estimate": labels, "total": vals, "note": notes}),
     )
@@ -108,7 +129,7 @@ def main() -> int:
             index=False
         )
     )
-    print(f"wrote totals_triangulation to {OUTPUT_DIR}/")
+    print(f"wrote totals_triangulation to {output_dir}/")
     return 0
 
 

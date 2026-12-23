@@ -7,6 +7,7 @@ import pandas as pd
 
 from dspopulations_us_birth_certificates.selection import (
     TrueParams,
+    build_model,
     simulate_cells,
     variant_C_default,
 )
@@ -121,6 +122,42 @@ def test_simulate_cell_dimensions() -> None:
     """``n_cells_per_month * 12 * n_year`` cells emitted."""
     cells = _make_cells(n_cells_per_month=10)
     assert len(cells) == 10 * 12 * 9
+
+
+def test_model_and_simulator_agree_at_fixed_parameters() -> None:
+    """The fitted model gives the probabilities that the simulator used."""
+    import pytensor
+
+    priors = variant_C_default()
+    truth = TrueParams.from_priors(priors, n_year=9, seed=3)
+    cells = simulate_cells(truth, n_cells_per_month=5, n_year=9, seed=3)
+    model = build_model(cells, priors, spec="full", n_year=9)
+    values = {
+        "theta_lb_age": truth.theta_lb_age_logit,
+        "eta_detect_int": truth.eta_det_int,
+        "eta_detect_year": truth.eta_det_year,
+        "eta_detect_age": truth.eta_det_age,
+        "eta_detect_race": truth.eta_det_race,
+        "eta_detect_edu": truth.eta_det_edu,
+        "eta_detect_payer": truth.eta_det_payer,
+        "eta_detect_year_age": truth.eta_det_year_age,
+        "eta_term_int": truth.eta_term_int,
+        "eta_term_race": truth.eta_term_race,
+        "eta_term_edu": truth.eta_term_edu,
+        "eta_term_age": truth.eta_term_age,
+        "eta_term_year": truth.eta_term_year,
+        "s_race_year": truth.s_race_year,
+        "s_edu": truth.s_edu,
+    }
+    assert set(values) == {variable.name for variable in model.free_RVs}
+    probabilities = pytensor.function(
+        [model[name] for name in values],
+        [model["p_ds_lb"], model["p_recorded"]],
+        mode="FAST_COMPILE",
+    )
+    p_ds_lb, p_recorded = probabilities(*values.values())
+    np.testing.assert_allclose(p_ds_lb, cells["true_p_ds_lb"], rtol=1e-10)
+    np.testing.assert_allclose(p_recorded, cells["true_p_recorded"], rtol=1e-10)
 
 
 def test_eta_term_year_shape_matches_n_year() -> None:

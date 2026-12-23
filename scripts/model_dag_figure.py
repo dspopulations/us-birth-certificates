@@ -1,6 +1,6 @@
 """Render the DSP004 dependency graph with its planned extension points.
 
-Produces ``notes/figures/dsp004_dag_extensions`` (PNG + SVG). The upper panel is
+Produces ``dsp004_dag_extensions`` (PNG + SVG). The upper panel is
 the generative structure of the preferred accounting model in mathematical
 notation; the lower panel lists the five extension points marked on it, in the
 build order recommended by the companion identification note.
@@ -8,12 +8,13 @@ build order recommended by the companion identification note.
 No data or fit artefacts are read -- this is a structural diagram only.
 
 Usage:
-    python scripts/model_dag_figure.py
+    uv run python scripts/model_dag_figure.py [--output-dir DIR]
 """
 
 from __future__ import annotations
 
-import os
+import argparse
+import pathlib
 
 import matplotlib.pyplot as plt
 from dse_research_utils.environment import setup
@@ -21,9 +22,9 @@ from dse_research_utils.plot import styles
 from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
 from matplotlib.path import Path
 
+from dspopulations_us_birth_certificates.paths import resolve_output_root
 from dspopulations_us_birth_certificates.plot_utils import save_fig
 
-OUTPUT_DIR = "notes/figures"
 FILE_NAME = "dsp004_dag_extensions"
 
 # Node roles. Fixed external inputs and observed data are not estimated. DSP004
@@ -360,9 +361,17 @@ def draw_extensions(ax: plt.Axes) -> None:
         )
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument(
+        "--output-dir",
+        type=pathlib.Path,
+        default=None,
+        help="Figure directory (default: figures/ under DSPOP_OUTPUT_ROOT or output/).",
+    )
+    ns = ap.parse_args(argv)
     setup.init_script()
-    os.makedirs(OUTPUT_DIR, exist_ok=True)
+    output_dir = ns.output_dir or resolve_output_root() / "figures"
     fig, (ax_dag, ax_ext) = plt.subplots(
         2,
         1,
@@ -371,9 +380,9 @@ def main() -> int:
     )
     draw_dag(ax_dag)
     draw_extensions(ax_ext)
-    save_fig(fig, OUTPUT_DIR, FILE_NAME, dpi=styles.DPI_FILE)
+    save_fig(fig, str(output_dir), FILE_NAME, dpi=styles.DPI_FILE)
     plt.close(fig)
-    print(f"wrote {FILE_NAME} (png/svg) to {OUTPUT_DIR}/")
+    print(f"wrote {FILE_NAME} (png/svg) to {output_dir}/")
     return 0
 
 

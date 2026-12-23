@@ -8,6 +8,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pytest
+import xarray as xr
 
 # Synthetic schema used by the smoke fixture. Names are deliberately unrelated
 # to the real NVSS columns so tests don't accidentally lean on live data.
@@ -69,6 +70,56 @@ def synthetic_predictors_frame() -> pd.DataFrame:
             SYNTHETIC_TARGET: target,
         }
     )
+
+
+@pytest.fixture(scope="session")
+def tiny_selection_cells() -> pd.DataFrame:
+    """Simulated selection cells for 2016 to 2024. Do not change the frame."""
+    from dspopulations_us_birth_certificates.selection import (
+        TrueParams,
+        simulate_cells,
+        variant_C_default,
+    )
+
+    cells = simulate_cells(
+        TrueParams.from_priors(variant_C_default(), n_year=9, seed=0),
+        n_cells_per_month=2,
+        n_year=9,
+        n_cells_mean=1000,
+        seed=0,
+    )
+    cells.attrs.update(n_year=9, year_range=(2016, 2024))
+    return cells
+
+
+@pytest.fixture(scope="session")
+def tiny_selection_fit(
+    tiny_selection_cells: pd.DataFrame,
+) -> tuple[pd.DataFrame, xr.DataTree]:
+    """Cells and draws of a small ``full`` selection fit.
+
+    The fit is short and has not converged. Use it to test code paths and
+    accounting, not posterior quality. Do not change the returned objects.
+    """
+    import pymc as pm
+
+    from dspopulations_us_birth_certificates.selection import (
+        build_model,
+        variant_C_default,
+    )
+
+    with build_model(tiny_selection_cells, variant_C_default(), spec="full", n_year=9):
+        idata = pm.sample(
+            draws=60,
+            tune=60,
+            chains=2,
+            target_accept=0.9,
+            random_seed=0,
+            progressbar=False,
+            nuts_sampler="pymc",
+        )
+        idata.update(pm.sample_posterior_predictive(idata, random_seed=0))
+    return tiny_selection_cells, idata
 
 
 @pytest.fixture

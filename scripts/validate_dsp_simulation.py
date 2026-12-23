@@ -3,12 +3,12 @@
 from __future__ import annotations
 
 import argparse
-import json
 from pathlib import Path
 
 import pandas as pd
 from dse_research_utils.environment.setup import init_script
 
+from dspopulations_us_birth_certificates.file_io import write_csv, write_json
 from dspopulations_us_birth_certificates.selection.config import FitContext, RunConfig
 from dspopulations_us_birth_certificates.selection.core_simulation import (
     calibration_table,
@@ -16,10 +16,13 @@ from dspopulations_us_birth_certificates.selection.core_simulation import (
     simulation_design,
 )
 from dspopulations_us_birth_certificates.selection.fit_validation import (
-    validate_fit,
+    validate_or_record_failure,
     write_validation,
 )
-from dspopulations_us_birth_certificates.selection.io import save_artefacts
+from dspopulations_us_birth_certificates.selection.io import (
+    save_artefacts,
+    save_summary,
+)
 from dspopulations_us_birth_certificates.selection.sampling import sample
 
 
@@ -59,9 +62,8 @@ def main(argv=None) -> int:
                 random_seed=seed + 1,
             )
             idata = sample(model, config=run)
-            summary, health = validate_fit(idata, model)
+            summary, health = validate_or_record_failure(idata, model)
             directory = args.output_dir / model_id / str(seed)
-            write_validation(directory, health)
             save_artefacts(
                 FitContext(
                     spec.to_config(),
@@ -73,32 +75,32 @@ def main(argv=None) -> int:
                 ),
                 directory,
             )
-            summary.to_csv(directory / "summary.csv")
+            write_validation(directory, health)
+            if summary is not None:
+                save_summary(summary, directory)
             table = calibration_table(idata, truth, seed=seed, model_id=model_id)
             table["numerical_validation"] = health["status"]
-            table.to_csv(directory / "calibration.csv", index=False)
+            write_csv(table, directory / "calibration.csv")
             results.append(table)
             statuses.append(
                 {"model": model_id, "seed": seed, "status": health["status"]}
             )
-            pd.concat(results, ignore_index=True).to_csv(
-                args.output_dir / "calibration.csv", index=False
+            write_csv(
+                pd.concat(results, ignore_index=True),
+                args.output_dir / "calibration.csv",
             )
-            (args.output_dir / "experiment.json").write_text(
-                json.dumps(
-                    {
-                        "models": args.models,
-                        "replicates_per_model": args.replicates,
-                        "seed": args.seed,
-                        "completed": statuses,
-                        "interpretation": "regression_pilot"
-                        if args.replicates < 100
-                        else "inspect_rank_calibration_and_monte_carlo_error",
-                        "caution": "Do not count correlated cells or years as independent simulation repetitions.",
-                    },
-                    indent=2,
-                ),
-                encoding="utf-8",
+            write_json(
+                {
+                    "models": args.models,
+                    "replicates_per_model": args.replicates,
+                    "seed": args.seed,
+                    "completed": statuses,
+                    "interpretation": "regression_pilot"
+                    if args.replicates < 100
+                    else "inspect_rank_calibration_and_monte_carlo_error",
+                    "caution": "Do not count correlated cells or years as independent simulation repetitions.",
+                },
+                args.output_dir / "experiment.json",
             )
     return 0 if all(row["status"] == "passed" for row in statuses) else 2
 

@@ -8,17 +8,16 @@ This is a contrast within the model. It does not establish that actual screening
 expanded differently by age: recording, reduction and their priors also affect
 the fit. The current recording surface has race and year dimensions.
 
-Writes a table and figure to notes/figures/year_age_interaction.
+Writes a table and figure, year_age_interaction (png/svg/csv).
 
 Usage:
-    uv run python scripts/year_age_interaction.py [FIT_DIR]
+    uv run python scripts/year_age_interaction.py [FIT_DIR] [--output-dir DIR]
 """
 
 from __future__ import annotations
 
 import argparse
 import json
-import os
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -31,6 +30,7 @@ from dse_research_utils.plot import styles
 from dspopulations_us_birth_certificates.intervals import (
     equal_tail_interval,
 )
+from dspopulations_us_birth_certificates.paths import resolve_output_root
 from dspopulations_us_birth_certificates.plot_colours import (
     DECREASE_COLOUR,
     INCREASE_COLOUR,
@@ -41,15 +41,19 @@ from dspopulations_us_birth_certificates.selection import (
     latest_fit_dir,
 )
 
-OUTPUT_DIR = "notes/figures"
-
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("fit_dir", nargs="?", default=None)
+    ap.add_argument(
+        "--output-dir",
+        type=Path,
+        default=None,
+        help="Figure directory (default: figures/ under DSPOP_OUTPUT_ROOT or output/).",
+    )
     ns = ap.parse_args(argv)
     setup.init_script()
-    os.makedirs(OUTPUT_DIR, exist_ok=True)
+    output_dir = ns.output_dir or resolve_output_root() / "figures"
 
     fit_dir = Path(ns.fit_dir) if ns.fit_dir else latest_fit_dir("C")
     with open(fit_dir / "config.json") as fh:
@@ -64,6 +68,8 @@ def main(argv: list[str] | None = None) -> int:
         ixn = ixn.reshape(-1, ixn.shape[-2], ixn.shape[-1])  # (draws, year, age)
 
     n_year, n_age = ixn.shape[1], ixn.shape[2]
+    if n_year < 2:
+        raise SystemExit(f"{fit_dir} covers one year; the contrast needs two or more.")
     years = y0 + np.arange(n_year)
     k = min(3, n_year // 2)
     # Extra screening rise (late minus early period), per draw, per age band.
@@ -111,9 +117,9 @@ def main(argv: list[str] | None = None) -> int:
     ax.set_ylabel("Extra screening rise (log-odds)\nlate vs early period")
     ax.set_xlabel("Maternal age band")
     ax.set_title("Year-by-age interaction in screening detection (extra rise by age)")
-    save_fig(fig, OUTPUT_DIR, "year_age_interaction", data=tab)
+    save_fig(fig, str(output_dir), "year_age_interaction", data=tab)
     plt.close(fig)
-    print(f"\nwrote year_age_interaction (png/svg/csv) to {OUTPUT_DIR}/")
+    print(f"\nwrote year_age_interaction (png/svg/csv) to {output_dir}/")
     return 0
 
 

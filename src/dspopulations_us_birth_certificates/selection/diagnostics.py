@@ -1,9 +1,7 @@
 # Copyright (c) 2026 Down Syndrome Education International and contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-"""AI-assisted documentation revision by Codex (GPT-6).
-
-Posterior diagnostics for the three-stage selection model.
+"""Posterior diagnostics for the three-stage selection model.
 
 Each function takes a fitted ``xr.DataTree`` plus (where relevant)
 the aggregated ``cells`` frame that produced it, and returns a
@@ -29,19 +27,17 @@ Functions
 - :func:`cchd_consistency_check`, posterior CCHD co-occurrence among
   the model's weighted clinical cells and a supplied reference. The model
   omits clinical true-prevalence effects, and the reference definition must match.
-- :func:`posterior_predictive_by_stratum`, recorded-count PPC plot
+- :func:`posterior_predictive_by_stratum`, replicated recorded counts
   aggregated by a chosen stratum (year / race / age).
-- :func:`decomposition_by_race`, posterior stacked estimate of true
-  DS livebirths, recorded flags and a residual by race. The residual called
-  missed does not correctly account for false positives. The prenatal difference
-  is counterfactual live births removed, not all terminated pregnancies.
 - :func:`age_curve_check`, posterior ``theta_LB`` by age band vs the
   pinned Morris/de Graaf prior means.
+
+AI-assisted documentation revision by Codex (GPT-6).
 """
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
 from typing import TYPE_CHECKING
 
 import numpy as np
@@ -87,11 +83,6 @@ def _colours():
     from dspopulations_us_birth_certificates import plot_colours
 
     return plot_colours
-
-
-def _draw_summary(arr: np.ndarray) -> dict[str, float]:
-    """Posterior mean + equal-tail interval for a flattened draw array."""
-    return posterior_mean_eti(arr, nan=True)
 
 
 def _year_labels(n_year: int, year_range: tuple[int, int] | None) -> list[int]:
@@ -176,7 +167,7 @@ def _identifiability_correlations(
     if "eta_term_race" not in post.data_vars or "s_race" not in post.data_vars:
         raise ValueError(
             "InferenceData must carry 'eta_term_race' and 's_race'. "
-            "Re-fit with spec='full' or spec='single_eta'."
+            "Re-fit with spec='full'."
         )
     eta = np.asarray(post["eta_term_race"].values)  # (chain, draw, race)
     s = np.asarray(post["s_race"].values)
@@ -598,6 +589,32 @@ def cchd_consistency_summary(
 # --------------------------------------------------------------------------- #
 
 
+def replicated_counts_by_stratum(
+    idata: xr.DataTree, cells: pd.DataFrame, stratum_col: str
+) -> Iterator[tuple[int, int, np.ndarray]]:
+    """Yield each stratum level, its recorded count and its replicated counts.
+
+    The replicated counts are posterior predictive draws of ``R_obs``, so they
+    include binomial noise as well as parameter uncertainty.
+    """
+    if stratum_col not in cells.columns:
+        raise KeyError(f"{stratum_col!r} not in cells frame")
+    if "posterior_predictive" not in idata.children:
+        raise ValueError("InferenceData has no posterior predictive draws of 'R_obs'.")
+    replicated = (
+        idata.posterior_predictive["R_obs"].transpose("chain", "draw", ...).values
+    )
+    strata = cells[stratum_col].to_numpy()
+    recorded = cells["R_cell"].to_numpy()
+    for level in np.unique(strata):
+        mask = strata == level
+        yield (
+            int(level),
+            int(recorded[mask].sum()),
+            replicated[..., mask].sum(axis=-1),
+        )
+
+
 def posterior_predictive_by_stratum(
     idata: xr.DataTree,
     cells: pd.DataFrame,
@@ -605,42 +622,26 @@ def posterior_predictive_by_stratum(
     stratum_col: str,
     hdi_prob: float = DEFAULT_ETI_PROB,
 ) -> Figure:
-    """Observed vs posterior-predicted recorded counts, aggregated by stratum.
+    """Recorded counts against replicated recorded counts, by stratum.
 
-    Uses ``p_recorded`` to compute the posterior-predictive expected
-    count per cell, then sums within each stratum value. Compares with
-    the observed ``R_cell`` sum.
+    The interval is for a new recorded count under the fitted model. An interval
+    for the expected count leaves out binomial noise and is too narrow for this
+    check.
     """
     import matplotlib.pyplot as plt
 
     styles = _styles()
     colours = _colours()
-    if stratum_col not in cells.columns:
-        raise KeyError(f"{stratum_col!r} not in cells frame")
-    p_rec = np.asarray(
-        idata.posterior["p_recorded"].transpose("chain", "draw", ...).values
-    )  # (c, d, cell)
-    N = cells["N_cell"].to_numpy(dtype=float)
-    R = cells["R_cell"].to_numpy(dtype=float)
-    strata = cells[stratum_col].to_numpy()
-    unique = np.sort(np.unique(strata))
-
-    pred_counts = p_rec * N[None, None, :]
-
-    mean = np.zeros(len(unique))
-    lo = np.zeros(len(unique))
-    hi = np.zeros(len(unique))
-    observed = np.zeros(len(unique))
-    for i, v in enumerate(unique):
-        mask = strata == v
-        cell_sum = pred_counts[..., mask].sum(axis=-1)
-        flat = cell_sum.ravel()
-        mean[i] = float(flat.mean())
-        lo[i], hi[i] = equal_tail_interval(flat, prob=hdi_prob)
-        observed[i] = float(R[mask].sum())
+    levels, observed, draws = zip(
+        *replicated_counts_by_stratum(idata, cells, stratum_col), strict=True
+    )
+    mean = np.array([values.mean() for values in draws])
+    lo, hi = np.array(
+        [equal_tail_interval(values, prob=hdi_prob) for values in draws]
+    ).T
 
     fig, ax = plt.subplots(figsize=styles.FIGSIZE_MD)
-    x = np.arange(len(unique))
+    x = np.arange(len(levels))
     ax.bar(
         x,
         mean,
@@ -648,7 +649,7 @@ def posterior_predictive_by_stratum(
         color=colours.POSTERIOR_COLOUR,
         alpha=0.7,
         capsize=3,
-        label="Posterior mean",
+        label="Replicated counts, mean",
     )
     ax.plot(
         x,
@@ -659,7 +660,7 @@ def posterior_predictive_by_stratum(
         markersize=5,
     )
     ax.set_xticks(x)
-    ax.set_xticklabels([str(v) for v in unique], rotation=30, ha="right")
+    ax.set_xticklabels([str(v) for v in levels], rotation=30, ha="right")
     ax.set_xlabel(stratum_col)
     ax.set_ylabel("Recorded DS count")
     ax.set_title(
@@ -671,154 +672,7 @@ def posterior_predictive_by_stratum(
 
 
 # --------------------------------------------------------------------------- #
-# 5. Decomposition by race                                                    #
-# --------------------------------------------------------------------------- #
-
-
-def decomposition_by_race(
-    idata: xr.DataTree,
-    cells: pd.DataFrame,
-) -> Figure:
-    """Legacy race accounting plot with known interpretation limits.
-
-    The plotted residual subtracts all expected recorded flags from expected true
-    cases. With false positives, it is not expected missed true cases. The current
-    report template omits this plot pending an accounting correction.
-
-    The prenatal difference is counterfactual live births removed under the model,
-    not a count of all terminated pregnancies. It uses the identity
-
-        theta_LB * eta_detect * eta_term = theta_LB - (theta_LB * eta)
-                                         = theta_LB - p_ds_lb
-
-    so we never need the per-cell eta_detect / eta_term Deterministics,
-    which are dropped from the saved InferenceData for size reasons
-    (see docstring of ``selection.build_model``). ``theta_lb`` per cell
-    is reconstructed from the saved ``theta_lb_age[age_idx]``.
-    """
-    import matplotlib.pyplot as plt
-
-    styles = _styles()
-    if "race_idx" not in cells.columns:
-        raise KeyError("'race_idx' not in cells")
-    if "age_idx" not in cells.columns:
-        raise KeyError("'age_idx' not in cells — cannot reconstruct theta_lb")
-
-    post = idata.posterior
-    p_ds_lb = np.asarray(post["p_ds_lb"].values)  # (chain, draw, cell)
-    p_rec = np.asarray(post["p_recorded"].values)
-
-    # Reconstruct per-cell theta_lb from theta_lb_age[age_idx].
-    theta_lb_age_logit = np.asarray(post["theta_lb_age"].values)  # (chain, draw, N_AGE)
-    age_idx = cells["age_idx"].to_numpy()
-    theta_lb_cell = inv_logit(theta_lb_age_logit[..., age_idx])  # (c, d, cell)
-
-    N = cells["N_cell"].to_numpy(dtype=float)
-    races = cells["race_idx"].to_numpy()
-    unique = np.sort(np.unique(races))
-    labels = [
-        RACE_LEVELS[int(v)] if 0 <= int(v) < len(RACE_LEVELS) else f"idx_{v}"
-        for v in unique
-    ]
-
-    # If the fit was theta_only or theta_s (no η), eta=1 so terminated=0.
-    # Detect this by whether eta_detect_int is a named RV in the posterior
-    # — proxy for "spec='full'".
-    has_full_eta = "eta_detect_int" in post.data_vars
-
-    rows = []
-    for v in unique:
-        mask = races == v
-        true_draws = (p_ds_lb[..., mask] * N[mask]).sum(axis=-1)
-        recorded_draws = (p_rec[..., mask] * N[mask]).sum(axis=-1)
-        missed_draws = np.clip(true_draws - recorded_draws, 0.0, None)
-        true_summary = _draw_summary(true_draws)
-        recorded_summary = _draw_summary(recorded_draws)
-        missed_summary = _draw_summary(missed_draws)
-        if has_full_eta:
-            terminated_draws = (theta_lb_cell[..., mask] * N[mask]).sum(axis=-1) - (
-                p_ds_lb[..., mask] * N[mask]
-            ).sum(axis=-1)
-            terminated_summary = _draw_summary(terminated_draws)
-        else:
-            terminated_summary = {
-                "mean": float("nan"),
-                "lo": float("nan"),
-                "hi": float("nan"),
-            }
-        rows.append(
-            {
-                "race_idx": int(v),
-                "race": labels[list(unique).index(v)],
-                "true_livebirths": true_summary["mean"],
-                "true_livebirths_lo": true_summary["lo"],
-                "true_livebirths_hi": true_summary["hi"],
-                "recorded": recorded_summary["mean"],
-                "recorded_lo": recorded_summary["lo"],
-                "recorded_hi": recorded_summary["hi"],
-                "missed": missed_summary["mean"],
-                "missed_lo": missed_summary["lo"],
-                "missed_hi": missed_summary["hi"],
-                "prenatally_terminated": terminated_summary["mean"],
-                "prenatally_terminated_lo": terminated_summary["lo"],
-                "prenatally_terminated_hi": terminated_summary["hi"],
-            }
-        )
-    summary = pd.DataFrame(rows)
-
-    fig, ax = plt.subplots(figsize=styles.FIGSIZE_LG)
-    x = np.arange(len(unique))
-    colours = _colours()
-    ax.bar(x, summary["recorded"], color=colours.RECORDED_COLOUR, label="Recorded")
-    ax.bar(
-        x,
-        summary["missed"],
-        bottom=summary["recorded"],
-        color=colours.ESTIMATED_COLOUR,  # a model estimate above recorded births
-        label="Missed (posterior)",
-    )
-    ax.errorbar(
-        x,
-        summary["true_livebirths"],
-        yerr=[
-            summary["true_livebirths"] - summary["true_livebirths_lo"],
-            summary["true_livebirths_hi"] - summary["true_livebirths"],
-        ],
-        fmt="none",
-        ecolor=styles.TEXT_COLOUR,
-        capsize=3,
-        label=f"True livebirths {interval_label()} ETI",
-    )
-    if has_full_eta:
-        ax.errorbar(
-            x,
-            summary["prenatally_terminated"],
-            yerr=[
-                summary["prenatally_terminated"] - summary["prenatally_terminated_lo"],
-                summary["prenatally_terminated_hi"] - summary["prenatally_terminated"],
-            ],
-            fmt="v",
-            color=colours.REDUCTION_COLOUR,
-            ecolor=colours.REDUCTION_COLOUR,
-            capsize=3,
-            markersize=8,
-            label="Prenatally terminated (implied)",
-        )
-    ax.set_xticks(x)
-    ax.set_xticklabels(summary["race"], rotation=30, ha="right")
-    ax.set_ylabel("Posterior mean count")
-    ax.set_title(
-        f"DS livebirth decomposition by race (means with {interval_label()} ETIs)"
-    )
-    ax.legend()
-    fig.tight_layout()
-    # Attach the tidy data as an attribute for the rendering CLI to save.
-    fig._selection_data = summary  # ty: ignore[missing-attribute]
-    return fig
-
-
-# --------------------------------------------------------------------------- #
-# 6. Age-curve sanity check                                                   #
+# 5. Age-curve sanity check                                                   #
 # --------------------------------------------------------------------------- #
 
 

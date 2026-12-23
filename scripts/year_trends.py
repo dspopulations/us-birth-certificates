@@ -6,20 +6,21 @@ Reads saved reporting fits C and B and reports birth-weighted stage probabilitie
 recorded and expected DS rates, year offsets and recorded-rate age contrasts.
 The combined reduction is relative to counterfactual live-birth prevalence, not
 survival from conception. Detection and termination summaries depend on their
-separate priors and the fitted recording surface, which now varies by race and year.
+separate priors and the fitted recording surface, which varies by race and year.
 
 The script does not test convergence or identify the mechanisms of a time trend.
 Check saved diagnostics and compare restrictions before interpreting the curves.
-Figures are written to notes/figures/.
+Writes year_detection_termination and recorded_rate_by_age_change (png/svg/csv).
 
 Usage:
-    uv run python scripts/year_trends.py
+    uv run python scripts/year_trends.py [--output-dir DIR]
 """
 
 from __future__ import annotations
 
+import argparse
 import json
-import os
+from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -32,6 +33,7 @@ from dspopulations_us_birth_certificates.intervals import (
     equal_tail_interval,
     interval_label,
 )
+from dspopulations_us_birth_certificates.paths import resolve_output_root
 from dspopulations_us_birth_certificates.plot_colours import (
     DECREASE_COLOUR,
     DETECTION_COLOUR,
@@ -47,7 +49,6 @@ from dspopulations_us_birth_certificates.selection import (
     latest_fit_dir,
 )
 
-OUTPUT_DIR = "notes/figures"
 RECON_TOL = 1e-8
 
 
@@ -153,14 +154,20 @@ def load_variant(variant: str, with_ci: bool = False) -> dict:
         "years": (y0 + np.arange(n_year)),
         "red_lo": red_lo,
         "red_hi": red_hi,
-        "rec_rate_ay": r_ay / n_ay * 1e4,  # (age, year) recorded DS per 10k
+        "births_ay": n_ay,  # (age, year)
+        "recorded_ay": r_ay,  # (age, year)
         "edy": (edy.mean(0), *equal_tail_interval(edy, axis=0)),
         "ety": (ety.mean(0), *equal_tail_interval(ety, axis=0)),
         "recon_max_err": recon_max_err,
     }
 
 
-def fig_year(c: dict, b: dict) -> None:
+def period(years: np.ndarray) -> str:
+    """The first and last year, as they appear in a label."""
+    return f"{years[0]}\N{EN DASH}{years[-1]}"
+
+
+def fig_year(c: dict, b: dict, output_dir: Path) -> None:
     fig, ax = plt.subplots(figsize=styles.FIGSIZE_LG)
     yr = c["years"]
     ax.plot(
@@ -203,23 +210,26 @@ def fig_year(c: dict, b: dict) -> None:
     ax.set_xlabel("Year")
     ax.set_ylabel("Probability")
     ax.set_ylim(0, 1)
-    ax.set_title("Prenatal screening and termination of DS pregnancies, 2016–2024")
+    ax.set_title(f"Prenatal screening and termination of DS pregnancies, {period(yr)}")
     ax.legend(fontsize=7, loc="center left")
     data = c["df"].reset_index()[["year", "eta_detect", "eta_term", "reduction"]].copy()
     data["reduction_lo89"] = c["red_lo"]
     data["reduction_hi89"] = c["red_hi"]
     data["reduction_B"] = b["df"]["reduction"].to_numpy()
-    save_fig(fig, OUTPUT_DIR, "year_detection_termination", data=data)
+    save_fig(fig, str(output_dir), "year_detection_termination", data=data)
     plt.close(fig)
 
 
-def fig_age_split(c: dict) -> None:
-    # Pool 3-year periods so small-count extreme bands are not dominated by noise.
-    fig, ax = plt.subplots(figsize=styles.FIGSIZE_MD)
-    rate = c["rec_rate_ay"]  # (age, year)
-    early = rate[:, :3].mean(1)  # 2016-2018
-    late = rate[:, -3:].mean(1)  # 2022-2024
+def fig_age_split(c: dict, output_dir: Path) -> None:
+    # Pool up to three years at each end, because one year of the oldest band is noisy.
+    # The pooled rate is recorded births over all births, not a mean of yearly rates.
+    births, recorded, years = c["births_ay"], c["recorded_ay"], c["years"]
+    k = min(3, len(years) // 2)
+    early = recorded[:, :k].sum(1) / births[:, :k].sum(1)
+    late = recorded[:, -k:].sum(1) / births[:, -k:].sum(1)
     pct = (late / early - 1.0) * 100.0
+    early_label, late_label = period(years[:k]), period(years[-k:])
+    fig, ax = plt.subplots(figsize=styles.FIGSIZE_MD)
     x = np.arange(len(AGE_LEVELS))
     ax.bar(
         x,
@@ -230,24 +240,33 @@ def fig_age_split(c: dict) -> None:
     ax.axhline(0, color=styles.TEXT_COLOUR, lw=0.6)
     ax.set_xticks(x)
     ax.set_xticklabels(AGE_LEVELS, rotation=45, ha="right")
-    ax.set_ylabel("Recorded DS rate change (%)\n2016–18 vs 2022–24")
+    ax.set_ylabel(f"Change in recorded DS rate (%)\n{early_label} to {late_label}")
     ax.set_xlabel("Maternal age band")
-    ax.set_title("Recorded DS rate fell more in older mothers (raw data)")
+    ax.set_title("Change in recorded DS rate by maternal age")
+    # Unrounded recorded rates give back counts, so the table omits them.
     data = pd.DataFrame(
         {
             "age_band": AGE_LEVELS,
-            "early_2016_18": early,
-            "late_2022_24": late,
+            "early_period": early_label,
+            "late_period": late_label,
             "pct_change": pct,
         }
     )
-    save_fig(fig, OUTPUT_DIR, "recorded_rate_by_age_change", data=data)
+    save_fig(fig, str(output_dir), "recorded_rate_by_age_change", data=data)
     plt.close(fig)
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument(
+        "--output-dir",
+        type=Path,
+        default=None,
+        help="Figure directory (default: figures/ under DSPOP_OUTPUT_ROOT or output/).",
+    )
+    ns = ap.parse_args(argv)
     setup.init_script()
-    os.makedirs(OUTPUT_DIR, exist_ok=True)
+    output_dir = ns.output_dir or resolve_output_root() / "figures"
     c = load_variant("C", with_ci=True)
     b = load_variant("B", with_ci=False)
     print(f"C: {c['fit_dir']}\nB: {b['fit_dir']}")
@@ -258,6 +277,10 @@ def main() -> int:
                 f"Variant {variant['variant']} reconstruction mismatch: "
                 f"{variant['recon_max_err']:.2e} > {RECON_TOL:.1e}"
             )
+    if not b["df"].index.equals(c["df"].index):
+        raise SystemExit("Variants B and C cover different years.")
+    if len(c["years"]) < 2:
+        raise SystemExit("A trend needs a fit of at least two years.")
 
     pd.set_option("display.width", 200)
     show = c["df"].copy()
@@ -270,21 +293,23 @@ def main() -> int:
     print(show.to_string(float_format="{:.3f}".format))
 
     print("\n=== Recorded DS rate per 10k by maternal-age band x year (raw data) ===")
-    rec = pd.DataFrame(c["rec_rate_ay"], index=AGE_LEVELS, columns=c["years"])
+    rate = c["recorded_ay"] / c["births_ay"] * 1e4
+    rec = pd.DataFrame(rate, index=AGE_LEVELS, columns=c["years"])
     print(rec.to_string(float_format="{:.2f}".format))
-    chg = (c["rec_rate_ay"][:, -1] / c["rec_rate_ay"][:, 0] - 1.0) * 100
-    print("\n2016->2024 change in recorded DS rate (%), by age band:")
+    chg = (rate[:, -1] / rate[:, 0] - 1.0) * 100
+    first, last = c["years"][0], c["years"][-1]
+    print(f"\n{first}->{last} change in recorded DS rate (%), by age band:")
     print(pd.Series(chg, index=AGE_LEVELS).to_string(float_format="{:+.1f}".format))
 
-    fig_year(c, b)
-    fig_age_split(c)
+    fig_year(c, b, output_dir)
+    fig_age_split(c, output_dir)
     print(
-        f"\nwrote year_detection_termination, recorded_rate_by_age_change to {OUTPUT_DIR}/"
+        f"\nwrote year_detection_termination, recorded_rate_by_age_change to {output_dir}/"
     )
     print(
         "\nNote: the reduction trend is conditional on the natural-rate and recording "
         "restrictions.\nThe detection/termination split depends on separate priors. "
-        "The recording surface now varies by race and year."
+        "The recording surface varies by race and year."
     )
     return 0
 

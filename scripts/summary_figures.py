@@ -1,25 +1,31 @@
 """Render the figures used in the plain-language summary.
 
 Uses saved reporting fits (variants C and B). Inspect their validation before
-using these figures. Produces,
-into ``notes/figures/`` (PNG + SVG + companion CSV per figure):
+using these figures. Produces a PNG, an SVG and a CSV for each figure, except
+that figure 3 has no SVG:
 
   1. ascertainment_funnel   -- baseline -> expected (C/B range) -> recorded.
-  2. age_termination_reduction -- termination share by maternal-age band (C, B).
+  2. age_termination_reduction -- modelled share of baseline livebirths reduced,
+     by maternal-age band (C, B).
   3. ds_rate_by_ethnicity   -- recorded vs expected DS livebirth rate /10k.
   4. education_termination_gradient -- eta_term_edu posterior (mean + 89% ETI) vs prior.
 
 The C/B range compares posterior means under two prior configurations. It is
 neither a credible interval nor an exhaustive sensitivity bound.
 
+The files go to ``figures/`` below the output root. The figures in
+``notes/figures/`` are dated evidence, so copy a new one there on purpose only.
+
 Usage:
-    python scripts/summary_figures.py
+    uv run python scripts/summary_figures.py [--output-dir DIR]
 """
 
 from __future__ import annotations
 
+import argparse
 import json
-import os
+from collections.abc import Sequence
+from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -29,6 +35,7 @@ from dse_research_utils.environment import setup
 from dse_research_utils.plot import styles
 
 from dspopulations_us_birth_certificates.intervals import equal_tail_interval
+from dspopulations_us_birth_certificates.paths import resolve_output_root
 from dspopulations_us_birth_certificates.plot_colours import (
     ESTIMATED_COLOUR,
     NATURAL_COLOUR,
@@ -45,7 +52,6 @@ from dspopulations_us_birth_certificates.selection import (
     latest_fit_dir,
 )
 
-OUTPUT_DIR = "notes/figures"
 # Short ethnicity labels for axis ticks.
 RACE_SHORT_BY_LEVEL = {
     "NH White": "White",
@@ -94,9 +100,9 @@ def load_variant(variant: str) -> dict:
         ]
     )
     # Per ethnicity recorded / expected rate per 10k. Keep existing CSV names.
-    rec10k = np.array(
-        [r[race == j].sum() / n[race == j].sum() * 1e4 for j in range(len(RACE_LEVELS))]
-    )
+    race_births = np.array([n[race == j].sum() for j in range(len(RACE_LEVELS))])
+    race_recorded = np.array([r[race == j].sum() for j in range(len(RACE_LEVELS))])
+    rec10k = race_recorded / race_births * 1e4
     true10k = np.array(
         [
             (p[race == j] * n[race == j]).sum() / n[race == j].sum() * 1e4
@@ -106,11 +112,14 @@ def load_variant(variant: str) -> dict:
     return {
         "variant": variant,
         "fit_dir": fit_dir,
+        "years": tuple(config["year_range"]),
         "natural": float((theta_cell * n).sum(axis=1).mean()),
         "total_true": float((p * n).sum()),
         "recorded_corrected": float(r.sum() - fpr * ((1.0 - p) * n).sum()),
         "recorded_raw": float(r.sum()),
         "age_reduction": age_red,
+        "race_births": race_births,
+        "race_recorded": race_recorded,
         "rec10k": rec10k,
         "true10k": true10k,
         "ete_mean": ete.mean(0),
@@ -120,7 +129,7 @@ def load_variant(variant: str) -> dict:
     }
 
 
-def fig_funnel(c: dict, b: dict) -> None:
+def fig_funnel(c: dict, b: dict, output_dir: str) -> None:
     fig, ax = plt.subplots(figsize=styles.FIGSIZE_LG)
     stages = [
         "Baseline expected\n(no prenatal reduction, C)",
@@ -144,7 +153,7 @@ def fig_funnel(c: dict, b: dict) -> None:
     ax.barh(y[2], c["recorded_corrected"], color=RECORDED_COLOUR, height=0.6)
     ax.set_yticks(y)
     ax.set_yticklabels(stages)
-    ax.set_xlabel("DS livebirths, 2016-2024")
+    ax.set_xlabel("DS livebirths, {}-{}".format(*c["years"]))
     ax.set_title("Expected and recorded counts under model assumptions")
     for yi, val in [(y[0], natural), (y[2], c["recorded_corrected"])]:
         ax.text(val + natural * 0.01, yi, f"{val:,.0f}", va="center", fontsize=9)
@@ -174,11 +183,11 @@ def fig_funnel(c: dict, b: dict) -> None:
             ],
         }
     )
-    save_fig(fig, OUTPUT_DIR, "ascertainment_funnel", data=data)
+    save_fig(fig, output_dir, "ascertainment_funnel", data=data)
     plt.close(fig)
 
 
-def fig_age_reduction(c: dict, b: dict) -> None:
+def fig_age_reduction(c: dict, b: dict, output_dir: str) -> None:
     fig, ax = plt.subplots(figsize=styles.FIGSIZE_MD)
     x = np.arange(len(AGE_LEVELS))
     ax.plot(
@@ -209,11 +218,11 @@ def fig_age_reduction(c: dict, b: dict) -> None:
             "reduction_B": b["age_reduction"],
         }
     )
-    save_fig(fig, OUTPUT_DIR, "age_termination_reduction", data=data)
+    save_fig(fig, output_dir, "age_termination_reduction", data=data)
     plt.close(fig)
 
 
-def fig_ethnicity(c: dict, b: dict) -> None:
+def fig_ethnicity(c: dict, b: dict, output_dir: str) -> None:
     fig, ax = plt.subplots(figsize=styles.FIGSIZE_LG)
     x = np.arange(len(RACE_LEVELS))
     # Range of posterior means across C and B, not an uncertainty interval.
@@ -228,14 +237,23 @@ def fig_ethnicity(c: dict, b: dict) -> None:
         alpha=0.55,
         label="Expected (C/B means)",
     )
-    ax.plot(x, c["rec10k"], "o", color=RECORDED_COLOUR, label="Recorded (certificate)")
+    # Exact recorded counts by group leave small differences from the national
+    # ones. The table omits the recorded rates, but a reader can measure the
+    # points: to about one birth in the PNG, and exactly in an SVG. So the plot
+    # rounds each count to the nearest 10, and there is no SVG.
+    recorded = np.round(c["race_recorded"], -1) / c["race_births"] * 1e4
+    ax.plot(
+        x,
+        recorded,
+        "o",
+        color=RECORDED_COLOUR,
+        label="Recorded (certificate), count to nearest 10",
+    )
     ax.set_xticks(x)
     ax.set_xticklabels(RACE_SHORT, rotation=30, ha="right")
     ax.set_ylabel("DS livebirths per 10,000")
     ax.set_title("Expected and recorded DS livebirth rates by race and origin")
     ax.legend(fontsize=8)
-    # The table omits the recorded rates. Unrounded, they give back counts that
-    # leave small differences from the national ones.
     data = pd.DataFrame(
         {
             "ethnicity": RACE_LEVELS,
@@ -243,11 +261,11 @@ def fig_ethnicity(c: dict, b: dict) -> None:
             "true_per10k_B": b["true10k"],
         }
     )
-    save_fig(fig, OUTPUT_DIR, "ds_rate_by_ethnicity", data=data)
+    save_fig(fig, output_dir, "ds_rate_by_ethnicity", svg=False, data=data)
     plt.close(fig)
 
 
-def fig_education(c: dict) -> None:
+def fig_education(c: dict, output_dir: str) -> None:
     fig, ax = plt.subplots(figsize=styles.FIGSIZE_MD)
     x = np.arange(len(EDU_LEVELS))
     err = np.vstack([c["ete_mean"] - c["ete_lo"], c["ete_hi"] - c["ete_mean"]])
@@ -276,25 +294,40 @@ def fig_education(c: dict) -> None:
             "hi89": c["ete_hi"],
         }
     )
-    save_fig(fig, OUTPUT_DIR, "education_termination_gradient", data=data)
+    save_fig(fig, output_dir, "education_termination_gradient", data=data)
     plt.close(fig)
 
 
-def main() -> int:
+def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.add_argument(
+        "--output-dir",
+        type=Path,
+        help="folder for the figures (default: figures/ below the output root)",
+    )
+    return parser.parse_args(argv)
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    ns = parse_args(argv)
     setup.init_script()
-    os.makedirs(OUTPUT_DIR, exist_ok=True)
+    output_dir = str(ns.output_dir or resolve_output_root() / "figures")
     c = load_variant("C")
     b = load_variant("B")
     print(f"C: {c['fit_dir']}\nB: {b['fit_dir']}")
+    if c["years"] != b["years"]:
+        raise SystemExit("The two fits cover different years, so do not compare them.")
     print(
         f"natural={c['natural']:,.0f}  born C..B={c['total_true']:,.0f}.."
         f"{b['total_true']:,.0f}  recorded(corr)={c['recorded_corrected']:,.0f}"
     )
-    fig_funnel(c, b)
-    fig_age_reduction(c, b)
-    fig_ethnicity(c, b)
-    fig_education(c)
-    print(f"wrote 4 figures (png/svg/csv) to {OUTPUT_DIR}/")
+    fig_funnel(c, b, output_dir)
+    fig_age_reduction(c, b, output_dir)
+    fig_ethnicity(c, b, output_dir)
+    fig_education(c, output_dir)
+    print(f"wrote 4 figures to {output_dir}/")
     return 0
 
 

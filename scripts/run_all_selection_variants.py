@@ -1,4 +1,4 @@
-"""Sequentially fit the three selection-model variants (A/B/C).
+"""Sequentially fit the four selection-model variants (A/B/C/D).
 
 Wraps ``scripts/fit_selection_model.py`` as a Python subprocess runner
 so each variant's stdout/stderr streams into a per-variant log file
@@ -8,24 +8,27 @@ not kill the others. Intended for overnight batch runs at
 
 Examples
 --------
-    # Overnight reporting run, all three variants, full spec.
+    # Overnight reporting run, all four variants, full spec.
     python scripts/run_all_selection_variants.py --profile reporting
 
-    # Rerun just B and C, skipping anything already on disk.
+    # Run B and C, unless a matching validated fit exists.
     python scripts/run_all_selection_variants.py \\
         --variants B C --skip-existing
 
-    # Pass extra flags through to each fit.
+    # Pass extra flags through to each fit. The equals sign is needed,
+    # because the value starts with a dash.
     python scripts/run_all_selection_variants.py \\
         --profile reporting \\
-        --extra-args "--target-accept 0.98 --random-seed 7"
+        --extra-args="--target-accept 0.98 --random-seed 7"
 
 Resumability
 ------------
-``--skip-existing`` skips a variant when any timestamped run directory
-under ``output/selection/<V>/<spec>/`` already has an ``idata.nc`` on
-disk. This lets you resume an interrupted overnight batch without
-re-running completed variants.
+``--skip-existing`` skips a variant when a run directory under
+``output/selection/<V>/<spec>/`` holds a fit with the same specification,
+profile and years whose ``validation.json`` says "passed". Other runs are
+listed with the reason that they do not count. This lets you resume an
+interrupted batch without re-running completed variants. The options in
+``--extra-args`` are not compared.
 """
 
 from __future__ import annotations
@@ -43,8 +46,13 @@ from pathlib import Path
 import dse_research_utils.environment.setup as setup
 
 from dspopulations_us_birth_certificates import cli_output
+from dspopulations_us_birth_certificates.cli_args import year_range
 from dspopulations_us_birth_certificates.paths import resolve_output_root
 from dspopulations_us_birth_certificates.selection import SPECS, VARIANTS, preset_names
+from dspopulations_us_birth_certificates.selection.run_summaries import (
+    read_json_object,
+    validation_status,
+)
 
 
 @dataclass
@@ -52,7 +60,7 @@ class RunnerCliConfig:
     variants: tuple[str, ...]
     spec: str
     profile: str
-    years: str | None
+    years: tuple[int, int]
     render: bool
     skip_existing: bool
     extra_args: tuple[str, ...]
@@ -62,7 +70,7 @@ class RunnerCliConfig:
 def _parse_args(argv: list[str] | None) -> RunnerCliConfig:
     p = argparse.ArgumentParser(
         description=(
-            "Batch-run the three selection-model variants sequentially. "
+            "Batch-run the four selection-model variants sequentially. "
             "Intended for overnight reporting-quality runs."
         ),
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
@@ -88,8 +96,10 @@ def _parse_args(argv: list[str] | None) -> RunnerCliConfig:
     )
     p.add_argument(
         "--years",
-        default=None,
-        help="Year range as 'YYYY-YYYY'. Defaults to the plan's 2016-2024.",
+        type=year_range,
+        default="2016-2024",
+        metavar="YYYY-YYYY",
+        help="First and last birth year.",
     )
     p.add_argument(
         "--render",
@@ -100,8 +110,9 @@ def _parse_args(argv: list[str] | None) -> RunnerCliConfig:
         "--skip-existing",
         action="store_true",
         help=(
-            "Skip a variant when <root>/selection/<V>/<spec>/ already "
-            "contains a run with an idata.nc on disk."
+            "Skip a variant when <root>/selection/<V>/<spec>/ holds a "
+            "validated fit with the same profile and years. --extra-args "
+            "are not compared."
         ),
     )
     p.add_argument(
@@ -109,8 +120,8 @@ def _parse_args(argv: list[str] | None) -> RunnerCliConfig:
         default="",
         help=(
             "Quoted string of extra flags passed verbatim to each "
-            "fit_selection_model.py invocation (e.g. --extra-args "
-            "'--target-accept 0.98 --draws 2000')."
+            "fit_selection_model.py invocation, e.g. "
+            '--extra-args="--target-accept 0.98 --draws 2000".'
         ),
     )
     p.add_argument(
@@ -132,15 +143,33 @@ def _parse_args(argv: list[str] | None) -> RunnerCliConfig:
     )
 
 
-def _has_completed_fit(variant: str, spec: str, root: Path) -> bool:
-    """True when at least one run dir under <root>/<variant>/<spec>/ has idata.nc."""
-    parent = root / variant / spec
-    if not parent.exists():
-        return False
-    for run_dir in parent.iterdir():
-        if run_dir.is_dir() and (run_dir / "idata.nc").is_file():
-            return True
-    return False
+def _differences(run_dir: Path, cli: RunnerCliConfig) -> list[str]:
+    """Why a saved run does not stand in for the requested fit; empty if it does."""
+    config = read_json_object(run_dir / "config.json")
+    run_config = read_json_object(run_dir / "run_config.json")
+    return [
+        f"{label} {found!r}, not {wanted!r}"
+        for label, found, wanted in (
+            ("validation", validation_status(run_dir), "passed"),
+            ("spec", config.get("spec"), cli.spec),
+            ("years", config.get("year_range"), list(cli.years)),
+            ("profile", run_config.get("name"), cli.profile),
+        )
+        if found != wanted
+    ]
+
+
+def _completed_fit(variant: str, cli: RunnerCliConfig) -> Path | None:
+    """The newest run that matches the request; says why the others do not."""
+    parent = cli.output_root / "selection" / variant / cli.spec
+    for idata in sorted(parent.glob("*/idata.nc"), reverse=True):
+        differences = _differences(idata.parent, cli)
+        if not differences:
+            return idata.parent
+        cli_output.info(
+            f"variant {variant}: not reusing {idata.parent}: {'; '.join(differences)}"
+        )
+    return None
 
 
 def _build_cmd(
@@ -151,18 +180,18 @@ def _build_cmd(
     cmd = [
         sys.executable,
         "-u",
-        "scripts/fit_selection_model.py",
+        str(Path(__file__).with_name("fit_selection_model.py")),
         "--variant",
         variant,
         "--spec",
         cli.spec,
         "--profile",
         cli.profile,
+        "--years",
+        f"{cli.years[0]}-{cli.years[1]}",
         "--output-dir",
         str(output_dir),
     ]
-    if cli.years:
-        cmd += ["--years", cli.years]
     if cli.render:
         cmd.append("--render")
     cmd += list(cli.extra_args)
@@ -174,14 +203,14 @@ def _run_one(
     cli: RunnerCliConfig,
     log_path: Path,
 ) -> tuple[str, int, Path]:
-    """Run fit_selection_model.py for one variant; return (variant, rc, log)."""
+    """Fit one variant; return the variant, exit status and run directory."""
     ts = datetime.now().strftime("%Y%m%d-%H%M%S")
     output_dir = cli.output_root / "selection" / variant / cli.spec / ts
     output_dir.mkdir(parents=True, exist_ok=True)
     cmd = _build_cmd(variant, cli, output_dir)
 
-    cli_output.info(f"[variant {variant}] launching: {' '.join(cmd)}")
-    cli_output.info(f"[variant {variant}] log -> {log_path}")
+    cli_output.info(f"variant {variant}: launching: {' '.join(cmd)}")
+    cli_output.info(f"variant {variant}: log -> {log_path}")
     log_path.parent.mkdir(parents=True, exist_ok=True)
     started = datetime.now()
     with log_path.open("w", encoding="utf-8") as log:
@@ -203,12 +232,9 @@ def _iter_variants_to_run(
     cli: RunnerCliConfig,
 ) -> Iterable[str]:
     for v in cli.variants:
-        root = cli.output_root / "selection"
-        if cli.skip_existing and _has_completed_fit(v, cli.spec, root):
-            cli_output.info(
-                f"[variant {v}] skipping — existing idata.nc under "
-                f"{root / v / cli.spec}/"
-            )
+        existing = _completed_fit(v, cli) if cli.skip_existing else None
+        if existing is not None:
+            cli_output.info(f"variant {v}: skipping; using {existing}")
             continue
         yield v
 
@@ -222,6 +248,8 @@ def main(argv: list[str] | None = None) -> int:
         f"variants={','.join(cli.variants)}  spec={cli.spec}  profile={cli.profile}",
     )
     cli_output.info(f"Output root: {cli.output_root}")
+    if cli.skip_existing and cli.extra_args:
+        cli_output.warning("--skip-existing does not compare --extra-args.")
 
     if shutil.which("quarto") is None and cli.render:
         cli_output.warning(
@@ -239,7 +267,7 @@ def main(argv: list[str] | None = None) -> int:
         result = _run_one(variant, cli, log_path)
         results.append(result)
         status = "ok" if result[1] == 0 else f"FAILED(rc={result[1]})"
-        cli_output.info(f"[variant {variant}] {status}  output -> {result[2]}")
+        cli_output.info(f"variant {variant}: {status}  output -> {result[2]}")
 
     cli_output.section("Summary")
     if not results:

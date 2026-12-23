@@ -33,6 +33,7 @@ from dspopulations_us_birth_certificates import (
     plot_utils,
 )
 from dspopulations_us_birth_certificates.models import base_pipeline
+from dspopulations_us_birth_certificates.provenance import portable_path
 
 # --------------------------------------------------------------- intervals
 
@@ -556,7 +557,7 @@ def test_selection_artefacts_are_replaced_atomically(tmp_path: Path) -> None:
     manifest_payload = json.loads(
         (run_dir / "manifest.json").read_text(encoding="utf-8")
     )
-    assert manifest_payload["output_dir"] == str(run_dir.resolve())
+    assert manifest_payload["output_dir"] == portable_path(run_dir)
     assert set(manifest_payload["artefact_sha256"]) == {
         "config.json",
         "run_config.json",

@@ -16,6 +16,7 @@ def save_fig(
     file_name: str,
     *,
     dpi: float = 300,
+    svg: bool = True,
     data: pd.DataFrame | None = None,
 ) -> None:
     """Save a figure as PNG + SVG, plus a companion CSV of the plotted data.
@@ -32,6 +33,10 @@ def save_fig(
     ``output_dir`` if it is missing, and drops the SVG sibling with a warning
     rather than raising if the SVG backend fails, so a failure there no
     longer costs the PNG that was already written.
+
+    An SVG holds the exact position of each point, so a reader can work back to
+    the plotted values. Pass ``svg=False`` for a rate whose count the published
+    tables leave out. See ``docs/data-preparation.md``.
     """
     save_styled_figure(
         output_dir,
@@ -40,7 +45,7 @@ def save_fig(
         dpi=dpi,
         bbox_inches="tight",
         close=False,
-        svg=True,
+        svg=svg,
         data=data,
     )
 

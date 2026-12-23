@@ -175,9 +175,22 @@ def test_batch_runner_relocates_logs_children_and_resume(
     scratch = tmp_path / "scratch"
     monkeypatch.setenv("DSPOP_OUTPUT_ROOT", str(tmp_path / "environment"))
     assert runner._parse_args([]).output_root == tmp_path / "environment"
-    _completed_fit(scratch / "selection", variant="A")
+    args = ["--variants", "A", "C", "--skip-existing", "--output-root", str(scratch)]
+
+    def save_facts(run):
+        """Record that ``run`` is a validated fit of what ``args`` asks for."""
+        cli = runner._parse_args(args)
+        facts = {
+            "config.json": {"spec": cli.spec, "year_range": list(cli.years)},
+            "run_config.json": {"name": cli.profile},
+            "validation.json": {"status": "passed"},
+        }
+        for name, content in facts.items():
+            (run / name).write_text(json.dumps(content))
+
+    save_facts(_completed_fit(scratch / "selection", variant="A"))
     # A local C fit must not cause a skip under the chosen root.
-    _completed_fit(tmp_path / "output/selection", variant="C")
+    save_facts(_completed_fit(tmp_path / "output/selection", variant="C"))
     calls = []
 
     def run_child(cmd, **kwargs):
@@ -185,12 +198,12 @@ def test_batch_runner_relocates_logs_children_and_resume(
         out = Path(cmd[cmd.index("--output-dir") + 1])
         assert out.parent == scratch / "selection/C/full"
         (out / "idata.nc").touch()
+        save_facts(out)
         kwargs["stdout"].write("child output\n")
         return subprocess.CompletedProcess(cmd, 0)
 
     monkeypatch.setattr(runner.setup, "init_script", lambda: None)
     monkeypatch.setattr(runner.subprocess, "run", run_child)
-    args = ["--variants", "A", "C", "--skip-existing", "--output-root", str(scratch)]
     assert runner.main(args) == 0
     assert len(calls) == 1
     logs = list((scratch / "selection/_run_logs").glob("*_C.log"))

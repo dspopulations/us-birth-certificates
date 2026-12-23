@@ -13,9 +13,10 @@ from dse_research_utils.environment.setup import init_script
 from dse_research_utils.metadata.provenance import sha256_file
 
 from dspopulations_us_birth_certificates.file_io import (
-    write_atomically,
+    write_csv,
     write_text_atomically,
 )
+from dspopulations_us_birth_certificates.provenance import portable_path
 from dspopulations_us_birth_certificates.selection.sensitivity import (
     SCENARIOS,
     annual_summary,
@@ -64,7 +65,7 @@ def main(argv=None):
                 run = replacement / scenario
                 reruns.append(
                     {
-                        "directory": str(run),
+                        "directory": portable_path(run),
                         "validation": json.loads((run / "validation.json").read_text()),
                         "run_config": json.loads((run / "run_config.json").read_text()),
                     }
@@ -97,6 +98,8 @@ def main(argv=None):
             tables["predictive_checks"].append(
                 predictive_summary(idata, cells, scenario)
             )
+        # These are absent when the diagnostics themselves could not be computed.
+        convergence = validation.get("convergence", {})
         anchor = pd.read_csv(run / "recording_anchor.csv")
         anchor.insert(0, "scenario", scenario)
         tables["recording_anchor"].append(anchor)
@@ -110,10 +113,10 @@ def main(argv=None):
                         "initial_max_rhat": initial_validation.get(
                             "convergence", {}
                         ).get("max_rhat"),
-                        "max_rhat": validation["convergence"]["max_rhat"],
-                        "min_ess": validation["convergence"]["min_ess"],
-                        "divergences": validation["divergences"],
-                        "min_bfmi": min(validation["bfmi"], default=None),
+                        "max_rhat": convergence.get("max_rhat"),
+                        "min_ess": convergence.get("min_ess"),
+                        "divergences": validation.get("divergences"),
+                        "min_bfmi": min(validation.get("bfmi", []), default=None),
                         "failures": "; ".join(validation["failures"]),
                     }
                 ]
@@ -142,10 +145,7 @@ def main(argv=None):
                     for key, value in provenance.items()
                 }
             )
-        write_atomically(
-            output / f"{name}.csv",
-            lambda path, table=table: table.to_csv(path, index=False),
-        )
+        write_csv(table, output / f"{name}.csv")
     write_text_atomically(
         output / "provenance.json",
         json.dumps(

@@ -1,6 +1,4 @@
-"""AI-assisted documentation revision by Codex (GPT-6).
-
-Fit the three-stage Bayesian selection model.
+"""Fit the three-stage Bayesian selection model.
 
 Thin CLI over ``dspopulations_us_birth_certificates.selection``. Given a
 variant (A/B/C/D), spec (theta_only / theta_s / single_eta / full), and
@@ -11,10 +9,16 @@ run profile, this script:
     2. Builds the PyMC model via ``selection.build_model``.
     3. Runs prior-predictive + NUTS + posterior-predictive sampling
        via ``selection.sample``.
-    4. Writes ``idata.nc``, ``cells.parquet``, ``config.json``,
+    4. Checks every free parameter, the reported totals and the sampler
+       diagnostics, and records the result in ``validation.json``.
+    5. Writes ``idata.nc``, ``cells.parquet``, ``config.json``,
        ``run_config.json``, ``summary.csv``, diagnostic plots/tables,
        and copies the Quarto template at
        ``docs/models/selection/index.qmd`` into the run directory.
+
+The exit status is 2 when the numerical checks fail. The fit is kept, but
+``selection.latest_fit_dir`` does not select it. A pass is numerical only. It
+does not validate the priors or the decomposition.
 
 Profiles
 --------
@@ -30,6 +34,8 @@ Examples
 
     python scripts/fit_selection_model.py --variant C --spec full \\
         --profile reporting --render
+
+AI-assisted documentation revision by Codex (GPT-6).
 """
 
 from __future__ import annotations
@@ -62,7 +68,6 @@ from dspopulations_us_birth_certificates.selection import (
     FitContext,
     SelectionModelConfig,
     build_model,
-    diagnostics,
     prepare_cells,
     preset_names,
     sample,
@@ -75,6 +80,10 @@ from dspopulations_us_birth_certificates.selection.config import (
     SelectionRunConfigName,
     Variant,
 )
+from dspopulations_us_birth_certificates.selection.fit_validation import (
+    validate_or_record_failure,
+    write_validation,
+)
 from dspopulations_us_birth_certificates.selection.model import (
     Spec,
     year_slice_for_anchor,
@@ -84,6 +93,12 @@ from dspopulations_us_birth_certificates.selection.render import (
     RenderOptions,
     render_all,
 )
+from dspopulations_us_birth_certificates.selection.sensitivity import (
+    add_headline_quantities,
+)
+
+# Reported quantities to check beside the free parameters.
+FOCAL_NAMES = ("s_race", "expected_ds_count_year", "expected_ds_count_total")
 
 # Variant D fits a GB-bias-corrected DS total against the calibrated expected
 # DS count (recorded + summed predicted probability over unrecorded) from the
@@ -338,9 +353,17 @@ def main(argv: list[str] | None = None) -> int:
         start_year=cli.start_year,
         prev_margin=prev_margin,
     )
+    add_headline_quantities(model, cells)
 
+    write_validation(cli.output_dir, {"status": "sampling", "scope": "not_validated"})
     cli_output.section("Sample")
     idata = sample(model, config=run_config, prior_only=cli.prior_only)
+    validation: dict = {"status": "prior_only", "scope": "not_validated"}
+    az_summary = None
+    if not cli.prior_only:
+        az_summary, validation = validate_or_record_failure(
+            idata, model, focal_names=FOCAL_NAMES
+        )
 
     cli_output.section("Save artefacts")
     model_config = SelectionModelConfig.from_priors(
@@ -357,8 +380,10 @@ def main(argv: list[str] | None = None) -> int:
         cells=cells,
         model=model,
         idata=idata,
+        metrics={"validation_status": validation["status"]},
     )
     save_artefacts(context, cli.output_dir)
+    write_validation(cli.output_dir, validation)
     cli_output.success(f"idata.nc, cells.parquet, config.json -> {cli.output_dir}")
 
     qmd_path = stage_template(model_template(MODEL_ID), cli.output_dir)
@@ -368,22 +393,26 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     cli_output.section("Posterior summary")
-    az_summary = diagnostics.summary_table(idata)
+    if az_summary is None:
+        cli_output.warning(
+            "Diagnostic calculation failed; raw artefacts retained. See validation.json."
+        )
+        return 2
     save_summary(az_summary, cli.output_dir)
-    health = diagnostics.convergence_health(az_summary)
+    health = validation["convergence"]
     cli_output.info(
         f"max Rhat=[bold]{health['max_rhat']:.4f}[/bold] "
         f"(target <{health['rhat_threshold']}), "
         f"min ESS=[bold]{health['min_ess']:.0f}[/bold] "
-        f"(target >={health['ess_threshold']:.0f})"
+        f"(target >={health['ess_threshold']:.0f}), "
+        f"divergences=[bold]{validation['divergences']}[/bold]"
     )
-    if health["all_ok"]:
-        cli_output.success("Convergence checks passed.")
-    else:
-        cli_output.warning(
-            "Convergence checks did not all pass — inspect summary.csv. "
-            "Consider --profile reporting or --target-accept 0.98."
+    if validation["status"] == "passed":
+        cli_output.success(
+            "Numerical validation passed; scientific assumptions remain conditional."
         )
+    else:
+        cli_output.warning("UNVALIDATED FIT: " + "; ".join(validation["failures"]))
 
     cli_output.section("Diagnostics")
     render_all(
@@ -400,6 +429,8 @@ def main(argv: list[str] | None = None) -> int:
     rendered = render_report(qmd_path, do_render=cli.render)
 
     cli_output.section("Done")
+    if validation["status"] != "passed":
+        return 2
     return 0 if rendered else 1
 
 

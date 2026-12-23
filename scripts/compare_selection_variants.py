@@ -5,7 +5,7 @@ Reads the variant fit directories (A/B/C/D) produced by
 builds a side-by-side comparison CSV + forest-plot figure of the
 headline posterior quantities:
 
-- Total true DS livebirths 2016–2024 (posterior mean + 89% ETI)
+- Total true DS livebirths over the fitted years (posterior mean + 89% ETI)
 - Per-race ``eta_term_race`` and ``s_race`` posterior means + HPDIs/ETIs
 - Per-race eta/s ridge correlation ``|r|`` between ``eta_term_race``
   and ``s_race`` (from each fit's ``tables/identifiability.csv``)
@@ -14,10 +14,13 @@ A material spread across variants on any row indicates prior-driven
 decomposition for that quantity. Tight agreement is useful but is not,
 by itself, proof that the decomposition is data-identified.
 
+The fits must share one specification and one range of years. ``fits.csv``
+records which fits were compared, with their profile and validation status.
+
 Examples
 --------
     # Default: pick the most recent variant run from each of
-    # output/selection/{A,B,C,D}/full/ that has a completed fit
+    # output/selection/{A,B,C,D}/full/ that has a usable fit
     python scripts/compare_selection_variants.py \\
         --output-dir output/selection/_compare_$(date +%Y%m%d-%H%M%S)
 
@@ -42,16 +45,22 @@ import numpy as np
 import pandas as pd
 
 from dspopulations_us_birth_certificates import cli_output
+from dspopulations_us_birth_certificates.file_io import write_csv
 from dspopulations_us_birth_certificates.intervals import (
     interval_label,
     posterior_mean_eti,
 )
 from dspopulations_us_birth_certificates.paths import resolve_output_root
+from dspopulations_us_birth_certificates.provenance import portable_path
 from dspopulations_us_birth_certificates.selection import (
     AGE_LEVELS,
     RACE_LEVELS,
     inv_logit,
     latest_fit_dir,
+)
+from dspopulations_us_birth_certificates.selection.run_summaries import (
+    read_json_object,
+    validation_status,
 )
 
 VARIANTS: tuple[str, ...] = ("A", "B", "C", "D")
@@ -65,7 +74,7 @@ class CompareCliConfig:
 
 
 def _latest_full_run(root: Path, variant: str) -> Path | None:
-    """Return the most recent completed ``<root>/<variant>/full/<ts>/`` directory."""
+    """Return the most recent usable ``<root>/<variant>/full/<ts>/`` directory."""
     try:
         return latest_fit_dir(variant, root=root)
     except FileNotFoundError:
@@ -87,7 +96,7 @@ def _parse_args(argv: list[str] | None) -> CompareCliConfig:
         default=None,
         help=(
             "Explicit variant fit directories (one per variant). If omitted, "
-            "the most recent completed run under <root>/{A,B,C,D}/full/ is "
+            "the most recent usable run under <root>/{A,B,C,D}/full/ is "
             "used for whichever variants have one."
         ),
     )
@@ -107,7 +116,7 @@ def _parse_args(argv: list[str] | None) -> CompareCliConfig:
         "--output-dir",
         type=Path,
         default=None,
-        help="Where to write comparison.csv and comparison_forest.png.",
+        help="Where to write fits.csv, comparison.csv and comparison_forest.png.",
     )
     ns = p.parse_args(argv)
     if ns.root is None:
@@ -123,6 +132,10 @@ def _parse_args(argv: list[str] | None) -> CompareCliConfig:
             variant = json.loads(cfg_path.read_text()).get("variant")
             if variant not in VARIANTS:
                 raise SystemExit(f"{fd}/config.json has unexpected variant={variant!r}")
+            if variant in fit_dirs:
+                raise SystemExit(
+                    f"Two fits of variant {variant}: {fit_dirs[variant]} and {fd}"
+                )
             fit_dirs[variant] = fd
     else:
         for v in VARIANTS:
@@ -141,6 +154,32 @@ def _parse_args(argv: list[str] | None) -> CompareCliConfig:
     )
 
 
+def describe_fits(fit_dirs: dict[str, Path]) -> pd.DataFrame:
+    """One row for each compared fit; stops if specification or years differ."""
+    rows = []
+    for variant, fit_dir in sorted(fit_dirs.items()):
+        config = read_json_object(fit_dir / "config.json")
+        first, last = config["year_range"]
+        rows.append(
+            {
+                "variant": variant,
+                "fit_dir": portable_path(fit_dir),
+                "spec": config["spec"],
+                "years": f"{first}-{last}",
+                "profile": read_json_object(fit_dir / "run_config.json").get(
+                    "name", "unknown"
+                ),
+                "validation_status": validation_status(fit_dir),
+            }
+        )
+    fits = pd.DataFrame(rows)
+    for column in ("spec", "years"):
+        if fits[column].nunique() > 1:
+            found = ", ".join(f"{r.variant}: {r[column]}" for _, r in fits.iterrows())
+            raise SystemExit(f"The fits differ in {column} ({found}).")
+    return fits
+
+
 # --------------------------------------------------------------------------- #
 # Per-fit extraction                                                           #
 # --------------------------------------------------------------------------- #
@@ -151,27 +190,30 @@ def _load_fit_arrays(
 ) -> tuple[dict[str, np.ndarray], pd.DataFrame, float]:
     """Load one fit's posterior draws + cells needed for aggregation.
 
-    Returns ``(arrays, cells, fpr)``. ``arrays`` holds ``p`` (``p_ds_lb``),
-    ``theta_cell`` (per-cell ``theta_lb``), and ``p_rec`` (``p_recorded``) —
-    each reshaped to ``(draws, cell)`` (chain and draw flattened together).
+    Returns ``(arrays, cells, fpr)``. ``arrays`` holds ``p`` (``p_ds_lb``,
+    draws by cells), ``theta_age`` (``theta_lb`` as a probability, draws by age
+    bands) and ``p_rec`` (posterior mean ``p_recorded`` of each cell). A real
+    fit has thousands of cells and draws, so each per-cell array of draws takes
+    gigabytes. Only one is kept.
     """
-    import arviz as az
+    import xarray as xr
 
-    idata = az.from_netcdf(str(fit_dir / "idata.nc"))
     cells = pd.read_parquet(fit_dir / "cells.parquet")
     fpr = float(
         json.loads((fit_dir / "config.json").read_text())["priors"][
             "false_positive_rate"
         ]
     )
-    post = idata.posterior
-    p = np.asarray(post["p_ds_lb"].values)
-    p = p.reshape(-1, p.shape[-1])  # (draws, cell)
-    tla = np.asarray(post["theta_lb_age"].values).reshape(p.shape[0], -1)
-    age = cells["age_idx"].to_numpy()
-    theta_cell = inv_logit(tla[:, age])  # (draws, cell)
-    p_rec = np.asarray(post["p_recorded"].values).reshape(p.shape[0], -1)
-    return {"p": p, "theta_cell": theta_cell, "p_rec": p_rec}, cells, fpr
+    with xr.open_dataset(fit_dir / "idata.nc", group="posterior") as post:
+        p_rec = post["p_recorded"].mean(("chain", "draw")).values
+        theta = post["theta_lb_age"].values
+        p = post["p_ds_lb"].values
+    arrays = {
+        "p": p.reshape(-1, p.shape[-1]),
+        "theta_age": inv_logit(theta.reshape(-1, theta.shape[-1])),
+        "p_rec": p_rec,
+    }
+    return arrays, cells, fpr
 
 
 def _mean_ci(a: np.ndarray) -> dict[str, float]:
@@ -183,14 +225,17 @@ def _scalar_aggregates(
     arrays: dict[str, np.ndarray], cells: pd.DataFrame, fpr: float
 ) -> dict[str, dict[str, float]]:
     """Total true DS, eta, reduction, and s - posterior mean + 89% ETI."""
-    p, theta_cell = arrays["p"], arrays["theta_cell"]
+    p, theta_age = arrays["p"], arrays["theta_age"]
     N = cells["N_cell"].to_numpy(dtype=float)
     R = cells["R_cell"].to_numpy(dtype=float)
 
-    total = (p * N).sum(axis=1)
-    natural = (theta_cell * N).sum(axis=1)
+    total = p @ N
+    births_by_age = np.bincount(
+        cells["age_idx"].to_numpy(), weights=N, minlength=theta_age.shape[1]
+    )
+    natural = theta_age @ births_by_age
     eta = total / natural
-    fp = fpr * ((1.0 - p) * N).sum(axis=1)
+    fp = fpr * (N.sum() - total)
     agg_s = (R.sum() - fp) / total
 
     return {
@@ -209,14 +254,13 @@ def _age_decomposition(
     ``obs_rate`` vs ``pred_rate`` (close = the model fits that band),
     N-weighted ``eta``/``reduction``, and implied ``s``.
     """
-    p, theta_cell, p_rec = arrays["p"], arrays["theta_cell"], arrays["p_rec"]
     N = cells["N_cell"].to_numpy(dtype=float)
     R = cells["R_cell"].to_numpy(dtype=float)
     age = cells["age_idx"].to_numpy()
 
-    p_mean = p.mean(axis=0)
-    theta_mean = theta_cell.mean(axis=0)
-    p_rec_mean = p_rec.mean(axis=0)
+    p_mean = arrays["p"].mean(axis=0)
+    theta_mean = arrays["theta_age"].mean(axis=0)
+    p_rec_mean = arrays["p_rec"]
 
     rows: list[dict] = []
     for a in range(len(AGE_LEVELS)):
@@ -226,7 +270,7 @@ def _age_decomposition(
         Na = float(N[m].sum())
         Ra = float(R[m].sum())
         true_ct = float((p_mean[m] * N[m]).sum())
-        tlb = float(theta_mean[m][0])
+        tlb = float(theta_mean[a])
         fp_a = fpr * float(((1.0 - p_mean[m]) * N[m]).sum())
         rows.append(
             {
@@ -463,20 +507,28 @@ def main(argv: list[str] | None = None) -> int:
         f"root={cli.root}",
     )
     cli_output.section("Variants")
+    fits = describe_fits(cli.fit_dirs)
+    write_csv(fits, cli.output_dir / "fits.csv")
     cli_output.print_kv(
-        "Fit directories",
-        [(v, p) for v, p in sorted(cli.fit_dirs.items())],
+        "Fits",
+        [
+            (
+                fit["variant"],
+                f"{fit['fit_dir']} (years {fit['years']}, spec {fit['spec']}, "
+                f"profile {fit['profile']}, validation {fit['validation_status']})",
+            )
+            for _, fit in fits.iterrows()
+        ],
     )
 
     cli_output.section("Build comparison")
     comparison, age_decomp = build_comparison(cli.fit_dirs)
-    cli.output_dir.mkdir(parents=True, exist_ok=True)
     csv_path = cli.output_dir / "comparison.csv"
-    comparison.to_csv(csv_path, index=False)
+    write_csv(comparison, csv_path)
     cli_output.success(f"comparison.csv -> {csv_path}")
     if not age_decomp.empty:
         age_path = cli.output_dir / "age_decomposition.csv"
-        age_decomp.to_csv(age_path, index=False)
+        write_csv(age_decomp, age_path)
         cli_output.success(f"age_decomposition.csv -> {age_path}")
 
     cli_output.section("Render forest plot")

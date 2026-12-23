@@ -15,6 +15,7 @@ import numpy as np
 
 from dspopulations_us_birth_certificates import PACKAGE_LIST, cli_output
 from dspopulations_us_birth_certificates.cli_args import year_range
+from dspopulations_us_birth_certificates.file_io import write_csv
 from dspopulations_us_birth_certificates.paths import resolve_output_root
 from dspopulations_us_birth_certificates.reporting import (
     model_template,
@@ -71,7 +72,7 @@ from dspopulations_us_birth_certificates.selection.core_specification import (
     PanelSettings,
 )
 from dspopulations_us_birth_certificates.selection.fit_validation import (
-    validate_fit,
+    validate_or_record_failure,
     write_validation,
 )
 from dspopulations_us_birth_certificates.selection.priors import (
@@ -227,7 +228,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         default=DEFAULT_ANCHOR_LEVEL_SIGMA,
         help=(
             "Half-normal prior scale for the year-to-year SD of latent log "
-            "prevalence. Measured at 1.5-1.8%% in the model-family review."
+            "prevalence. One-year changes in log window prevalence have an SD of "
+            "1.7%% in the extracted anchor for 2000-2018."
         ),
     )
     p.add_argument(
@@ -793,15 +795,7 @@ def main(argv: list[str] | None = None) -> int:
     validation = {"status": "prior_only", "scope": "not_validated"}
     summary = None
     if not ns.prior_only:
-        try:
-            summary, validation = validate_fit(idata, model)
-        except (ValueError, TypeError, KeyError) as exc:
-            validation = {
-                "status": "failed",
-                "scope": "diagnostics_unavailable",
-                "failures": [f"{type(exc).__name__}: {exc}"],
-            }
-    write_validation(ns.output_dir, validation)
+        summary, validation = validate_or_record_failure(idata, model)
     cli_output.section("Save artefacts")
     context = FitContext(
         config=model_config,
@@ -813,6 +807,7 @@ def main(argv: list[str] | None = None) -> int:
         metrics={"validation_status": validation["status"]},
     )
     save_artefacts(context, ns.output_dir)
+    write_validation(ns.output_dir, validation)
     cli_output.success(f"idata.nc, cells.parquet, config.json -> {ns.output_dir}")
     qmd_path = stage_template(
         model_template(ns.model_definition.template_id), ns.output_dir
@@ -830,7 +825,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     save_summary(summary, ns.output_dir)
     year_summary = core_year_summary(idata, cells)
-    year_summary.to_csv(ns.output_dir / "year_summary.csv", index=False)
+    write_csv(year_summary, ns.output_dir / "year_summary.csv")
     if validation["status"] == "passed":
         cli_output.success(
             "Numerical validation passed; scientific assumptions remain conditional."

@@ -13,6 +13,8 @@ import pandas as pd
 import pytest
 
 from dspopulations_us_birth_certificates.selection import (
+    EDU_LEVELS,
+    RACE_LEVELS,
     TrueParams,
     build_model,
     simulate_cells,
@@ -131,5 +133,30 @@ def test_theta_only_omits_eta_and_s(tiny_cells: pd.DataFrame) -> None:
     assert "theta_lb_age" in named
     assert "eta_detect_int" not in named
     assert "eta_term_int" not in named
-    assert "eta_int" not in named
-    assert "s_int" not in named
+    assert "reduction_int" not in named
+    assert "s_race_year" not in named
+
+
+@pytest.mark.parametrize("spec", ["single_eta", "full"])
+def test_prior_reduction_effects_keep_their_direction(spec: Spec) -> None:
+    """Groups with less screening and termination keep more expected live births."""
+    import pymc as pm
+
+    white, black = RACE_LEVELS.index("NH White"), RACE_LEVELS.index("NH Black")
+    college = EDU_LEVELS.index("Some college")
+    cells = pd.DataFrame(
+        {
+            "race_idx": [white, black, white, white],
+            "edu_idx": [college, college, 0, EDU_LEVELS.index("Master's+")],
+            "year_idx": 0,
+            "age_idx": 4,
+            "payer_idx": 0,
+            "N_cell": 1000,
+            "R_cell": 1,
+        }
+    )
+    model = build_model(cells, variant_C_default(), spec=spec, n_year=N_YEAR)
+    draws = np.asarray(pm.draw(model["p_ds_lb"], draws=500, random_seed=0))
+    reference, nh_black, least_education, most_education = draws.mean(axis=0)
+    assert nh_black > reference
+    assert least_education > reference > most_education

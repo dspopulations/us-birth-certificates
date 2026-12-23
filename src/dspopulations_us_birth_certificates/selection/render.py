@@ -35,7 +35,7 @@ import pandas as pd
 from dse_research_utils.plot.io import save_plot_data, save_styled_figure
 
 from dspopulations_us_birth_certificates import cli_output
-from dspopulations_us_birth_certificates.file_io import write_atomically
+from dspopulations_us_birth_certificates.file_io import write_csv
 from dspopulations_us_birth_certificates.intervals import DEFAULT_ETI_PROB
 from dspopulations_us_birth_certificates.selection import diagnostics
 
@@ -85,10 +85,6 @@ def _save_figure(
     plt.close(fig)
 
 
-def _save_table(df: pd.DataFrame, tables_dir: Path, name: str) -> None:
-    write_atomically(tables_dir / name, lambda path: df.to_csv(path, index=False))
-
-
 def _guarded(
     label: str,
     func: Callable[[], tuple[Figure, pd.DataFrame | None]],
@@ -104,7 +100,7 @@ def _guarded(
         return
     _save_figure(fig, plots_dir, stem, data=data)
     if data is not None:
-        _save_table(data, tables_dir, f"{stem}.csv")
+        write_csv(data, tables_dir / f"{stem}.csv")
     cli_output.success(f"{label} -> {plots_dir / stem}.png")
 
 
@@ -209,19 +205,6 @@ def render_all(
         "age_curve",
     )
 
-    def _decomposition() -> tuple[Figure, pd.DataFrame | None]:
-        fig = diagnostics.decomposition_by_race(idata, cells)
-        data = getattr(fig, "_selection_data", None)
-        return fig, data
-
-    _guarded(
-        "Decomposition by race",
-        _decomposition,
-        plots_dir,
-        tables_dir,
-        "decomposition_by_race",
-    )
-
     for stratum in options.strata:
         _guarded(
             f"PPC by {stratum}",
@@ -245,7 +228,6 @@ def expected_stems(strata: Iterable[str] = DEFAULT_STRATA) -> tuple[str, ...]:
         "eta_term_year_trajectory",
         "cchd_consistency",
         "age_curve",
-        "decomposition_by_race",
     )
     return base + tuple(f"ppc_{s}" for s in strata)
 

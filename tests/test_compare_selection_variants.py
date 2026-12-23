@@ -15,16 +15,18 @@ import matplotlib
 import numpy as np
 import pandas as pd
 import pytest
+import xarray as xr
+from scipy.special import expit
 
 from .script_loading import load_script
 
 matplotlib.use("Agg")
 
 
-def _build_minimal_fit(fit_dir: Path, variant: str, seed: int) -> None:
+def _build_minimal_fit(
+    fit_dir: Path, variant: str, seed: int, years: tuple[int, int] = (2016, 2024)
+) -> None:
     """Write a minimum set of artefacts that compare_selection_variants reads."""
-    import xarray as xr
-
     fit_dir.mkdir(parents=True, exist_ok=True)
     rng = np.random.default_rng(seed)
 
@@ -71,10 +73,13 @@ def _build_minimal_fit(fit_dir: Path, variant: str, seed: int) -> None:
                 "model_id": "selection",
                 "variant": variant,
                 "spec": "full",
+                "year_range": list(years),
                 "priors": {"false_positive_rate": 7.8e-5},
             }
         )
     )
+
+    (fit_dir / "run_config.json").write_text(json.dumps({"name": "reporting"}))
 
     # summary.csv with eta_term_race[0..6] + s_race[0..6].
     # lo/hi are derived from mean ± half-width so forest-plot xerr stays
@@ -150,6 +155,11 @@ def test_compare_autodiscovers_and_aggregates(
     # All three variants × at least three metrics.
     assert set(csv["variant"].unique()) == {"A", "B", "C"}
     assert {"total_true", "eta_term_race", "s_race"}.issubset(csv["metric"].unique())
+    fits = pd.read_csv(out / "fits.csv")
+    assert fits["variant"].tolist() == ["A", "B", "C"]
+    assert set(fits["years"]) == {"2016-2024"}
+    assert set(fits["profile"]) == {"reporting"}
+    assert set(fits["validation_status"]) == {"missing"}
     # Forest-plot image written.
     assert (out / "comparison_forest.png").is_file()
     assert (out / "comparison_forest.svg").is_file()
@@ -171,6 +181,58 @@ def test_compare_explicit_fit_dirs(three_variant_fits: Path, tmp_path: Path) -> 
     )
     assert exit_code == 0
     assert (out / "comparison.csv").is_file()
+
+
+def test_compare_totals_match_the_saved_draws(three_variant_fits: Path) -> None:
+    """The shortened sums give the same results as sums over cells for each draw."""
+    mod = load_script("compare_selection_variants")
+    fit = next((three_variant_fits / "A/full").iterdir())
+    comparison, by_age = mod.build_comparison({"A": fit})
+    scalars = comparison[comparison["level"] == "(all)"].set_index("metric")
+    cells = pd.read_parquet(fit / "cells.parquet")
+    births = cells["N_cell"].to_numpy(float)
+    age = cells["age_idx"].to_numpy()
+    with xr.open_dataset(fit / "idata.nc", group="posterior") as post:
+        p = post["p_ds_lb"].values.reshape(-1, len(cells))
+        p_recorded = post["p_recorded"].values.reshape(-1, len(cells))
+        theta = expit(post["theta_lb_age"].values.reshape(len(p), -1))[:, age]
+    total = (p * births).sum(axis=1)
+    eta = total / (theta * births).sum(axis=1)
+    recorded = cells["R_cell"].sum()
+    s = (recorded - 7.8e-5 * ((1 - p) * births).sum(axis=1)) / total
+    for metric, draws in (("total_true", total), ("agg_eta", eta), ("agg_s", s)):
+        assert scalars.loc[metric, "mean"] == pytest.approx(draws.mean())
+        assert scalars.loc[metric, "lo"] == pytest.approx(np.quantile(draws, 0.055))
+    first = by_age.iloc[0]
+    band = age == age.min()
+    assert first["theta_lb"] == pytest.approx(theta[:, band].mean())
+    assert first["pred_rate"] == pytest.approx(
+        (p_recorded.mean(axis=0) * births)[band].sum() / births[band].sum()
+    )
+
+
+def test_compare_rejects_two_fits_of_one_variant(
+    three_variant_fits: Path, tmp_path: Path
+) -> None:
+    mod = load_script("compare_selection_variants")
+    first = next((three_variant_fits / "A/full").iterdir())
+    second = tmp_path / "second"
+    _build_minimal_fit(second, "A", seed=9)
+    with pytest.raises(SystemExit, match="Two fits of variant A"):
+        mod.main(["--fit-dirs", str(first), str(second)])
+
+
+def test_compare_rejects_fits_of_different_years(
+    three_variant_fits: Path, tmp_path: Path
+) -> None:
+    mod = load_script("compare_selection_variants")
+    _build_minimal_fit(
+        three_variant_fits / "D/full/20260420-000000", "D", seed=9, years=(2020, 2024)
+    )
+    out = tmp_path / "out"
+    with pytest.raises(SystemExit, match="differ in years"):
+        mod.main(["--root", str(three_variant_fits), "--output-dir", str(out)])
+    assert not out.exists()
 
 
 def test_compare_rejects_missing_config(tmp_path: Path) -> None:
