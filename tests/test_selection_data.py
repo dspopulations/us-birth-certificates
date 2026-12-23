@@ -1,8 +1,7 @@
 """Tests for ``selection.data.prepare_cells`` on a synthetic DuckDB.
 
-Mirrors ``tests/test_bayes_data.py``: the fixture builds a tiny in-memory
-(-ish) DuckDB with only the columns ``prepare_cells`` reads, so the tests
-don't depend on the 7 GB real database being present.
+The fixture writes a small DuckDB file with only the columns ``prepare_cells``
+reads, so the tests do not need the real database.
 """
 
 from __future__ import annotations
@@ -24,6 +23,10 @@ from dspopulations_us_birth_certificates.selection.data import (
     RACE_MAP,
     RACE_UNKNOWN_IDX,
     _largest_remainder_round,
+    age_band_case,
+    clamped_age_case,
+    maternal_age_band_index,
+    maternal_age_label,
 )
 
 
@@ -126,6 +129,21 @@ def test_prepare_cells_column_schema(tiny_db: Path) -> None:
     assert "n_region" not in cells.attrs
     assert cells.attrs["n_year"] == 9
     assert cells.attrs["year_range"] == (2016, 2024)
+
+
+def test_age_sql_agrees_with_the_python_rules_at_every_age() -> None:
+    ages = np.arange(10, 55)
+    with duckdb.connect() as con:
+        coded = con.execute(
+            f"SELECT {age_band_case('age')} AS band, {clamped_age_case('age')} AS single "
+            "FROM range(10, 55) AS t(age) ORDER BY age"
+        ).fetchnumpy()
+
+    np.testing.assert_array_equal(coded["band"], maternal_age_band_index(ages))
+    np.testing.assert_array_equal(coded["single"], np.clip(ages, 12, 50))
+    labels = [maternal_age_label(age) for age in coded["single"]]
+    assert labels[:4] == ["10-12", "10-12", "10-12", "13"]
+    assert labels[-6:] == ["49", "50+", "50+", "50+", "50+", "50+"]
 
 
 def test_largest_remainder_round_preserves_total() -> None:

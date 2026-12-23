@@ -1,5 +1,5 @@
 ---
-title: "Recorded Down syndrome live births, 1989–2024"
+title: "Recorded Down syndrome live births"
 
 date: last-modified
 date-format: "YYYY-MM-DD HH:mm:ss Z"
@@ -11,9 +11,15 @@ format:
     number-sections: true
     toc: true
     toc-depth: 2
-    code-links:
-      - repo
+    other-links:
+      - text: Source repository
+        href: https://github.com/dspopulations/us-birth-certificates
+        icon: github
 ---
+
+::: {.callout-note title="AI-assisted"}
+AI-assisted revision by Claude Code (Opus 5.6).
+:::
 
 ::: {.callout-note title="AI-assisted"}
 AI-assisted revision by Codex (GPT-6) on 7 October 2026.
@@ -25,6 +31,13 @@ Revised by a LLM-based AI tool (Codex/GPT-6) on 4 October 2026.
 
 ::: {.callout-note title="AI-assisted"}
 Drafted by a LLM-based AI tool (Claude Code/Opus 4.8).
+:::
+
+::: {.callout-important title="Local working file: do not publish"}
+The tables and figures can show counts from 1 to 9. The small-count rule does
+not allow such counts in published output. Keep this report, its images and its
+CSV files on your computer. See
+[small counts](https://github.com/dspopulations/us-birth-certificates/blob/main/docs/data-preparation.md#small-counts-in-published-tables).
 :::
 
 ::: {.callout-warning title="Preliminary output"}
@@ -55,6 +68,10 @@ def _table(csv: str) -> pd.DataFrame:
 
 def _pct(frac: float) -> str:
     return f"{frac * 100:.1f}%"
+
+
+def _years(since: int = 0, until: int = 9999) -> str:
+    return f"{max(config['year_min'], since)}–{min(config['year_max'], until)}"
 ```
 
 ```{python}
@@ -75,9 +92,10 @@ Markdown(
 The plots show annual counts and rates from the current run. "Pending" (`P`)
 begins in 2004. The confirmed-only line avoids that added category but remains
 subject to changes in ascertainment. Revised-certificate coverage was complete
-in 2016; the shaded 2003–2013 band marks the earlier transition years.
+in 2016. A shaded band marks the earlier transition years, 2003 to 2013, where
+the report covers them.
 
-![Recorded DS live births by confirmation status, with the confirmed-only line and the 2003–2013 transition band.](recorded_confirmed_pending.png){#fig-confirmed-pending .lightbox fig-align="center"}
+![Recorded DS live births by confirmation status, with the confirmed-only line and any transition years shaded.](recorded_confirmed_pending.png){#fig-confirmed-pending .lightbox fig-align="center"}
 
 ![Recorded DS per 10,000 live births. The rate reflects both true prevalence and recording.](recorded_rate_per_10k.png){#fig-rate .lightbox fig-align="center"}
 
@@ -140,14 +158,21 @@ describe the current run's birth cohort.
 
 ![Recorded DS births by maternal race / Hispanic origin (5-category; multi-race is identifiable only from 2014 and is not shown here).](recorded_ds_by_race.png){#fig-race-share .lightbox fig-align="center"}
 
-Maternal education cannot be pooled across the 2003 certificate change (years of
-schooling pre-2003 vs attainment level 2003+), so it is shown as two panels.
+Certificates before 2003 give years of schooling. The later item gives the level
+attained. The two cannot be pooled, so each has its own panel. A report that
+starts after 2002 shows the later scheme only.
 
-![Maternal education of recorded DS births over time, two non-poolable schemes (years of schooling, 1989–2002; attainment level, 2014–2024), each collapsed to four bands.](recorded_ds_by_education.png){#fig-education .lightbox fig-align="center"}
+![Maternal education of recorded DS births over time, in four bands for each certificate scheme.](recorded_ds_by_education.png){#fig-education .lightbox fig-align="center"}
 
-![Marital status of recorded DS mothers: share married (`dmar`/`mar` coalesced).](recorded_ds_by_marital.png){#fig-marital .lightbox fig-align="center"}
+The share married uses births with a stated marital status. From 2017, NCHS cannot
+release this item for births in California or to California residents
+(NCHS user guide for 2017, page 57). The dashed line shows the share of recorded births with a stated
+status. A step in the married share in 2017 can come from this change in
+coverage.
 
-![Principal source of payment of recorded DS births over time (2014–2024).](recorded_ds_by_payer.png){#fig-payer .lightbox fig-align="center"}
+![Marital status of recorded DS mothers: share married, and share with a stated status (`dmar`/`mar` coalesced).](recorded_ds_by_marital.png){#fig-marital .lightbox fig-align="center"}
+
+![Principal source of payment of recorded DS births over time (`{python} _years(since=2014)`).](recorded_ds_by_payer.png){#fig-payer .lightbox fig-align="center"}
 
 # Pregnancy and infant characteristics
 
@@ -155,11 +180,11 @@ The plots compare birth weight, gestation and infant sex in recorded DS births
 and all births. These are 2003-certificate items
 (`DBIRWT`/`GESTAT10`/`CSEX` pre-2003 are not loaded), so these begin in 2003.
 
-![Birth weight: recorded DS vs all births (2003–2024).](recorded_ds_birthweight.png){#fig-birthweight .lightbox fig-align="center"}
+![Birth weight: recorded DS vs all births (`{python} _years(since=2003)`).](recorded_ds_birthweight.png){#fig-birthweight .lightbox fig-align="center"}
 
-![Gestational age: recorded DS vs all births (2003–2024).](recorded_ds_gestation.png){#fig-gestation .lightbox fig-align="center"}
+![Gestational age: recorded DS vs all births (`{python} _years(since=2003)`).](recorded_ds_gestation.png){#fig-gestation .lightbox fig-align="center"}
 
-![Infant sex: recorded DS births vs all births, share male (2003–2024).](recorded_ds_sex.png){#fig-sex .lightbox fig-align="center"}
+![Infant sex: recorded DS births vs all births, share male (`{python} _years(since=2003)`).](recorded_ds_sex.png){#fig-sex .lightbox fig-align="center"}
 
 ```{python}
 # | echo: false
@@ -185,7 +210,7 @@ necessarily lower bounds for all DS births. The cyanotic-heart-disease checkbox
 is narrower than all congenital heart defects, so an all-defect clinical estimate
 is not a like-for-like benchmark.
 
-![Co-occurring conditions among recorded DS births (2014–2024, % of the Y/N base).](recorded_ds_co_occurring.png){#fig-co-occurring .lightbox fig-align="center"}
+![Co-occurring conditions among recorded DS births (`{python} _years(since=2014)`, % of the Y/N base).](recorded_ds_co_occurring.png){#fig-co-occurring .lightbox fig-align="center"}
 
 ```{python}
 # | echo: false
@@ -197,7 +222,7 @@ _co[["condition", "pct"]].rename(
 ).set_index("Condition")
 ```
 
-![Newborn morbidity among recorded DS births over time (2014–2024).](recorded_ds_morbidity.png){#fig-morbidity .lightbox fig-align="center"}
+![Newborn morbidity among recorded DS births over time (`{python} _years(since=2014)`).](recorded_ds_morbidity.png){#fig-morbidity .lightbox fig-align="center"}
 
 # Limitations
 

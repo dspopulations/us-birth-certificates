@@ -29,15 +29,15 @@ from dspopulations_us_birth_certificates.selection.recording_anchor import ANCHO
 DEGRAAF_TAIL_FIRST_YEAR = 2020
 
 # de Graaf column I (est_true_prev_per10k) per 10k, named races idx 0-4, years 2020-2024.
-DEGRAAF_TAIL_PREV = np.array([
-    [ 12.4319,  11.3905,  11.2943,  11.4340,  11.6691],  # NH White
-    [ 13.6380,  12.4423,  13.5157,  13.4767,  12.6935],  # NH Black
-    [ 11.6191,  13.2603,  17.1110,  16.4000,  11.2217],  # NH AIAN
-    [  6.7667,   7.6820,   9.4830,   8.8002,   7.3908],  # NH Asian/Pacific Islander
-    [ 17.2164,  17.2285,  15.1253,  15.7403,  15.7403],  # Hispanic
-])
-
-DEGRAAF_TAIL_YEARS = tuple(y for y in ANCHOR_YEARS if y >= DEGRAAF_TAIL_FIRST_YEAR)
+DEGRAAF_TAIL_PREV = np.array(
+    [
+        [12.4319, 11.3905, 11.2943, 11.4340, 11.6691],  # NH White
+        [13.6380, 12.4423, 13.5157, 13.4767, 12.6935],  # NH Black
+        [11.6191, 13.2603, 17.1110, 16.4000, 11.2217],  # NH AIAN
+        [6.7667, 7.6820, 9.4830, 8.8002, 7.3908],  # NH Asian/Pacific Islander
+        [17.2164, 17.2285, 15.1253, 15.7403, 15.7403],  # Hispanic
+    ]
+)
 
 
 def apply_degraaf_tail(prev_full: np.ndarray) -> np.ndarray:
@@ -45,8 +45,8 @@ def apply_degraaf_tail(prev_full: np.ndarray) -> np.ndarray:
 
     Replaces the 2020-2024 columns of the five named de Graaf races (idx 0-4) with
     ``DEGRAAF_TAIL_PREV``; all other cells (2016-2019, Unknown/Multi-race rows) are left
-    untouched. Operates on the full ``[N_RACE, len(ANCHOR_YEARS)]`` surface, before any
-    ``[:, :n_year]`` slice.
+    untouched. Pass the full ``[N_RACE, len(ANCHOR_YEARS)]`` surface. Select the fitted
+    years afterwards with ``model.year_slice_for_anchor``.
     """
     prev_full = np.asarray(prev_full, dtype=float)
     tail_cols = [j for j, y in enumerate(ANCHOR_YEARS) if y >= DEGRAAF_TAIL_FIRST_YEAR]

@@ -8,32 +8,21 @@ AI-assisted by Claude Code (Opus 5.6).
 
 from __future__ import annotations
 
-import importlib.util
 import json
-import sys
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 import pytest
+from dse_research_utils.metadata.provenance import sha256_file
 
-from dspopulations_us_birth_certificates.ingest.layouts import sha256
+from .script_loading import load_script
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-SCRIPT_PATH = REPO_ROOT / "scripts" / "adjust_registry_series_for_age.py"
 NOTE_DATA = REPO_ROOT / "notes" / "data" / "20261223-registry-age-adjustment"
 
 
-def _load():
-    spec = importlib.util.spec_from_file_location("registry_age", SCRIPT_PATH)
-    assert spec and spec.loader
-    module = importlib.util.module_from_spec(spec)
-    sys.modules["registry_age"] = module
-    spec.loader.exec_module(module)
-    return module
-
-
-script = _load()
+script = load_script("adjust_registry_series_for_age")
 
 # Exact counts fit perfectly, and statsmodels warns about that.
 EXACT_COUNTS = pytest.mark.filterwarnings("ignore:Perfect separation")
@@ -152,6 +141,6 @@ def test_rebuilt_births_match_the_states_that_publish_them():
 def test_retained_tables_match_their_manifest():
     manifest = json.loads((NOTE_DATA / "manifest.json").read_text())
     for name, digest in manifest["artefact_sha256"].items():
-        assert sha256(NOTE_DATA / name) == digest
+        assert sha256_file(NOTE_DATA / name) == digest
     for path, digest in manifest["input_sha256"].items():
-        assert sha256(REPO_ROOT / path) == digest
+        assert sha256_file(REPO_ROOT / path) == digest

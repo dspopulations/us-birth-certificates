@@ -43,6 +43,9 @@ ESTIMATED_COLOUR = CHART_COLOURS[2]
 NATURAL_COLOUR = CHART_COLOURS[0]
 """Expected DS live births without prenatal screening or termination."""
 
+AFTER_REDUCTION_COLOUR = CHART_COLOURS[4]
+"""Expected DS live births from the age-risk curve, less a supplied reduction."""
+
 DETECTION_COLOUR = CHART_COLOURS[0]
 """Prenatal screening detection."""
 

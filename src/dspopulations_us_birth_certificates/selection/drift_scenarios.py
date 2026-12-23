@@ -21,6 +21,7 @@ evidence that recording can fall, not a national recording trend.
 from __future__ import annotations
 
 import math
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -29,6 +30,10 @@ import pandas as pd
 import xarray as xr
 
 from dspopulations_us_birth_certificates.intervals import DEFAULT_ETI_PROB
+from dspopulations_us_birth_certificates.selection.batch_runs import (
+    argument_list,
+    set_options,
+)
 from dspopulations_us_birth_certificates.selection.core_reduction import (
     DEFAULT_RECORDING_S_DRIFT_SIGMA,
 )
@@ -128,7 +133,7 @@ def fit_arguments(
     years: tuple[int, int] = DEFAULT_YEARS,
     profile: str = "reporting",
     random_seed: int = 47,
-    overrides: dict[str, object] | None = None,
+    overrides: Mapping[str, object] | None = None,
 ) -> list[str]:
     """Arguments for ``scripts/fit_core_reduction_model.py``, without output paths."""
     args = [
@@ -144,12 +149,7 @@ def fit_arguments(
     ]
     if scenario.forecast_flat:
         args.append("--anchor-forecast-flat")
-    for flag, value in (overrides or {}).items():
-        if value is True:
-            args.append(flag)
-        elif value not in (None, False):
-            args.extend([flag, str(value)])
-    return args
+    return args + argument_list(set_options(overrides or {}))
 
 
 def summarise_run(

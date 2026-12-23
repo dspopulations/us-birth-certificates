@@ -1,9 +1,8 @@
 """Abstract pipeline that orchestrates one model run.
 
-``EstimatorPipeline`` defines the sequence of steps — each a method that
-reads and writes ``self.context`` (a ``ModelFitContext``). Subclasses
-(``LGBMClassifierPipeline``, future sklearn wrappers) override
-``configure_estimator``, ``train_fold``, and ``train_final``.
+``EstimatorPipeline`` defines the sequence of steps. Each step is a method that
+reads and writes ``self.context`` (a ``ModelFitContext``). A subclass such as
+``LGBMClassifierPipeline`` supplies ``train_final`` and the prediction hooks.
 
 Every step is individually callable so a notebook or a test can drive the
 pipeline at any granularity. ``fit()`` is the full-run convenience.
@@ -11,9 +10,7 @@ pipeline at any granularity. ``fit()`` is the full-run convenience.
 
 from __future__ import annotations
 
-import json
 import logging
-import subprocess
 from abc import ABC, abstractmethod
 from pathlib import Path
 from typing import Any
@@ -39,6 +36,11 @@ from dspopulations_us_birth_certificates import (
     stats_utils,
 )
 from dspopulations_us_birth_certificates.explain import calibration, shap_analysis
+from dspopulations_us_birth_certificates.file_io import (
+    write_atomically,
+    write_csv,
+    write_json,
+)
 from dspopulations_us_birth_certificates.models.common import (
     ModelConfig,
     ModelFitContext,
@@ -132,11 +134,16 @@ class EstimatorPipeline(ABC):
         return df
 
     def prepare_features(self, df: pd.DataFrame) -> None:
-        """Populate ``X_train/y_train/X_valid/y_valid`` on the context.
+        """Split ``df`` into training and validation rows on the context.
 
-        The validation split is used for LightGBM early stopping and reported metrics.
-        When ``scripts/fit_model.py --optimize`` is used, Optuna also uses the same
-        deterministic split unless a future cross-validation path replaces it.
+        The seed picks row positions. The same seed therefore gives the same
+        births only when ``df`` has the same rows in the same order, which
+        ``load_predictors_data`` ensures. ``valid_ids`` keeps the identity of
+        the validation births.
+
+        Early stopping, the reported metrics and any Optuna search all use the
+        validation rows. ``scripts/evaluate_classifier.py`` holds test rows out
+        of every training decision.
         """
         cli_output.section("Prepare features")
         cfg = self.context.config
@@ -173,6 +180,7 @@ class EstimatorPipeline(ABC):
         self.context.y_train = y_train
         self.context.X_valid = X_valid
         self.context.y_valid = y_valid
+        self.context.valid_ids = df.loc[X_valid.index, "id"]
 
         cli_output.print_split_summary(X_train, X_valid, y_train, y_valid)
         if cfg.train_config.get("hyperparameter_tuning_uses_validation_split"):
@@ -184,32 +192,17 @@ class EstimatorPipeline(ABC):
     # ---- training ------------------------------------------------------------
 
     @abstractmethod
-    def configure_estimator(self) -> Any:
-        """Return a fresh, unfitted estimator configured for this variant."""
-
-    @abstractmethod
-    def train_fold(self, fold_idx: int) -> Any:
-        """Train one fold's estimator and append it to ``context.fold_models``."""
-
-    @abstractmethod
     def train_final(self) -> Any:
         """Fit the final estimator on all training data for artefact export."""
-
-    def cross_validate(self) -> None:
-        """Run k-fold CV using ``run_config.cv_splits``.
-
-        Not yet implemented; the single train/valid split from
-        ``prepare_features`` is used instead. Tracked for a follow-up.
-        """
-        raise NotImplementedError(
-            "cross_validate is not implemented yet; "
-            "prepare_features's single stratified split is used instead."
-        )
 
     # ---- evaluation ----------------------------------------------------------
 
     def compute_metrics(self) -> None:
-        """Compute AP, log-loss, Brier, ROC-AUC, P@K, tail calibration."""
+        """Score the validation rows and record their role in training.
+
+        ``validation_independent_of_hyperparameter_tuning`` is false unless the
+        caller states otherwise in ``train_config``.
+        """
         cli_output.section("Compute metrics")
         ctx = self.context
         if ctx.final_model is None:
@@ -236,7 +229,7 @@ class EstimatorPipeline(ABC):
             ),
             "validation_independent_of_hyperparameter_tuning": bool(
                 train_config.get(
-                    "validation_independent_of_hyperparameter_tuning", True
+                    "validation_independent_of_hyperparameter_tuning", False
                 )
             ),
         }
@@ -248,7 +241,12 @@ class EstimatorPipeline(ABC):
         cli_output.print_metrics_table(metrics)
 
     def permutation_importance_analysis(self) -> None:
-        """Populate ``context.permutation_importance``."""
+        """Estimate the fall in validation average precision for each feature.
+
+        The features are permuted in the enriched sample from
+        ``build_explain_set``. Its weights make the scores estimate the average
+        precision on the whole validation set.
+        """
         cli_output.section("Permutation importance")
         ctx = self.context
         if ctx.final_model is None:
@@ -256,11 +254,12 @@ class EstimatorPipeline(ABC):
                 "train_final() must run before permutation_importance_analysis()."
             )
 
-        X_eval, y_eval = ml_utils.build_explain_set(
+        X_eval, y_eval, weights = ml_utils.build_explain_set(
             ctx.final_model,
             ctx.X_valid,
             ctx.y_valid,
             list(ctx.config.categorical_features),
+            return_weights=True,
         )
         model_wrapped = ml_utils.LGBMEstimator(ctx.final_model)
         # Derive n_jobs from the model's train_config when set; otherwise let
@@ -279,7 +278,7 @@ class EstimatorPipeline(ABC):
 
         cli_output.info(
             f"Permuting {X_eval.shape[1]} features × 20 repeats "
-            f"on {len(X_eval):,} rows "
+            f"on {len(X_eval):,} rows weighted to {weights.sum():,.0f} "
             f"(n_jobs={n_jobs or 'auto'})"
         )
 
@@ -291,6 +290,7 @@ class EstimatorPipeline(ABC):
             n_repeats=20,
             n_jobs=n_jobs,
             random_state=ctx.run_config.random_seed,
+            sample_weight=weights,
         )
         ctx.permutation_importance = {
             "result": result,
@@ -312,6 +312,7 @@ class EstimatorPipeline(ABC):
             groups,
             n_repeats=5,
             random_state=ctx.run_config.random_seed,
+            sample_weight=weights,
         )
         grouped_df = feature_groups.annotate_grouped_importance(grouped_df)
         ctx.permutation_importance.update(
@@ -381,26 +382,32 @@ class EstimatorPipeline(ABC):
         cli_output.info(f"Writing to [blue]{out}[/blue] (plots={save_plots})")
 
         # Config + metrics
-        (out / "config.json").write_text(json.dumps(ctx.config.to_dict(), indent=2))
-        (out / "metrics.json").write_text(json.dumps(ctx.metrics, indent=2))
+        write_json(ctx.config.to_dict(), out / "config.json")
+        write_json(ctx.metrics, out / "metrics.json")
 
         # Model
         if ctx.final_model is not None and ctx.best_iteration is not None:
-            self._save_final_model(out / "model.txt")
+            write_atomically(out / "model.txt", self._save_final_model)
 
-        # Validation predictions
+        # Validation predictions. ``id`` lets a later run check that it scores
+        # the same births.
         if ctx.p_valid is not None:
-            pd.DataFrame(
+            predictions = pd.DataFrame(
                 {
+                    "id": np.asarray(ctx.valid_ids),
                     "y_true": np.asarray(ctx.y_valid),
                     "p_pred": np.asarray(ctx.p_valid),
                 }
-            ).to_parquet(out / "predictions_valid.parquet", index=False)
+            )
+            write_atomically(
+                out / "predictions_valid.parquet",
+                lambda path: predictions.to_parquet(path, index=False),
+            )
 
         # Built-in gain importance
         imp = self._gain_importance()
         if imp is not None:
-            imp.to_csv(out / "feature_importance_gain.csv", index=False)
+            write_csv(imp, out / "feature_importance_gain.csv")
             cli_output.print_gain_importance(imp)
 
         # Calibration tables
@@ -408,31 +415,31 @@ class EstimatorPipeline(ABC):
             pr = calibration.precision_recall_at_k(
                 np.asarray(ctx.y_valid), np.asarray(ctx.p_valid)
             )
-            pr.to_csv(out / "precision_recall_at_k.csv", index=False)
+            write_csv(pr, out / "precision_recall_at_k.csv")
             tail = calibration.tail_calibration_table(
                 np.asarray(ctx.y_valid), np.asarray(ctx.p_valid)
             )
-            tail.to_csv(out / "calibration_tail.csv", index=False)
+            write_csv(tail, out / "calibration_tail.csv")
 
         # Permutation importance
         if ctx.permutation_importance is not None:
             result = ctx.permutation_importance["result"]
             X_eval = ctx.permutation_importance["X_eval"]
             perm_df = _permutation_importance_frame(result, X_eval)
-            perm_df.to_csv(out / "permutation_importance.csv", index=False)
+            write_csv(perm_df, out / "permutation_importance.csv")
 
             grouped_df = ctx.permutation_importance.get("group_permutation_importance")
             if grouped_df is not None:
-                feature_groups.grouped_importance_to_csv_frame(grouped_df).to_csv(
+                write_csv(
+                    feature_groups.grouped_importance_to_csv_frame(grouped_df),
                     out / "grouped_permutation_importance.csv",
-                    index=False,
                 )
 
             groups = ctx.permutation_importance.get("feature_groups")
             if groups is not None:
-                feature_groups.feature_groups_summary_frame(groups).to_csv(
+                write_csv(
+                    feature_groups.feature_groups_summary_frame(groups),
                     out / "feature_groups.csv",
-                    index=False,
                 )
 
         # SHAP
@@ -449,7 +456,7 @@ class EstimatorPipeline(ABC):
                 + list(ctx.config.numeric_features)
             )
             shap_df = shap_analysis.shap_importance(ctx.shap_explanation, feature_names)
-            shap_df.to_csv(out / "shap_importance.csv", index=False)
+            write_csv(shap_df, out / "shap_importance.csv")
 
         # Plots
         if save_plots:
@@ -472,39 +479,21 @@ class EstimatorPipeline(ABC):
         self,
         render: bool = False,
         template_path: Path | None = None,
-    ) -> None:
-        """Copy the Quarto template into the run dir; render it if requested.
+    ) -> bool:
+        """Copy the Quarto template into the run directory and render it on request.
 
-        Non-rendering is cheap and always safe — the ``index.qmd`` ends up
-        alongside the run's artefacts so the report can be rendered later.
-        ``render=True`` invokes the ``quarto`` CLI; misses the CLI are
-        logged rather than raised so the pipeline run still completes.
+        Returns ``False`` when a requested render failed. The failure is
+        logged, not raised, because the run's other artefacts are complete.
         """
         cli_output.section("Report")
         from dspopulations_us_birth_certificates import reporting
 
-        tpl = template_path or reporting.DEFAULT_TEMPLATE
-        try:
-            qmd = reporting.copy_template(self.context, tpl)
-        except FileNotFoundError as exc:
-            cli_output.warning(f"Skipping report: {exc}")
-            logger.warning("Skipping report: %s", exc)
-            return
-
-        cli_output.success(f"Copied template to {qmd}")
-
-        if render:
-            try:
-                reporting.render_quarto_report(qmd)
-                cli_output.success("Quarto render complete")
-            except (FileNotFoundError, subprocess.CalledProcessError) as exc:
-                # Expected operational failures (missing CLI, non-zero exit)
-                # are logged but don't fail the run. Any other exception is
-                # programmer error and should surface.
-                cli_output.warning(f"Quarto render failed: {exc}")
-                logger.warning("Quarto render failed: %s", exc)
-        else:
+        qmd = reporting.stage_template(
+            template_path or reporting.DEFAULT_TEMPLATE, self.context.output_dir
+        )
+        if qmd is not None and not render:
             cli_output.info(f"To render: [blue]quarto render {qmd}[/blue]")
+        return reporting.render_report(qmd, do_render=render)
 
     # ---- convenience ---------------------------------------------------------
 

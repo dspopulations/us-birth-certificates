@@ -1,9 +1,12 @@
 > [!NOTE]
+> AI-assisted revision by Claude Code (Opus 5.6).
+
+> [!NOTE]
 > AI-assisted draft by Claude Code (Opus 5.5).
 
 # Plan for refitting the DSP models
 
-Drafted on 19 December 2026. Phases 0 to 2 ran on 19 December 2026. DSP003 was fitted again on 20 December after a gradient fix, and phases 3 and 4 ran the same day. The [refit note](../notes/20261219-dsp-refits.md) records the results. The decisions below remain open.
+Drafted on 19 December 2026. Phases 0 to 2 ran on 19 December 2026. DSP003 was fitted again on 20 December after a gradient fix, and phases 3 and 4 ran the same day. The [refit note](../notes/20261219-dsp-refits.md) records the results. The plan below is kept as written before the runs. Only its [decisions](#decisions-before-the-runs) remain open.
 
 ## Why refit
 
@@ -113,6 +116,7 @@ Report every scenario separately. The outer range of a grid is not a credible in
 - **Which observation scale to report.** The fit command asks for the chosen value to be stated. The default 0.05 is not a measured source uncertainty.
 - **Which recorded cases count.** Use all recorded flags, or confirmed flags only.
 - **Whether to calibrate on the real design.** The DSP simulation check uses a small synthetic design. The state ratio model's calibration on its real design found that one form of the model often failed to sample. A similar check for DSP008 and DSP009 would need a change to `simulation_design()`.
+- **Which year starts the wider reduction prior (added on 23 December 2026).** DSP001 to DSP006 use the wider prior from 2020. The reduction-rate CSV's 2019 value also lies on its extrapolated line. The next refit should state whether the wider prior starts in 2019.
 
 ## Known limits
 

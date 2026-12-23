@@ -7,12 +7,18 @@
 *.pdf
 *.parquet
 *.db
+*.duckdb
 *.sas7bdat
+# Record-level SPSS exports (scripts/export_spss.py) and compressed copies.
+*.sav
+*.zip
+*.csv.gz
 # CDC source archives, incomplete imports and private validation evidence.
 /data/raw/
 /data/staging/
-*.db.wal
+*.wal
 *.db.tmp/
+*.duckdb.tmp/
 # Collaborators' working spreadsheets. Extract them to aggregate CSVs instead
 # (see scripts/extract_degraaf_surveillance.py); use `git add -f` to track one
 # deliberately.

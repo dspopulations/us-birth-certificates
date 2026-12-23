@@ -21,29 +21,34 @@ script:
 A falling ratio means fewer cases found at each age. It does not say whether
 fewer babies were born with Down syndrome or programmes found fewer of them.
 Texas counts stillbirths and terminations as well as live births.
+
+Trend intervals use the t distribution with the residual degrees of freedom.
+They are widened by the Pearson dispersion when that is above one.
 """
 
 from __future__ import annotations
 
 import argparse
-import json
-import platform
 from collections.abc import Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
-import statsmodels.api as sm
 from dse_research_utils.environment.setup import init_script
-from dse_research_utils.metadata.provenance import git_snapshot, package_versions
 from scipy import stats
 
-from dspopulations_us_birth_certificates.file_io import (
-    write_atomically,
-    write_text_atomically,
+from dspopulations_us_birth_certificates.file_io import write_csv, write_json
+from dspopulations_us_birth_certificates.provenance import (
+    artefact_hashes,
+    code_hashes,
+    file_hashes,
+    run_facts,
 )
-from dspopulations_us_birth_certificates.ingest.layouts import sha256
+from dspopulations_us_birth_certificates.recorded_trends import (
+    pearson_dispersion,
+    poisson_fit,
+)
 
 NOTE_DATA = Path("notes/data")
 DATA = NOTE_DATA / "20261223-registry-age-adjustment"
@@ -75,10 +80,6 @@ END_YEARS = range(2019, 2024)
 CHECK_PERIODS = ((2010, 2022), (2016, 2022), (2015, 2020))
 WINDOWS = ((2014, 2018), (2018, 2022))
 NATIONAL_YEARS = range(2016, 2025)
-
-
-def save_csv(frame: pd.DataFrame, out: Path, name: str) -> None:
-    write_atomically(out / name, lambda path: frame.to_csv(path, index=False))
 
 
 def derived_births(birth_rates: pd.DataFrame, women: pd.DataFrame) -> pd.DataFrame:
@@ -170,14 +171,13 @@ def yearly_index(
 def fit_trend(frame: pd.DataFrame, offset: pd.Series) -> dict[str, float]:
     """Yearly change from a log-linear count model, with one level per state.
 
-    The interval widens when counts vary more than chance alone would give.
+    The interval widens when counts vary more than chance alone would give. Its
+    limits use the t distribution with the residual degrees of freedom.
     """
     design = pd.get_dummies(frame["state"], dtype=float)
     design["year"] = frame["year"] - frame["year"].mean()
-    fit = sm.GLM(
-        frame["cases"], design, family=sm.families.Poisson(), offset=np.log(offset)
-    ).fit()
-    dispersion = float(fit.pearson_chi2 / fit.df_resid)
+    fit = poisson_fit(frame["cases"], design, offset)
+    dispersion = float(pearson_dispersion(fit))
     half = (
         float(stats.t.ppf(0.975, fit.df_resid))
         * float(fit.bse["year"])
@@ -302,7 +302,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         UTC
     ).strftime("%Y%m%dT%H%M%SZ")
     out.mkdir(parents=True, exist_ok=False)
-    hashes = {str(path): sha256(path) for path in INPUTS.values()}
+    hashes = file_hashes(INPUTS.values())
     frames = {name: pd.read_csv(p, low_memory=False) for name, p in INPUTS.items()}
 
     derived = derived_births(frames["birth_rates"], frames["women"])
@@ -326,21 +326,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         "national_totals.csv": totals,
     }
     for name, frame in outputs.items():
-        save_csv(frame, out, name)
+        write_csv(frame, out / name)
 
-    snapshot = git_snapshot(Path.cwd())
     manifest = {
         "ai_assisted": "Claude Code (Opus 5.6)",
         "generated_at": datetime.now(UTC).isoformat(),
-        "git_commit": snapshot.commit,
-        "git_dirty": snapshot.dirty,
-        "python": platform.python_version(),
-        "packages": package_versions(["numpy", "pandas", "scipy", "statsmodels"]),
-        "code_sha256": {
-            "scripts/adjust_registry_series_for_age.py": sha256(
-                Path(__file__).resolve()
-            )
-        },
+        **run_facts(["numpy", "pandas", "scipy", "statsmodels"]),
+        "code_sha256": code_hashes(__file__),
         "input_sha256": hashes,
         "main_period": {
             "years": list(MAIN_PERIOD),
@@ -355,9 +347,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         "fixed_rates": OWN_RATES,
         "intervals": "Log-linear Poisson models with one level per state. Standard errors are multiplied by the square root of the dispersion when it is above 1. Limits use the t distribution. They cover variation in counts, not differences between these states and others.",
         "small_cells": "Yearly state totals that each registry publishes. No case counts by age.",
-        "artefact_sha256": {p.name: sha256(p) for p in sorted(out.glob("*.csv"))},
+        "artefact_sha256": artefact_hashes(out),
     }
-    write_text_atomically(out / "manifest.json", json.dumps(manifest, indent=2) + "\n")
+    write_json(manifest, out / "manifest.json")
 
     with pd.option_context("display.width", 220, "display.max_columns", 30):
         for name, frame in outputs.items():

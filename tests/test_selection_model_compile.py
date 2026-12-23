@@ -12,15 +12,15 @@ import numpy as np
 import pandas as pd
 import pytest
 
-pytest.importorskip("pymc")
-
-from dspopulations_us_birth_certificates.selection import (  # noqa: E402
+from dspopulations_us_birth_certificates.selection import (
+    EDU_LEVELS,
+    RACE_LEVELS,
     TrueParams,
     build_model,
     simulate_cells,
     variant_C_default,
 )
-from dspopulations_us_birth_certificates.selection.model import (  # noqa: E402
+from dspopulations_us_birth_certificates.selection.model import (
     Spec,
     year_slice_for_anchor,
 )
@@ -30,9 +30,7 @@ N_YEAR = 9
 
 @pytest.fixture(scope="module")
 def tiny_cells() -> pd.DataFrame:
-    truth = TrueParams.from_priors(
-        variant_C_default(), n_year=N_YEAR, seed=0
-    )
+    truth = TrueParams.from_priors(variant_C_default(), n_year=N_YEAR, seed=0)
     cells = simulate_cells(
         truth,
         n_cells_per_month=2,
@@ -43,17 +41,11 @@ def tiny_cells() -> pd.DataFrame:
     return cells
 
 
-@pytest.mark.parametrize(
-    "spec", ["theta_only", "theta_s", "single_eta", "full"]
-)
-def test_build_model_and_prior_predict(
-    spec: Spec, tiny_cells: pd.DataFrame
-) -> None:
+@pytest.mark.parametrize("spec", ["theta_only", "theta_s", "single_eta", "full"])
+def test_build_model_and_prior_predict(spec: Spec, tiny_cells: pd.DataFrame) -> None:
     import pymc as pm
 
-    model = build_model(
-        tiny_cells, variant_C_default(), spec=spec, n_year=N_YEAR
-    )
+    model = build_model(tiny_cells, variant_C_default(), spec=spec, n_year=N_YEAR)
     with model:
         prior = pm.sample_prior_predictive(draws=5, random_seed=0)
 
@@ -84,9 +76,7 @@ def test_year_slice_for_anchor_aligns_subset_windows() -> None:
 
 def test_full_spec_has_detect_and_term(tiny_cells: pd.DataFrame) -> None:
     """Only the ``full`` spec should emit the decomposed eta_detect/eta_term."""
-    model = build_model(
-        tiny_cells, variant_C_default(), spec="full", n_year=N_YEAR
-    )
+    model = build_model(tiny_cells, variant_C_default(), spec="full", n_year=N_YEAR)
     named = {rv.name for rv in model.free_RVs}
     assert "eta_detect_int" in named
     assert "eta_term_int" in named
@@ -143,5 +133,30 @@ def test_theta_only_omits_eta_and_s(tiny_cells: pd.DataFrame) -> None:
     assert "theta_lb_age" in named
     assert "eta_detect_int" not in named
     assert "eta_term_int" not in named
-    assert "eta_int" not in named
-    assert "s_int" not in named
+    assert "reduction_int" not in named
+    assert "s_race_year" not in named
+
+
+@pytest.mark.parametrize("spec", ["single_eta", "full"])
+def test_prior_reduction_effects_keep_their_direction(spec: Spec) -> None:
+    """Groups with less screening and termination keep more expected live births."""
+    import pymc as pm
+
+    white, black = RACE_LEVELS.index("NH White"), RACE_LEVELS.index("NH Black")
+    college = EDU_LEVELS.index("Some college")
+    cells = pd.DataFrame(
+        {
+            "race_idx": [white, black, white, white],
+            "edu_idx": [college, college, 0, EDU_LEVELS.index("Master's+")],
+            "year_idx": 0,
+            "age_idx": 4,
+            "payer_idx": 0,
+            "N_cell": 1000,
+            "R_cell": 1,
+        }
+    )
+    model = build_model(cells, variant_C_default(), spec=spec, n_year=N_YEAR)
+    draws = np.asarray(pm.draw(model["p_ds_lb"], draws=500, random_seed=0))
+    reference, nh_black, least_education, most_education = draws.mean(axis=0)
+    assert nh_black > reference
+    assert least_education > reference > most_education

@@ -1,4 +1,7 @@
 > [!NOTE]
+> AI-assisted revision by Claude Code (Opus 5.6).
+
+> [!NOTE]
 > AI-assisted revision by Codex (GPT-6), 7 October 2026.
 
 > [!NOTE]
@@ -10,6 +13,8 @@
 
 Fit results below predate the [September model fixes](20260905-dsp-code-review-fixes.md). They have not been regenerated for this review. Use them to trace decisions, and refit before citing estimates or intervals.
 
+Status, 23 December 2026: the [December refits](20261219-dsp-refits.md) repeat the `DSP008` and `DSP009` fits. Their intervals are wider, because overlapping windows now share errors. No person has reviewed them.
+
 `DSP009` allows recording sensitivity to drift after the last year contributing to a surveillance window. With the latest window ending in 2020, drift begins in 2021. Its fixed innovation scale is a sensitivity choice, rather than a quantity identified from post-window certificate counts alone.
 
 ## Allocation scenarios and chain audit
@@ -20,6 +25,8 @@ Fit results below predate the [September model fixes](20260905-dsp-code-review-f
 | default drift `0.06` | Both, in the ratio of the drift SD to the anchor's state variances |
 | `--anchor-forecast-flat --recording-s-drift-sigma 0.20` | Recording |
 
+Chain means in the first long `DSP009` fit. Chain 1 reached a degenerate mode:
+
 | Quantity | Chains 0, 2, 3 | Chain 1 |
 | --- | ---: | ---: |
 | `anchor_obs_sigma` | `0.0125` | `0.8417` |
@@ -27,6 +34,8 @@ Fit results below predate the [September model fixes](20260905-dsp-code-review-f
 | `recording_s` | `0.3350` | `0.0060` |
 | `prevalence_year` 2004, per 10,000 | `12.69` | `720.9` |
 | `eta_year` 2004 | `0.702` | `39.88` |
+
+Log density at those means:
 
 | Component | Chains 0, 2, 3 | Chain 1 | Delta |
 | --- | ---: | ---: | ---: |
@@ -36,6 +45,8 @@ Fit results below predate the [September model fixes](20260905-dsp-code-review-f
 | `anchor_level_sigma` prior | `+3.51` | `-17.77` | `-21.27` |
 | `recording_s_logit` prior | `-1.15` | `-13.99` | `-12.84` |
 | **Total** | | | **`≈ -291`** |
+
+Chain audit across specifications, each with four chains of 4,000 draws:
 
 | Model | Drift | Observation SD | Prevalence tail | Verdict |
 | --- | --- | --- | --- | --- |
@@ -48,15 +59,21 @@ Fit results below predate the [September model fixes](20260905-dsp-code-review-f
 
 One original chain combined inflated surveillance uncertainty with a different prevalence/recording allocation. Aggregate summaries concealed the difference. Fixing surveillance observation uncertainty and adding a feasibility barrier improved that particular fit. Those results support checking chains separately, not assuming that every anchored fit has the same problem.
 
-The original log-density gap of about 194 corresponds to a very small density ratio, about `5e-85`. It is not zero at double precision. A lower-density region can still trap a sampler, so density comparisons do not replace sampling diagnostics.
+The degenerate mode lies about 291 log units below the main one, a density ratio of about `4e-127`. At `eta = 1` the feasibility barrier evaluates to about `exp(-194)`, or `5e-85`. Neither is zero at double precision. A lower-density region can still trap a sampler, so density comparisons do not replace sampling diagnostics.
+
+Correction, 23 December 2026: the paragraph above gave 194, the value for the barrier, as the gap between the modes.
 
 ## Original sensitivity results
 
+Surveillance observation SD fixed at `0.05`:
+
 | Fit | 2016-2024 total | 89% ETI | Width | vs. corner | MCSE |
 | --- | ---: | --- | ---: | ---: | ---: |
-| `DSP008`, all prevalence | `44,544` | `43,295`-`45,819` | `5.66%` |, | `5.6` |
+| `DSP008`, all prevalence | `44,544` | `43,295`-`45,819` | `5.66%` | n/a | `5.6` |
 | `DSP009`, drift `0.06` | `45,370` | `43,612`-`47,201` | `7.91%` | `+1.85%` | `7.6` |
 | `DSP009`, flat + `0.20`, all recording | `45,795` | `44,316`-`47,303` | `6.52%` | `+2.81%` | `6.2` |
+
+Recording and prevalence in the same three fits:
 
 | Fit | `s` revised | `s₂₀₂₄` / anchored | Prevalence 2024 vs 2018 | 2021-2024 subtotal |
 | --- | ---: | ---: | ---: | ---: |
@@ -64,9 +81,11 @@ The original log-density gap of about 194 corresponds to a very small density ra
 | `DSP009` drift `0.06` | `0.3364` | `0.9629` | `-1.68%` | `19,616` |
 | `DSP009` flat corner | `0.3364` | `0.9437` | `+0.18%` | `19,981` |
 
+Surveillance observation SD fixed at `0.10`:
+
 | Fit | 2016-2024 total | 89% ETI | Width | vs. corner | Prevalence 2024 vs 2018 |
 | --- | ---: | --- | ---: | ---: | ---: |
-| `DSP008`, all prevalence | `44,405` | `42,318`-`46,582` | `9.60%` |, | `-6.34%` |
+| `DSP008`, all prevalence | `44,405` | `42,318`-`46,582` | `9.60%` | n/a | `-6.34%` |
 | `DSP009`, drift `0.06` | `45,184` | `42,744`-`47,763` | `11.11%` | `+1.75%` | `-1.95%` |
 
 Allowing drift moved the historical mean total by about 1.8%. This is a change under an alternative assumption, not a measured bias of the constant-recording model. The counts after the final anchor constrain a prevalence/recording product. They cannot decide its allocation without additional information.

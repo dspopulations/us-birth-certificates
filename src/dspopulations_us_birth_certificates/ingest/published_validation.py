@@ -13,10 +13,10 @@ from dspopulations_us_birth_certificates.chance import get_ds_lb_nt_probability
 from dspopulations_us_birth_certificates.data_utils import required_row
 from dspopulations_us_birth_certificates.reference_data import reference_coverage
 
-from .database import MemoryMonitor, protect_output
+from .database import MemoryMonitor, accepted_build, protect_output
 from .layouts import CONFIG, Layout, identifier, sha256
 from .sources import save_json
-from .stored_validation import check_stored_source
+from .stored_validation import check_stored_source, file_facts
 
 
 def load_controls(layout: Layout) -> dict:
@@ -58,14 +58,13 @@ def validate_published(
     protect_output(candidate, baseline)
     controls = load_controls(layout)
     started = time.monotonic()
-    before_stat = baseline.stat()
-    before_hash = sha256(baseline)
+    before = file_facts(baseline)
     candidate_before = sha256(candidate)
     report: dict[str, Any] = {
         "year": layout.year,
         "validation_mode": "published_controls",
         "baseline_path": str(baseline.resolve()),
-        "baseline_sha256_before": before_hash,
+        "baseline_sha256_before": before[0],
         "candidate_path": str(candidate.resolve()),
         "controls_sha256": layout.source["controls_sha256"],
         "legacy_comparison": "not performed; current database has no 2025 source extract",
@@ -76,20 +75,7 @@ def validate_published(
     ):
         con.execute("SET memory_limit = ?", [memory_limit])
         con.execute("SET threads = ?", [threads])
-        build = json.loads(
-            required_row(
-                con.execute("SELECT state FROM __natality_build WHERE id=1").fetchone()
-            )[0]
-        )
-        if (
-            build["status"] != "source_validated"
-            or build["identity"]["layout_sha256"] != layout.digest
-            or build["identity"]["source"] != layout.source
-            or not build["identity"]["with_derivations"]
-        ):
-            raise ValueError(
-                "Candidate has not passed source validation with this reviewed layout and source"
-            )
+        build = accepted_build(con, layout)
         report["build_identity"] = build["identity"]
         report.update(check_stored_source(con, layout, candidate, build))
         field_checks = report["stored_fields_match_source_frequencies"]
@@ -155,14 +141,10 @@ def validate_published(
             for f in layout.fields
             if f["name"].startswith("f_")
         }
-    after_stat = baseline.stat()
-    report["baseline_sha256_after"] = sha256(baseline)
+    after = file_facts(baseline)
+    report["baseline_sha256_after"] = after[0]
     report["candidate_sha256"] = sha256(candidate)
-    report["baseline_unchanged"] = (
-        before_hash == report["baseline_sha256_after"]
-        and before_stat.st_size == after_stat.st_size
-        and before_stat.st_mtime_ns == after_stat.st_mtime_ns
-    )
+    report["baseline_unchanged"] = before == after
     report["passed"] = bool(
         report["baseline_unchanged"]
         and candidate_before == report["candidate_sha256"]

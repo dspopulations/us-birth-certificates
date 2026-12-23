@@ -22,11 +22,11 @@ The rules follow ``notes/20261217-state-surveillance-model-design.md``:
 - **Programmes.** A programme enters when the later release marks it
   statewide: its surveillance live births are within 5% of certificate births.
 - **Coverage of other totals.** An earlier or other total of such a programme
-  must cover the state too. This rule is not in the design note. When the
-  total's release gives a statewide status, that status decides. Otherwise
-  the repository holds no certificate births for its years, and the total
-  enters only when its live births per year lie within ``OTHER_TOTAL_BIRTHS_BAND``
-  of the later window's.
+  must cover the state too. The design note's status of 19 December 2026
+  records this rule. When the total's release gives a statewide status, that
+  status decides. Otherwise the repository holds no certificate births for its
+  years, and the total enters only when its live births per year lie within
+  ``OTHER_TOTAL_BIRTHS_BAND`` of the later window's.
 - **Changed definitions.** If the profiles record different outcomes or case
   finding in the two releases, the earlier window is dropped. A scenario keeps
   it.
@@ -258,7 +258,7 @@ def _flag(value: object) -> bool:
     raise ValueError(f"expected a true or false flag, got {value!r}")
 
 
-def _is_true(value: object) -> bool:
+def is_true(value: object) -> bool:
     """Read a true or false cell; a missing cell counts as false."""
     try:
         return _flag(value)
@@ -368,7 +368,7 @@ def _programme_type(profile: Any, label: str) -> dict[str, str]:
 def _window_row(total: Any, profile: Any, source_id: str) -> dict[str, Any]:
     code = str(total.geography_code)
     label = f"{source_id} {code}"
-    if _is_true(total.surveillance_cases_suppressed):
+    if is_true(total.surveillance_cases_suppressed):
         raise ValueError(f"{label}: the surveillance count is hidden")
     cases, births = total.surveillance_cases, total.surveillance_live_births
     if pd.isna(cases) or pd.isna(births) or cases < 0 or births <= 0:
@@ -414,7 +414,7 @@ def _coverage_reason(total: Any, window: Any, reference: Any) -> str | None:
     births per year are compared with those of ``reference``.
     """
     if not pd.isna(total.statewide):
-        return None if _is_true(total.statewide) else "not statewide"
+        return None if is_true(total.statewide) else "not statewide"
     low, high = OTHER_TOTAL_BIRTHS_BAND
     share = _births_per_year(window) / _births_per_year(reference)
     if not low <= share <= high:
@@ -466,7 +466,7 @@ def _surveillance_windows(
             left_out[code] = "not a state"
         elif code in rules.exclude:
             left_out[code] = "excluded by rule"
-        elif not _is_true(total.statewide) and code not in rules.include_partial:
+        elif not is_true(total.statewide) and code not in rules.include_partial:
             left_out[code] = "not statewide"
         if code in left_out:
             excluded.append(_excluded_row(total, source, left_out[code]))
@@ -543,8 +543,6 @@ def _surveillance_windows(
             "latent_years must cover every window; outside: "
             + ", ".join(sorted(set(outside["geography_code"])))
         )
-    if (windows.period_end < windows.period_start).any():
-        raise ValueError("a window ends before it starts")
     if windows.duplicated(["geography_code", "period_start", "period_end"]).any():
         raise ValueError("two totals of one programme cover the same period")
     windows["state_idx"] = windows["geography_code"].map(
@@ -773,7 +771,7 @@ def release_windows(
                 reason = "outside the modelled years"
             elif not in_fit and pd.isna(total.statewide):
                 reason = "statewide status unknown"
-            elif not in_fit and not _is_true(total.statewide):
+            elif not in_fit and not is_true(total.statewide):
                 reason = "not statewide"
             if reason is not None:
                 excluded.append(_excluded_row(total, source, reason))
@@ -895,7 +893,7 @@ def registry_years(
             year = int(row.period_start)
             cell = cells.loc[(code, year)]
             cases = row.surveillance_cases
-            if _is_true(row.surveillance_cases_suppressed) or pd.isna(cases):
+            if is_true(row.surveillance_cases_suppressed) or pd.isna(cases):
                 raise ValueError(f"{label} {year}: the registry count is missing")
             if cases < 0 or float(cases) != int(cases):
                 raise ValueError(f"{label} {year}: the count must be a whole number")
@@ -1002,6 +1000,7 @@ __all__ = [
     "WindowWeighting",
     "build_state_ratio_inputs",
     "input_paths",
+    "is_true",
     "load_state_ratio_inputs",
     "load_surveillance_frames",
     "off_diagonal",

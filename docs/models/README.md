@@ -66,7 +66,7 @@ The refits replace the August 2026 fits, which predate the September 2026 [code-
 
 ## Reduction-prior sensitivities
 
-DSP001–DSP006 use the reduction-rate CSV. Its source derivation is incomplete, and its extrapolated tail remains an assumption. The working logit standard deviations are 0.20 before 2020 and 0.45 from 2020. The [family review](../../notes/20260803-dsp-core-model-family-review.md) questions whether 2019 should also receive the wider prior.
+DSP001–DSP006 use the reduction-rate CSV. Its source derivation is incomplete, and its extrapolated tail remains an assumption. The working logit standard deviations are 0.20 before 2020 and 0.45 from 2020. The 2019 value also appears to be extrapolated. A line fitted to the CSV for 2008–2018 predicts 0.37237 for 2019, which is the value the CSV holds. The CSV then rises by the same slope, 0.00596 a year, to 2024. So the 2019 prior has the narrow width although its value is not from observed data. Whether the wider prior should start in 2019 is an [open decision](../../plans/2026-12-19-dsp-refits.md#decisions-before-the-runs) for the next refit.
 
 DSP004 exposes:
 
@@ -85,7 +85,7 @@ The default error correlation is derived from overlapping window weights. It rep
 The starting prevalence prior has median 0.0013 and log-scale standard deviation 0.25. The observation standard deviation is fixed at 0.05 by default. Neither scale is a measured source uncertainty. Vary them before reporting estimates. Estimating the observation scale can weaken the anchor and permit a high-prevalence, low-recording solution.
 
 ```bash
-uv run python scripts/fit_core_reduction_model.py DSP008 --years 2004-2024 --anchor-obs-sigma-fixed 0.10
+uv run python scripts/fit_core_reduction_model.py DSP008 --years 2004-2024 --profile reporting --draws 4000 --tune 4000 --target-accept 0.99 --anchor-obs-sigma-fixed 0.10
 uv run python scripts/audit_anchored_chain_health.py --strict
 ```
 
@@ -115,16 +115,16 @@ The pinned condition table supplies Texas surveillance trends for three controls
 A loading of one means equal changes in **log odds**, not equal proportional changes in sensitivity. `recording_s_panel_ratio` compares the final year with the panel reference year. It spans a different period from DSP009's drift ratio; compare annualised changes or counts on the same period.
 
 ```bash
-uv run python scripts/fit_core_reduction_model.py DSP010 --years 2004-2024 --panel-conditions-csv data/us-births-anomaly-panel-conditions-pinned.csv --panel-prevalence-trend-sigma 0 --tune 6000 --target-accept 0.995
+uv run python scripts/fit_core_reduction_model.py DSP010 --years 2004-2024 --profile reporting --panel-conditions-csv data/us-births-anomaly-panel-conditions-pinned.csv --panel-prevalence-trend-sigma 0 --draws 4000 --tune 6000 --target-accept 0.995 --random-seed 20260804
 ```
 
 This reproduces the historical specification's settings with the current code, not its historical results. Compare the default table, a non-zero shared prevalence trend and alternative loadings. More tuning may be needed even with no divergences. See the [panel design](../../notes/20260804-dsp010-anomaly-panel-recording-factor.md) and [trend-source check](../../notes/20260804-dsp010-control-prevalence-trend-pins.md).
 
 ## Race calibration remains unresolved
 
-The [race-surveillance audit](../../notes/20260803-dsp004-race-surveillance-audit.md) has one complete aligned window, centred on 2018. The estimate centred on 2016 needs years outside its frozen fit. The source pools numerator and denominator counts across each window; an equal-year mean of rates is not the same quantity.
+`scripts/audit_core_race_surveillance.py` compares race-specific surveillance windows with the saved DSP004 fit of 2016–2024. One window has every year in the fit. It is centred on 2018. The window centred on 2016 needs years before the fit starts. The source pools numerator and denominator counts across each window; an equal-year mean of rates is not the same quantity.
 
-Category mapping, denominator differences, source covariance and overlap with national evidence remain unresolved. The audit records `calibration_eligible=false`. Its comparisons do not establish temporal replication or authorise a race-specific calibration.
+Category mapping, denominator differences, source covariance and overlap with national evidence remain unresolved. The script writes `calibration_eligible=false` for every window. Its comparisons do not establish temporal replication or authorise a race-specific calibration. See the [audit note](../../notes/20260803-dsp004-race-surveillance-audit.md).
 
 ## State ratio model
 
@@ -147,13 +147,15 @@ certificate cases  ~ NegativeBinomial(births * m * r)
 The ratio is not recording sensitivity. It also reflects the outcomes a programme counts, its case finding, later diagnoses and wrong entries. For a state with no fitted programme, the certificate counts fix only the product `m*r`. Its ratio then rests on the assumption that it resembles the states with a programme.
 
 ```bash
-uv run python scripts/fit_state_ratio_model.py --draws 4000 --tune 2000 --target-accept 0.99
+uv run python scripts/fit_state_ratio_model.py
 uv run python scripts/fit_state_ratio_model.py --prior-only
 uv run python scripts/fit_state_ratio_model.py --keep-changed-definitions
 uv run python scripts/fit_state_ratio_model.py --help
 ```
 
-Use more draws and a higher target acceptance than the profile default, as the first command does. In the non-centred form the shared ratio level mixes slowly. In the centred form the spread of the ratio trend across states does. At the default settings a fit of either form can fail numerical validation by a narrow margin.
+The four state ratio commands keep 4,000 draws per chain after 2,000 tuning steps, at a target acceptance of 0.99. Other selection models use fewer draws by default. At those lower settings a fit of either form failed numerical validation by a narrow margin. In the non-centred form the shared ratio level mixes slowly. In the centred form the spread of the ratio trend across states does. `--draws`, `--tune` and `--target-accept` replace single settings.
+
+`--output-dir` must name a new or empty directory, so that two runs cannot mix. The status file, `validation.json` for the fit and `status.json` for the other commands, says `running` until the run ends. A run that stops on an error leaves `unfinished` and the reason. A run that is killed leaves `running`.
 
 `--level-form` chooses the variables the sampler moves for the state levels `a` and `c`. The model and its priors are the same in both forms, so only the quality of the sampling differs.
 
@@ -190,20 +192,20 @@ Intervals are 89% equal-tailed. The command returns a non-zero status when numer
 `scripts/check_state_ratio_heldout.py` runs six checks from the design note. Two fit the model without some counts and then predict them. Four share one fit of every count and compare it with counts that the fit did not read.
 
 ```bash
-uv run python scripts/check_state_ratio_heldout.py --draws 4000 --tune 2000 --target-accept 0.99
+uv run python scripts/check_state_ratio_heldout.py
 uv run python scripts/check_state_ratio_heldout.py --check leave-one-state-out --states TX MN
 uv run python scripts/check_state_ratio_heldout.py --check forward --last-year 2020
-uv run python scripts/check_state_ratio_heldout.py --check registries other-releases --draws 4000 --tune 2000 --target-accept 0.99
-uv run python scripts/check_state_ratio_heldout.py --check strata linked-studies --draws 4000 --tune 2000 --target-accept 0.99
+uv run python scripts/check_state_ratio_heldout.py --check registries other-releases
+uv run python scripts/check_state_ratio_heldout.py --check strata linked-studies
 ```
 
 The first command runs all six checks. `--check` takes one or more names.
 
-Use more draws and a higher target acceptance than the profile default, as the first command does. The spread terms mix slowly when a state's windows are withheld. With fewer draws a fit can fail numerical validation by a narrow margin.
+An unknown or repeated code in `--states` stops the run before the first fit. The leave-one-state-out and forward tables are saved after each fit, so a run that stops keeps the fits that finished.
 
 - **Leave one state out.** For each state with a fitted programme, the check withholds its surveillance windows and fits the rest. The fit still sees the state's certificate counts. It then treats the state as it treats a state with no programme. The check predicts the withheld surveillance counts. It tests the step from states with a programme to the rest.
 - **Forward in time.** The check fits certificate counts to 2020 and predicts the state counts for 2021–2024. It uses the 2018 and 2024 NBDPN releases, whose windows end by 2020. The main fit's later windows run to 2022 and would show the fit later cases. The check fits a model with a trend in each state's ratio and one with a constant ratio.
-- **Annual registries.** Texas, New York and Michigan publish a count for each year. The check fits every count once. It predicts each registry count for 2016 onwards, using the registry's own programme type. It compares the observed ratio of certificate prevalence to registry prevalence with the fitted ratio. It also compares the annual change of each series with the change the fit implies. A registry that prints no live births takes the state's certificate births.
+- **Annual registries.** Texas, New York and Michigan publish a count for each year. The check fits every count once. It predicts each registry count for 2016 onwards, using the registry's own programme type. It compares the observed ratio of certificate prevalence to registry prevalence with the fitted ratio. It also compares the annual change of each series with the change the fit implies. A registry that prints no live births takes the state's certificate births. The fit estimates the extra spread of surveillance counts from totals of four or five years, and the check applies it to one year. If the extra spread is independent between years, the intervals are too narrow.
 - **Other releases.** From the same fit, the check predicts the totals of the 2022 and 2024 NBDPN releases, whose periods are mostly 2014–2018 and 2016–2020. A programme outside the fit enters only when its release marks it statewide. A total of a fitted programme must cover the state, by the rule for the fit. On the tracked files this leaves out South Carolina's 2016–2020 total, which the 2024 release marks as not statewide. `--other-releases` names other releases.
 - **Strata.** The design writes this check for stage 2. Stage 1 has no term for maternal age or race, so the check asks whether one prevalence and one ratio per state also describe groups within a state. For maternal age, it predicts how each window's cases divide between mothers under 35 and mothers 35 or over. It uses the window's live births in each group and the rate ratio between the groups, pooled over the other states. It also compares the fit's prevalence with each programme's maternal ages. For race, it predicts how each state's certificate cases divide between non-Hispanic Black and non-Hispanic White mothers. With one ratio per state, that split follows from the groups' births and surveillance rates. The check sets the result beside the December estimate of 0.81.
 - **Linked studies.** Two studies linked certificates to the live-born cases a programme held, in metropolitan Atlanta (births 1995–2005) and in Florida (births 2007–2011). The check sets the fit's ratio for Georgia and Florida beside each study's certificate entries per case. The studies cover earlier years, so this tests plausibility only.
@@ -239,7 +241,7 @@ The run writes to `output/state_ratio/heldout/<timestamp>/`:
 | `strata/race_groups.csv` | Each programme's counts for the two race groups beside the predicted split |
 | `strata/race_summary.csv` | The pooled ratio for Black mothers relative to White mothers, its range under one ratio per state, and the December estimate |
 | `linked_studies/studies.csv` | Each study beside the fit's ratio for its state in the first and last years, for three programme types |
-| `*/fits.csv`, `status.json`, `manifest.json` | Numerical validation of each fit, and provenance |
+| `*/fits.csv`, `status.json`, `manifest.json` | Numerical validation of each fit with the reason for a failure, the status of the run, and provenance |
 
 Windows from one state share that state's errors, and so do its yearly counts. The standard error in `forward/comparison.csv` therefore treats states as the independent units. A fit that fails numerical validation stays in the tables and is named in `status.json`. The command then returns a non-zero status.
 
@@ -250,11 +252,11 @@ These checks test prediction. A forward check that favours the trend model shows
 `scripts/fit_state_ratio_scenarios.py` refits the model under the scenarios of check 12 of the design note. A scenario changes one rule or one part of the model. The script sets the fits side by side and compares each with the main fit. It never pools draws across scenarios.
 
 ```bash
-uv run python scripts/fit_state_ratio_scenarios.py --draws 4000 --tune 2000 --target-accept 0.99
+uv run python scripts/fit_state_ratio_scenarios.py
 uv run python scripts/fit_state_ratio_scenarios.py --scenario without-ma overlapping-windows
 ```
 
-`--scenario` takes one or more names. The main fit always runs, because every comparison needs it.
+`--scenario` takes one or more names. The main fit always runs, because every comparison needs it. The tables are saved after each fit.
 
 | Scenario | Change from the main fit |
 | --- | --- |
@@ -303,7 +305,7 @@ A scenario shows how far a result depends on a choice. It does not show which ch
 If the priors, the simulator, the model and the sampler agree, a true value is equally likely to take any rank. Each interval then holds the true value at its stated rate. The prior draws and the counts come from NumPy code that does not use the PyMC model, so the check also compares two implementations of the model.
 
 ```bash
-uv run python scripts/check_state_ratio_calibration.py --jobs 4 --draws 4000 --tune 2000 --target-accept 0.99
+uv run python scripts/check_state_ratio_calibration.py --jobs 4
 uv run python scripts/check_state_ratio_calibration.py --simulations 20 --first-simulation 200
 ```
 

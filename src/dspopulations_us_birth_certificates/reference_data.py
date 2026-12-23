@@ -37,6 +37,7 @@ def require_complete_estimates(
         )
 
 
+# Table, file, value columns, derived column and the SQL that recomputes it.
 REFERENCE_TABLES = (
     (
         "prevalence_year",
@@ -77,6 +78,12 @@ REFERENCE_TABLES = (
         None,
     ),
 )
+
+
+REFERENCE_FILES: dict[str, str] = {
+    table: filename for table, filename, *_ in REFERENCE_TABLES
+}
+"""The CSV file behind each reference table: every outside input to the import."""
 
 
 def reference_coverage(con: duckdb.DuckDBPyConnection, year: int) -> dict:

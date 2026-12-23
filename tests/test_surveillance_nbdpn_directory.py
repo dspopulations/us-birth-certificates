@@ -14,6 +14,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pandas as pd
+import pdfplumber
 import pytest
 
 from dspopulations_us_birth_certificates.surveillance import nbdpn_directory as nd
@@ -752,7 +753,9 @@ def test_cached_archive_directories(source_id):
 
 def test_cached_2017_page_without_heading():
     path = _cached("nbdpn_state_pdf", "nbdpn_2017_supplement_pdf")
-    profile = nd.read_profile_page(path, 145)
+    with pdfplumber.open(path) as pdf:
+        page = pdf.pages[144]
+        profile = nd.profile_from_words(nd.page_words(page), 145, float(page.width))
     assert profile is not None
     assert profile.heading == ""
     row = nd.profile_row("nbdpn_2017_supplement_pdf", profile)

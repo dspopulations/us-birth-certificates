@@ -12,12 +12,14 @@ PDFs. Tests that read a cached report skip when the file is absent.
 from __future__ import annotations
 
 from collections.abc import Iterable, Sequence
+from dataclasses import replace
 from functools import cache
 from pathlib import Path
 
 import pandas as pd
 import pytest
 
+from dspopulations_us_birth_certificates.surveillance import build
 from dspopulations_us_birth_certificates.surveillance import nbdpn_pdf as m
 from dspopulations_us_birth_certificates.surveillance.schema import validate_estimates
 from dspopulations_us_birth_certificates.surveillance.sources import (
@@ -742,8 +744,7 @@ def test_parse_pages_reads_a_supplement_programme():
     assert (age["period_start"], age["period_end"]) == (2016, 2020)
     assert "* Data for totals include unknown and/or other." in age["notes"]
 
-    assert m.table_total_differences(frame).empty
-    assert m.stratum_sum_problems(frame) == []
+    assert build.internal_checks(frame) == []
 
 
 def _all_states_pages() -> list[m.PageLayout]:
@@ -809,21 +810,30 @@ def test_parse_pages_reads_inline_cells_and_programme_comments():
     ]
 
 
-def test_table_total_differences_and_stratum_sums_flag_disagreements():
-    frame = m.parse_pages(_supplement_pages(), "test_source")
-    age_total = (frame["table_id"] == "maternal_age") & (frame["stratum"] == "all")
-    frame.loc[age_total, "cases"] = 191
-    differences = m.table_total_differences(frame)
-    assert list(differences["cases_race"]) == [190]
-    assert list(differences["cases_age"]) == [191]
+def test_a_table_without_a_down_syndrome_row_is_reported(monkeypatch):
+    table, comments = _all_states_pages()
+    # "Trisomy 21" becomes "Trisomy 18".
+    lines = [
+        m.Line(tuple(replace(w, text="18") if w.text == "21" else w for w in ln.words))
+        for ln in table.lines
+    ]
+    pages = [replace(table, lines=tuple(lines)), comments]
+    expected = {
+        "source_id": "test_source",
+        "check": "no_condition_row",
+        "detail": "KS 2018-2022 trisomy_21: no row in the maternal_age table, page 4",
+    }
+    issues: list[dict[str, str]] = []
+    assert m.parse_pages(pages, "test_source", issues).empty
+    assert issues == [expected]
+    with pytest.raises(ValueError, match="KS 2018-2022 trisomy_21: no row"):
+        m.parse_pages(pages, "test_source")
 
-    white = frame["stratum"] == "nh_white"
-    frame.loc[white, "live_births"] = 200000
-    frame.loc[white, "cases"] = 200
-    problems = m.stratum_sum_problems(frame)
-    assert len(problems) == 2
-    assert "counts sum to 280 > total 190" in problems[0]
-    assert "births sum to 285000 > total 190000" in problems[1]
+    reviewed = {"trisomy_21": frozenset({("test_source", "KS", "maternal_age")})}
+    monkeypatch.setattr(m, "TABLES_WITHOUT_ROW", reviewed)
+    issues.clear()
+    assert m.parse_pages(pages, "test_source", issues).empty
+    assert issues == []
 
 
 def _report_2012_pages(*, threshold_only: bool = False) -> list[m.PageLayout]:

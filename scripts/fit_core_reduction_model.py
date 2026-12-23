@@ -14,11 +14,16 @@ import duckdb
 import numpy as np
 
 from dspopulations_us_birth_certificates import PACKAGE_LIST, cli_output
+from dspopulations_us_birth_certificates.cli_args import year_range
+from dspopulations_us_birth_certificates.file_io import write_csv
 from dspopulations_us_birth_certificates.paths import resolve_output_root
+from dspopulations_us_birth_certificates.reporting import (
+    model_template,
+    render_report,
+    stage_template,
+)
 from dspopulations_us_birth_certificates.selection import (
     FitContext,
-    copy_docs_template,
-    render_report,
     sample,
     save_artefacts,
     save_summary,
@@ -67,25 +72,13 @@ from dspopulations_us_birth_certificates.selection.core_specification import (
     PanelSettings,
 )
 from dspopulations_us_birth_certificates.selection.fit_validation import (
-    validate_fit,
+    validate_or_record_failure,
     write_validation,
 )
 from dspopulations_us_birth_certificates.selection.priors import (
     FALSE_POSITIVE_RATE,
     logit,
 )
-
-
-def _parse_years(raw: str | None, fallback: tuple[int, int]) -> tuple[int, int]:
-    if raw is None:
-        return fallback
-    try:
-        lo, hi = raw.split("-", 1)
-        return int(lo), int(hi)
-    except ValueError as exc:
-        raise argparse.ArgumentTypeError(
-            f"--years expects 'YYYY-YYYY', got {raw!r}"
-        ) from exc
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -102,8 +95,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--profile", default="dev", choices=("dev", "reporting"))
     p.add_argument(
         "--years",
-        default=None,
-        help="Year range as 'YYYY-YYYY'. Defaults to 2016-2024.",
+        dest="year_range",
+        type=year_range,
+        default="2016-2024",
+        metavar="YYYY-YYYY",
+        help="First and last birth year.",
     )
     p.add_argument("--random-seed", type=int, default=47)
     p.add_argument(
@@ -232,7 +228,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         default=DEFAULT_ANCHOR_LEVEL_SIGMA,
         help=(
             "Half-normal prior scale for the year-to-year SD of latent log "
-            "prevalence. Measured at 1.5-1.8%% in the model-family review."
+            "prevalence. One-year changes in log window prevalence have an SD of "
+            "1.7%% in the extracted anchor for 2000-2018."
         ),
     )
     p.add_argument(
@@ -398,7 +395,6 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         ns.model_definition = get_core_model_definition(ns.model)
     except ValueError as exc:
         p.error(str(exc))
-    ns.year_range = _parse_years(ns.years, (2016, 2024))
     if ns.anchor_obs_sigma_estimated:
         if ns.anchor_obs_sigma_fixed != DEFAULT_ANCHOR_OBS_SIGMA_FIXED:
             p.error(
@@ -799,15 +795,7 @@ def main(argv: list[str] | None = None) -> int:
     validation = {"status": "prior_only", "scope": "not_validated"}
     summary = None
     if not ns.prior_only:
-        try:
-            summary, validation = validate_fit(idata, model)
-        except (ValueError, TypeError, KeyError) as exc:
-            validation = {
-                "status": "failed",
-                "scope": "diagnostics_unavailable",
-                "failures": [f"{type(exc).__name__}: {exc}"],
-            }
-    write_validation(ns.output_dir, validation)
+        summary, validation = validate_or_record_failure(idata, model)
     cli_output.section("Save artefacts")
     context = FitContext(
         config=model_config,
@@ -819,15 +807,11 @@ def main(argv: list[str] | None = None) -> int:
         metrics={"validation_status": validation["status"]},
     )
     save_artefacts(context, ns.output_dir)
+    write_validation(ns.output_dir, validation)
     cli_output.success(f"idata.nc, cells.parquet, config.json -> {ns.output_dir}")
-    qmd_path = copy_docs_template(ns.model_definition.template_id, ns.output_dir)
-    if qmd_path is not None:
-        cli_output.success(f"index.qmd -> {qmd_path}")
-    else:
-        cli_output.warning(
-            "No Quarto template at "
-            f"docs/models/{ns.model_definition.template_id}/index.qmd."
-        )
+    qmd_path = stage_template(
+        model_template(ns.model_definition.template_id), ns.output_dir
+    )
 
     if ns.prior_only:
         cli_output.info("Prior-only run - skipping posterior summary / report render.")
@@ -841,7 +825,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     save_summary(summary, ns.output_dir)
     year_summary = core_year_summary(idata, cells)
-    year_summary.to_csv(ns.output_dir / "year_summary.csv", index=False)
+    write_csv(year_summary, ns.output_dir / "year_summary.csv")
     if validation["status"] == "passed":
         cli_output.success(
             "Numerical validation passed; scientific assumptions remain conditional."
@@ -860,10 +844,12 @@ def main(argv: list[str] | None = None) -> int:
         model_config=model_config.to_dict(),
     )
     cli_output.success(f"plots/ and tables/ -> {ns.output_dir}")
-    render_report(qmd_path, do_render=ns.render)
+    rendered = render_report(qmd_path, do_render=ns.render)
 
     cli_output.section("Done")
-    return 0 if validation["status"] == "passed" else 2
+    if validation["status"] != "passed":
+        return 2
+    return 0 if rendered else 1
 
 
 if __name__ == "__main__":

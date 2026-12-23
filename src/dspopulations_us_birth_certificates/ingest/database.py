@@ -9,7 +9,6 @@ import threading
 import time
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
 
 import duckdb
 import psutil
@@ -17,24 +16,29 @@ import pyarrow as pa
 
 from dspopulations_us_birth_certificates.data_utils import required_row
 from dspopulations_us_birth_certificates.preparation import derive_columns
+from dspopulations_us_birth_certificates.reference_data import REFERENCE_FILES
 
 from .layouts import ROOT, TYPES, Layout, identifier, sha256
 from .parser import iter_batches
 from .sources import download, open_member, save_json
 
+LIVE_DATABASES = (ROOT / "data/us_births.db", ROOT / "data/us_births_temp.db")
 
-def protect_output(output: Path, baseline: Path | None = None) -> None:
-    """Reject the live file, symlinks and hard links to any protected input."""
-    if output.suffix != ".db":
-        raise ValueError("Pilot database output must end in .db")
-    protected = [ROOT / "data" / "us_births.db", ROOT / "data" / "us_births_temp.db"]
-    if baseline is not None:
-        protected.append(baseline)
-    for path in protected:
+
+def refuse_protected(output: Path, *inputs: Path) -> None:
+    """Reject the live database and ``inputs``, also through a link to them."""
+    for path in (*LIVE_DATABASES, *inputs):
         if output.resolve() == path.resolve() or (
             output.exists() and path.exists() and os.path.samefile(output, path)
         ):
             raise ValueError(f"Refusing to write to protected database: {path}")
+
+
+def protect_output(output: Path, baseline: Path | None = None) -> None:
+    """Check that an import may create or replace ``output``."""
+    if output.suffix != ".db":
+        raise ValueError("Pilot database output must end in .db")
+    refuse_protected(output, *([] if baseline is None else [baseline]))
 
 
 def code_digest() -> str:
@@ -99,6 +103,33 @@ class MemoryMonitor:
         self.thread.join()
 
 
+def table_names(con) -> set[str]:
+    return {row[0] for row in con.execute("SHOW TABLES").fetchall()}
+
+
+def _saved_state(con) -> dict | None:
+    """Read the build record, which an interrupted import may not have written."""
+    row = con.execute("SELECT state FROM __natality_build WHERE id=1").fetchone()
+    return json.loads(row[0]) if row else None
+
+
+def accepted_build(con, layout: Layout) -> dict:
+    """Return the record of a complete build of this layout, or refuse it."""
+    build = _saved_state(con)
+    if (
+        build is None
+        or build["status"] != "source_validated"
+        or build["identity"]["layout_sha256"] != layout.digest
+        or build["identity"]["source"] != layout.source
+        or not build["identity"]["with_derivations"]
+    ):
+        raise ValueError(
+            f"The {layout.year} database has not passed source validation "
+            "with the reviewed layout and source"
+        )
+    return build
+
+
 def _state(con, report: dict) -> None:
     con.execute(
         "INSERT OR REPLACE INTO __natality_build VALUES (1, ?)", [json.dumps(report)]
@@ -138,7 +169,10 @@ def import_year(
         if url != source["guide_urls"][0]
     ]
     reference_hashes = (
-        {p.name: sha256(p) for p in sorted(reference_dir.glob("us-births-*.csv"))}
+        {
+            name: sha256(reference_dir / name)
+            for name in sorted(REFERENCE_FILES.values())
+        }
         if with_derivations
         else {}
     )
@@ -152,49 +186,47 @@ def import_year(
         "source": source,
         "with_derivations": with_derivations,
     }
-    existed = output.exists()
-    if existed:
+    # An import stopped before its first write leaves a file with no tables.
+    existed = False
+    if output.exists():
         with duckdb.connect(str(output), read_only=True) as check:
-            if "__natality_build" not in {
-                r[0] for r in check.execute("SHOW TABLES").fetchall()
-            }:
-                raise ValueError(
-                    "Existing output is not a managed natality pilot; refusing to modify it"
-                )
+            tables = table_names(check)
+        existed = bool(tables)
+        if existed and "__natality_build" not in tables:
+            raise ValueError(
+                "Existing output is not a managed natality pilot; refusing to modify it"
+            )
     output.parent.mkdir(parents=True, exist_ok=True)
     con = duckdb.connect(str(output))
     report = {
         "identity": identity,
         "started_at": datetime.now(UTC).isoformat(),
         "status": "loading",
+        "duckdb_version": duckdb.__version__,
+        "pyarrow_version": pa.__version__,
+        "batch_size": batch_size,
+        "memory_limit": memory_limit,
+        "threads": threads,
     }
     loading_started = False
+    has_accepted_build = False
     try:
         if existed:
-            tables = {r[0] for r in con.execute("SHOW TABLES").fetchall()}
-            if "__natality_build" not in tables:
-                raise ValueError(
-                    "Existing output is not a managed natality pilot; refusing to modify it"
-                )
-            saved_state = con.execute(
-                "SELECT state FROM __natality_build WHERE id=1"
-            ).fetchone()
-            previous: dict[str, Any] = (
-                json.loads(saved_state[0])
-                if saved_state
-                else {"identity": {"year": layout.year}, "status": "incomplete"}
-            )
+            previous = _saved_state(con) or {
+                "identity": {"year": layout.year},
+                "status": "incomplete",
+            }
             if previous["identity"]["year"] != layout.year:
                 raise ValueError("The pilot output must contain only the selected year")
-            if (
-                previous["identity"] == identity
-                and previous["status"] == "source_validated"
-            ):
+            has_accepted_build = previous["status"] == "source_validated"
+            if has_accepted_build and previous["identity"] == identity:
                 count = required_row(
                     con.execute("SELECT count(*) FROM us_births").fetchone()
                 )[0]
                 if count != source["expected_counts"]["occurrence"]:
                     raise ValueError("Completed pilot row count changed")
+                # An import can stop between its commit and this report.
+                save_json(output.with_suffix(".import.json"), previous)
                 return {**previous, "reused": True}
             if not restart:
                 raise ValueError(
@@ -208,7 +240,10 @@ def import_year(
         con.execute("SET threads = ?", [threads])
         con.execute("SET temp_directory = ?", [str(output.with_suffix(".db.tmp"))])
         con.execute("SET preserve_insertion_order = false")
-        _state(con, report)
+        # A restart keeps an accepted build, and its record, until the new one
+        # commits. If the restart stops, the accepted build can still be used.
+        if not has_accepted_build:
+            _state(con, report)
         loading_started = True
         con.execute("DROP TABLE IF EXISTS __incoming")
         columns = ", ".join(
@@ -300,13 +335,6 @@ def import_year(
                 supporting_guides=supporting_guides,
                 source_exceptions=exceptions,
             )
-            # Save the frequency evidence before marking the database accepted.
-            # A crash after the transaction must not leave an accepted build
-            # without the evidence required by its validator.
-            save_json(output.with_suffix(".frequencies.json"), frequencies)
-            report["frequencies_sha256"] = sha256(
-                output.with_suffix(".frequencies.json")
-            )
             # Swapping the accepted table and deriving columns is all-or-nothing.
             con.execute("BEGIN TRANSACTION")
             try:
@@ -319,16 +347,15 @@ def import_year(
                 )
                 derive_start = time.monotonic()
                 if with_derivations:
-                    for table in (
-                        "prevalence_year",
-                        "us_births_est_prevalence_age",
-                        "reduction_rate_year",
-                        "ds_case_weights",
-                        "us_births_est_prevalence_ethnicity",
-                    ):
+                    for table in REFERENCE_FILES:
                         con.execute(f"DROP TABLE IF EXISTS {identifier(table)}")
                     derive_columns(con, reference_dir)
+                # Save the frequency evidence just before the commit. The
+                # validator needs it for each accepted build, and a failed
+                # derivation must not replace the evidence of the old build.
+                save_json(output.with_suffix(".frequencies.json"), frequencies)
                 report.update(
+                    frequencies_sha256=sha256(output.with_suffix(".frequencies.json")),
                     status="source_validated",
                     derive_seconds=time.monotonic() - derive_start,
                     validated_at=datetime.now(UTC).isoformat(),
@@ -344,11 +371,6 @@ def import_year(
             rss_includes_children=monitor.includes_children,
             database_bytes=output.stat().st_size,
             elapsed_seconds=time.monotonic() - started,
-            duckdb_version=duckdb.__version__,
-            pyarrow_version=pa.__version__,
-            batch_size=batch_size,
-            memory_limit=memory_limit,
-            threads=threads,
         )
         _state(con, report)
         con.execute("CHECKPOINT")
@@ -356,11 +378,9 @@ def import_year(
         return report
     except BaseException as exc:
         if loading_started:
-            # Do not rewrite a completed build on a refused restart or identity mismatch.
-            current = con.execute(
-                "SELECT state FROM __natality_build WHERE id=1"
-            ).fetchone()
-            if current and json.loads(current[0]).get("status") == "loading":
+            # The record of an accepted build stays as it is.
+            current = _saved_state(con)
+            if current and current["status"] == "loading":
                 report.update(status="failed", error=str(exc))
                 _state(con, report)
                 save_json(output.with_suffix(".import.json"), report)

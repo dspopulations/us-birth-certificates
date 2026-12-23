@@ -41,8 +41,12 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
-from dspopulations_us_birth_certificates.intervals import equal_tail_interval
+from dspopulations_us_birth_certificates.intervals import (
+    equal_tail_interval,
+    interval_percent,
+)
 from dspopulations_us_birth_certificates.selection.state_ratio import (
+    StateRatioDesign,
     StateRatioSpecification,
     StateRatioTruth,
     expected_counts,
@@ -92,16 +96,17 @@ def draw_prior(
     specification: StateRatioSpecification | None = None,
     *,
     seed: int,
+    design: StateRatioDesign | None = None,
 ) -> PriorDraw:
     """Draw every parameter of the model from its priors, in NumPy.
 
     The draws follow ``build_state_ratio_model``. Each state term is normal
     around a shared level, with a half-normal spread across states. A
     programme-type effect exists for each type that a window has, other than
-    the reference type.
+    the reference type. ``design`` is as in ``expected_counts``.
     """
     spec = specification or StateRatioSpecification()
-    design = state_ratio_design(inputs, spec)
+    design = design or state_ratio_design(inputs, spec)
     priors = spec.priors
     rng = np.random.default_rng(seed)
     n_state = len(inputs.states)
@@ -197,16 +202,19 @@ def _scalar(variable: str, value: float, group: str) -> _Target:
 
 
 def _targets(
-    inputs: StateRatioInputs, draw: PriorDraw, specification: StateRatioSpecification
+    inputs: StateRatioInputs,
+    draw: PriorDraw,
+    specification: StateRatioSpecification,
+    design: StateRatioDesign | None = None,
 ) -> list[_Target]:
     """The quantities the check ranks, with their true values.
 
     State quantities are for the reference year. A state belongs to the group
     ``programme`` when the fit holds a surveillance window for it.
     """
-    design = state_ratio_design(inputs, specification)
+    design = design or state_ratio_design(inputs, specification)
     truth = draw.truth
-    expected = expected_counts(inputs, truth, specification)
+    expected = expected_counts(inputs, truth, specification, design=design)
     years = [int(year) for year in inputs.certificate_years]
     reference = reference_certificate_year(inputs)
     states = tuple(str(state) for state in inputs.states)
@@ -350,10 +358,6 @@ def _thin(values: np.ndarray, rank_draws: int) -> np.ndarray:
     return kept.reshape((-1, values.shape[2]))
 
 
-def _percent(prob: float) -> int:
-    return int(round(prob * 100))
-
-
 def rank_table(
     idata: Any,
     inputs: StateRatioInputs,
@@ -361,15 +365,17 @@ def rank_table(
     specification: StateRatioSpecification | None = None,
     *,
     rank_draws: int = DEFAULT_RANK_DRAWS,
+    design: StateRatioDesign | None = None,
 ) -> pd.DataFrame:
     """Rank each true value among the kept draws, with interval coverage.
 
     ``rank`` counts the kept draws below the true value, so it runs from 0 to
-    ``rank_draws``. The intervals use every draw.
+    ``rank_draws``. The intervals use every draw. ``design`` is as in
+    ``expected_counts``.
     """
     spec = specification or StateRatioSpecification()
     frames = []
-    for target in _targets(inputs, draw, spec):
+    for target in _targets(inputs, draw, spec, design):
         values = _posterior(idata, target)
         kept = _thin(values, rank_draws)
         every = values.reshape((-1, values.shape[2]))
@@ -386,7 +392,7 @@ def rank_table(
         )
         for prob in COVERAGE_PROBS:
             lower, upper = equal_tail_interval(every, prob=prob, axis=0)
-            name = _percent(prob)
+            name = interval_percent(prob)
             frame[f"lower_{name}"] = lower
             frame[f"upper_{name}"] = upper
             frame[f"covered_{name}"] = (target.truth >= lower) & (target.truth <= upper)
@@ -441,9 +447,12 @@ def run_simulation(task: CalibrationTask) -> tuple[dict[str, Any], pd.DataFrame]
     fits out would bias the check toward the easier simulations.
     """
     prior_seed, data_seed, sampler_seed = simulation_seeds(task.seed, task.simulation)
-    draw = draw_prior(task.inputs, task.specification, seed=prior_seed)
+    # The model builds its own design, because the simulated counts change
+    # which cells are hidden. Nothing here reads that part of the design.
+    design = state_ratio_design(task.inputs, task.specification)
+    draw = draw_prior(task.inputs, task.specification, seed=prior_seed, design=design)
     simulated = simulate_state_ratio(
-        task.inputs, draw.truth, task.specification, seed=data_seed
+        task.inputs, draw.truth, task.specification, seed=data_seed, design=design
     )
     idata, validation = fit_and_validate(
         simulated,
@@ -452,7 +461,12 @@ def run_simulation(task: CalibrationTask) -> tuple[dict[str, Any], pd.DataFrame]
         sampler=task.sampler,
     )
     ranks = rank_table(
-        idata, simulated, draw, task.specification, rank_draws=task.rank_draws
+        idata,
+        simulated,
+        draw,
+        task.specification,
+        rank_draws=task.rank_draws,
+        design=design,
     )
     ranks.insert(0, "simulation", task.simulation)
     cells = simulated.cells
@@ -504,7 +518,7 @@ def _fraction(ranks: pd.DataFrame, rank_draws: int) -> pd.Series:
 
 
 def _coverage_columns() -> list[str]:
-    return [f"covered_{_percent(prob)}" for prob in COVERAGE_PROBS]
+    return [f"covered_{interval_percent(prob)}" for prob in COVERAGE_PROBS]
 
 
 def _groups(
@@ -543,7 +557,7 @@ def summarise_quantities(
         row: dict[str, Any] = dict(zip(_KEYS, key, strict=True))
         row["simulations"] = n
         for prob in COVERAGE_PROBS:
-            name = _percent(prob)
+            name = interval_percent(prob)
             share = float(frame[f"covered_{name}"].mean())
             row[f"coverage_{name}"] = share
             row[f"coverage_{name}_z"] = (share - prob) / np.sqrt(prob * (1 - prob) / n)
@@ -593,7 +607,7 @@ def summarise_variables(ranks: pd.DataFrame, quantities: pd.DataFrame) -> pd.Dat
             "simulations": n,
         }
         for prob in COVERAGE_PROBS:
-            name = _percent(prob)
+            name = interval_percent(prob)
             values = covered[f"covered_{name}"].to_numpy(dtype=float)
             row[f"coverage_{name}"] = float(values.mean())
             row[f"coverage_{name}_se"] = (

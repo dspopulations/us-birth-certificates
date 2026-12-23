@@ -7,6 +7,9 @@ from dataclasses import replace
 import numpy as np
 import pandas as pd
 
+from dspopulations_us_birth_certificates.selection.diagnostics import (
+    replicated_counts_by_stratum,
+)
 from dspopulations_us_birth_certificates.selection.priors import (
     ModelPriors,
     inv_logit,
@@ -157,21 +160,17 @@ def annual_summary(idata, cells: pd.DataFrame, scenario: str, start_year: int):
 
 def predictive_summary(idata, cells: pd.DataFrame, scenario: str):
     """Check recorded counts against replicated outcomes, including binomial noise."""
-    replicated = (
-        idata.posterior_predictive["R_obs"].transpose("chain", "draw", ...).values
-    )
     rows = []
     for stratum in ("year_idx", "race_idx", "age_idx"):
-        for level in sorted(cells[stratum].unique()):
-            mask = cells[stratum].to_numpy() == level
-            draws = replicated[..., mask].sum(axis=-1)
+        for level, observed, draws in replicated_counts_by_stratum(
+            idata, cells, stratum
+        ):
             lo, hi = np.quantile(draws, [0.055, 0.945])
-            observed = int(cells.loc[mask, "R_cell"].sum())
             rows.append(
                 {
                     "scenario": scenario,
                     "stratum": stratum,
-                    "level": int(level),
+                    "level": level,
                     "recorded": observed,
                     "predicted_mean": float(draws.mean()),
                     "predicted_lo89": float(lo),

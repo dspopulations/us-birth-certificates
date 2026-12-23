@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import sys
 from pathlib import Path
 
 import numpy as np
@@ -13,11 +12,15 @@ import xarray as xr
 
 from dspopulations_us_birth_certificates.chance import get_ds_lb_nt_probability_array
 
-SCRIPTS_DIR = Path(__file__).resolve().parent.parent / "scripts"
-if str(SCRIPTS_DIR) not in sys.path:
-    sys.path.insert(0, str(SCRIPTS_DIR))
+from .core_model_draws import prior_draws
+from .script_loading import load_script
 
-import compare_core_reduction_models  # noqa: E402
+compare_core_reduction_models = load_script("compare_core_reduction_models")
+
+
+def _sample_stats(divergences: int = 0) -> xr.Dataset:
+    diverging = np.arange(8) < divergences
+    return xr.Dataset({"diverging": (("chain", "draw"), diverging[None, :])})
 
 
 def _write_fake_core_run(
@@ -34,6 +37,13 @@ def _write_fake_core_run(
     (run_dir / "config.json").write_text(
         json.dumps({"model_id": model_id}),
         encoding="utf-8",
+    )
+    pd.DataFrame(
+        {"r_hat": [1.001], "ess_bulk": [900.0], "ess_tail": [800.0]},
+        index=["recording_s"],
+    ).to_csv(run_dir / "summary.csv")
+    xr.DataTree.from_dict({"/sample_stats": _sample_stats()}).to_netcdf(
+        run_dir / "idata.nc"
     )
     pd.DataFrame(
         [
@@ -225,8 +235,7 @@ def _write_common_grid_run(
     )[None, :, :]
     recording_s = (0.40 + 0.001 * draw)[None, :]
     if recording_model == "revision":
-        # A revision fit holds ``recording_s_year`` constant at the revised
-        # sensitivity and carries the unrevised level as a separate scalar.
+        # A fit with no drift or panel, so the revised level is the same each year.
         recording = np.repeat(recording_s[:, :, None], 2, axis=2)
     else:
         recording = np.stack(
@@ -273,6 +282,7 @@ def _write_common_grid_run(
         {
             "/posterior": posterior,
             "/constant_data": constant_data,
+            "/sample_stats": _sample_stats(),
         }
     ).to_netcdf(run_dir / "idata.nc")
 
@@ -479,12 +489,7 @@ def test_compare_revision_split_runs_pools_the_revision_dimension(
 def test_revision_split_prediction_uses_the_unrevised_sensitivity(
     tmp_path: Path,
 ) -> None:
-    """Unrevised cells are predicted with ``recording_s_unrevised``.
-
-    A revision fit reports ``recording_s_year`` as the *revised* sensitivity
-    only, so reconstructing every cell from it would overstate the unrevised
-    half of the phase-in years.
-    """
+    """``recording_s_year`` alone would overstate the unrevised half of a year."""
     run_dir = tmp_path / "dsp008"
     _write_common_grid_run(
         run_dir,
@@ -508,6 +513,83 @@ def test_revision_split_prediction_uses_the_unrevised_sensitivity(
     assert (
         revision_aware.table["predicted_mean"].sum()
         < revised_only.table["predicted_mean"].sum()
+    )
+
+
+@pytest.mark.parametrize("model_id", ["DSP005", "DSP006", "DSP008", "DSP009", "DSP010"])
+def test_reconstruction_matches_the_expected_counts_of_the_model(
+    tmp_path: Path, model_id: str
+) -> None:
+    """The comparison repeats the model's likelihood, so it must give its counts.
+
+    The draws come from each model's own prior. They include the drift of DSP009
+    and the panel factor of DSP010, which must reach both certificate versions.
+    """
+    cells, config, prior = prior_draws(model_id)
+    cells.to_parquet(tmp_path / "cells.parquet", index=False)
+
+    grid = compare_core_reduction_models._sorted_exact_cells(tmp_path)
+    idata = xr.DataTree.from_dict({"/posterior": prior})
+    probability, _ = compare_core_reduction_models._recorded_probability_on_exact_grid(
+        idata, config, grid
+    )
+
+    counts = probability * grid["N_cell"].to_numpy()
+    by_year = np.stack(
+        [counts[:, grid["year_idx"] == year].sum(axis=1) for year in range(6)], axis=1
+    )
+    np.testing.assert_allclose(
+        by_year, prior["recorded_count_year_mu"].values[0], rtol=1e-6
+    )
+    # The yearly sums could hide an error that moves cases between the versions.
+    order = cells.sort_values(["year_idx", "age_idx", "revised"]).index
+    np.testing.assert_allclose(
+        probability, prior["p_recorded"].values[0][:, order], rtol=1e-6
+    )
+    recording = prior["recording_s_year"].values[0]
+    changes_by_year = np.ptp(recording, axis=1).max() > 0.01
+    assert changes_by_year == (model_id in {"DSP005", "DSP009", "DSP010"})
+
+
+def test_comparison_records_an_unhealthy_fit(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    for name in ("baseline", "extension"):
+        _write_fake_core_run(
+            tmp_path / name, model_id="DSP001", true_total=100.0, recording_s=0.4
+        )
+    # The summary table and the divergences look sound. Only validation failed.
+    (tmp_path / "extension" / "validation.json").write_text('{"status": "failed"}')
+
+    paths = compare_core_reduction_models.compare_core_model_outputs(
+        tmp_path / "baseline", tmp_path / "extension", tmp_path / "comparison"
+    )
+
+    health = json.loads(paths["config"].read_text(encoding="utf-8"))["fit_health"]
+    assert health["baseline"] == {
+        "fit_healthy": True,
+        "validation_status": "missing",
+        "convergence_ok": True,
+        "divergences": 0,
+    }
+    assert health["extension"]["fit_healthy"] is False
+    assert health["extension"]["validation_status"] == "failed"
+    printed = " ".join(capsys.readouterr().out.split())
+    assert "extension fit is not healthy" in printed and "validation failed" in printed
+    assert "baseline fit is not healthy" not in printed
+
+
+def test_default_output_follows_the_output_root(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _write_fake_core_run(
+        tmp_path / "run", model_id="DSP001", true_total=100.0, recording_s=0.4
+    )
+    monkeypatch.setenv("DSPOP_OUTPUT_ROOT", str(tmp_path / "scratch"))
+    run = str(tmp_path / "run")
+    ns = compare_core_reduction_models.parse_args([run, run])
+    assert ns.output_dir.parent == (
+        tmp_path / "scratch/selection_core_reduction/comparisons/DSP001-vs-DSP001"
     )
 
 

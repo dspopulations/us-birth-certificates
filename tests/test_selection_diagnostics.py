@@ -1,9 +1,8 @@
 """Smoke tests for ``selection.diagnostics``.
 
-Fits a tiny-sample full-spec model once per module and verifies each of
-the six diagnostic functions returns a matplotlib Figure with at least
-one Axes. The fit is deliberately under-converged — these tests guard
-against API / shape regressions, not posterior quality.
+Uses the shared tiny fit and verifies that each diagnostic function returns a
+matplotlib Figure with at least one Axes. The fit has not converged, so these
+tests guard the interface, shapes and accounting, not posterior quality.
 """
 
 from __future__ import annotations
@@ -12,49 +11,22 @@ import matplotlib
 import numpy as np
 import pandas as pd
 import pytest
+from matplotlib.container import BarContainer, ErrorbarContainer
 
 matplotlib.use("Agg")  # headless-safe
 
-pytest.importorskip("pymc")
-pytest.importorskip("arviz")
 
-from dspopulations_us_birth_certificates.selection import (  # noqa: E402
-    TrueParams,
-    build_model,
-    diagnostics,
-    simulate_cells,
-    variant_C_default,
+from dspopulations_us_birth_certificates.selection import diagnostics
+from dspopulations_us_birth_certificates.selection.sensitivity import (
+    predictive_summary,
 )
 
 N_YEAR = 9
 
 
 @pytest.fixture(scope="module")
-def fitted() -> tuple[pd.DataFrame, object]:
-    """Tiny synthetic full-spec fit (fast, under-converged on purpose)."""
-    import pymc as pm
-
-    truth = TrueParams.from_priors(variant_C_default(), n_year=N_YEAR, seed=0)
-    cells = simulate_cells(
-        truth,
-        n_cells_per_month=3,
-        n_year=N_YEAR,
-        n_cells_mean=2000,
-        seed=0,
-    )
-    model = build_model(cells, variant_C_default(), spec="full", n_year=N_YEAR)
-    with model:
-        idata = pm.sample(
-            draws=80,
-            tune=80,
-            chains=2,
-            target_accept=0.9,
-            random_seed=0,
-            progressbar=False,
-            nuts_sampler="pymc",
-        )
-        idata.update(pm.sample_posterior_predictive(idata, random_seed=0))
-    return cells, idata
+def fitted(tiny_selection_fit) -> tuple[pd.DataFrame, object]:
+    return tiny_selection_fit
 
 
 def _assert_has_axes(fig) -> None:
@@ -129,13 +101,47 @@ def test_cchd_consistency_check(fitted) -> None:
     assert summary["diagnostic_role"].iloc[0] == "structural_stress_check"
 
 
-def test_posterior_predictive_by_stratum(fitted) -> None:
+@pytest.mark.parametrize("stratum", ["year_idx", "race_idx", "age_idx"])
+def test_predictive_plot_draws_the_replicated_count_interval(fitted, stratum) -> None:
+    """The bars and the sensitivity table report the same predictive interval."""
     cells, idata = fitted
-    for stratum in ("year_idx", "race_idx", "age_idx"):
-        fig = diagnostics.posterior_predictive_by_stratum(
-            idata, cells, stratum_col=stratum
+    fig = diagnostics.posterior_predictive_by_stratum(idata, cells, stratum_col=stratum)
+    axes = fig.axes[0]
+    table = predictive_summary(idata, cells, "baseline").query("stratum == @stratum")
+    (bars,) = (c for c in axes.containers if isinstance(c, BarContainer))
+    assert [bar.get_height() for bar in bars] == pytest.approx(
+        table["predicted_mean"].tolist()
+    )
+    (errorbar,) = (c for c in axes.containers if isinstance(c, ErrorbarContainer))
+    whiskers = errorbar[2][0].get_segments()
+    assert [segment[0][1] for segment in whiskers] == pytest.approx(
+        table["predicted_lo89"].tolist()
+    )
+    assert [segment[1][1] for segment in whiskers] == pytest.approx(
+        table["predicted_hi89"].tolist()
+    )
+
+
+def test_predictive_interval_includes_binomial_noise(fitted) -> None:
+    cells, idata = fitted
+    expected = idata.posterior["p_recorded"].values @ cells["N_cell"].to_numpy(float)
+    everything = cells.assign(all_idx=0)
+    ((_, recorded, replicated),) = diagnostics.replicated_counts_by_stratum(
+        idata, everything, "all_idx"
+    )
+    assert recorded == cells["R_cell"].sum()
+    # Binomial noise adds about one expected count to the variance.
+    assert replicated.var() > expected.var() + 0.5 * expected.mean()
+
+
+def test_predictive_plot_needs_replicated_counts(fitted) -> None:
+    cells, idata = fitted
+    without = idata.copy()
+    del without["posterior_predictive"]
+    with pytest.raises(ValueError, match="no posterior predictive draws"):
+        diagnostics.posterior_predictive_by_stratum(
+            without, cells, stratum_col="year_idx"
         )
-        _assert_has_axes(fig)
 
 
 def test_posterior_predictive_bad_col(fitted) -> None:
@@ -144,24 +150,6 @@ def test_posterior_predictive_bad_col(fitted) -> None:
         diagnostics.posterior_predictive_by_stratum(
             idata, cells, stratum_col="does_not_exist"
         )
-
-
-def test_decomposition_by_race(fitted) -> None:
-    cells, idata = fitted
-    fig = diagnostics.decomposition_by_race(idata, cells)
-    _assert_has_axes(fig)
-    summary = fig._selection_data  # ty: ignore[missing-attribute]
-    assert {
-        "race",
-        "true_livebirths",
-        "true_livebirths_lo",
-        "true_livebirths_hi",
-        "recorded",
-        "missed",
-        "missed_lo",
-        "missed_hi",
-    }.issubset(summary.columns)
-    assert (summary["recorded"] <= summary["true_livebirths"] + 1e-6).all()
 
 
 def test_age_curve_check(fitted) -> None:

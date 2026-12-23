@@ -1,4 +1,7 @@
 > [!NOTE]
+> AI-assisted revision by Claude Code (Opus 5.6).
+
+> [!NOTE]
 > AI-assisted revision by Codex (GPT-6).
 
 # CDC text import
@@ -19,7 +22,7 @@ uv run python scripts/import_natality.py --years 1989-2025 \
   --baseline data/backups/before-cdc-20261106T164938Z/us_births.db
 ```
 
-The command downloads each archive and its documentation into `data/raw/natality/<year>/`. Existing cache files must match the audited hashes. A changed release requires a new source and layout review. Downloads use temporary files, retries and hash checks.
+The command downloads each archive and its documentation into `data/raw/natality/<year>/`. Existing cache files must match the audited hashes. A changed release requires a new source and layout review. Downloads use temporary files, retries, a size limit and hash checks.
 
 Each year is imported and validated under `data/staging/natality/<year>/`. After every annual validation passes, the command combines the annual databases into `data/staging/natality/us_births.db`. A comma-separated selection such as `--years 1989,2003-2005,2025` also works.
 
@@ -53,7 +56,7 @@ A `source_validated` build has passed source checks. Its separate validation rep
 
 ## Combination and retries
 
-The combined build accepts only annual databases with matching successful validation reports, source layouts and reference hashes. It fills flags absent in particular years with NULL. It copies each year and its provenance in one transaction. Counts and two aggregate row checksums cover every copied column and are checked again after reopening the combined file.
+The combined build accepts only annual databases with matching successful validation reports, source layouts and reference hashes. All annual databases must also come from one version of the import code. If they do not, the error lists the years that share a version. Rebuild years with `--restart` until all share one. It fills flags absent in particular years with NULL. It copies each year and its provenance in one transaction. Counts and two aggregate row checksums cover every copied column and are checked again after reopening the combined file.
 
 The build uses `us_births.building.db` until these checks pass. It then replaces only the separate candidate output. `us_births.build.json` records the combined result and every annual input. An interrupted combination resumes already committed years without inserting them twice. A changed input requires `--restart`; an unmanaged database is refused even with that option.
 
@@ -79,7 +82,7 @@ uv run python scripts/import_natality.py --years 1989-2025 --combine-only \
 
 `--staging-dir` changes the annual-output root. For a range, `--output` selects the combined database and `--cache` selects a root with annual subdirectories. For one year, both options refer directly to that year's output or cache. `--batch-size`, `--memory-limit` and `--threads` set resource limits.
 
-An unchanged annual build can be reused. Changes to its source, layout, import code or references require a restart. A restart reads the archive from the beginning; it does not seek to a compressed byte offset. The previous accepted annual table remains until the replacement passes source checks and commits.
+An unchanged annual build can be reused. Changes to its source, layout, import code or the five reference files that it reads require a restart. Other CSV files in `data/` do not matter. A restart reads the archive from the beginning; it does not seek to a compressed byte offset. The previous accepted annual table remains until the replacement passes source checks and commits. If a restart fails, the accepted build can still be used. Its file has changed, so validate it again before you combine it. An import stopped before its first write leaves an empty database, which the next run treats as new.
 
 The numeric `id` is `year * 1000000000 + source_record`. It identifies a record within the exact source release, not a person across releases. Old prediction IDs cannot be used to transfer predictions. Regenerate predictions against the new build in a separate analysis copy. Changing a validated candidate invalidates its file hash.
 
@@ -94,6 +97,6 @@ uv run python scripts/export_natality.py --years 2014-2024 --output data/us_birt
 
 Existing files require `--overwrite`. `--database` selects another read-only source. `scripts/make_all.py` keeps its established 2014–2024 output name and now exports from the combined CDC candidate. `scripts/export_spss.py` can consume these optional annual and combined Parquet files. The SPSS reader converts decimal BMI values to numeric values so SPSS does not treat BMI as text. Its pandas/SPSS step still needs memory for a whole input file. Record-level exports remain subject to the NCHS data restrictions.
 
-All five external reference tables lack 2025 rows. The importer leaves unsupported year-specific probabilities and case weights NULL. It does not carry 2024 values forward. The age-risk formula remains available, but it is not an observed prevalence estimate. Expected-count reports reject missing inputs. The current recorded-status classifiers include 2025; population estimates still require the missing external inputs. See the [workflow guide](modelling-workflow.md) for model year ranges.
+The five external reference tables have no 2025 rows. The [data guide](data-preparation.md#lookup-tables) says which values stay NULL and what that prevents.
 
 The live analysis database was replaced with a copy of the accepted CDC candidate on 6 November 2026. Keep the saved pre-CDC database for historical validation and the accepted candidate for read-only checks. Pass the candidate path explicitly to analysis commands that accept a database path. The [migration record](../plans/2026-11-06-cdc-text-import-migration.md) records the completed import work and remaining reference-data research.

@@ -8,23 +8,18 @@ AI-assisted by Claude Code (Fable 5.2).
 
 from __future__ import annotations
 
-import importlib.util
 import json
-import sys
 from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import pymc as pm
 import pytest
+import xarray as xr
 from scipy import stats
 
-pytest.importorskip("pymc")
-
-import pymc as pm  # noqa: E402
-import xarray as xr  # noqa: E402
-
-from dspopulations_us_birth_certificates.selection.state_ratio import (  # noqa: E402
+from dspopulations_us_birth_certificates.selection.state_ratio import (
     StateRatioSpecification,
     StateRatioTruth,
     build_state_ratio_model,
@@ -35,7 +30,7 @@ from dspopulations_us_birth_certificates.selection.state_ratio import (  # noqa:
     state_ratio_point,
     state_ratio_tables,
 )
-from dspopulations_us_birth_certificates.selection.state_ratio_checks import (  # noqa: E402
+from dspopulations_us_birth_certificates.selection.state_ratio_checks import (
     LINKED_STUDIES,
     RELEASE_FLAGS,
     LinkedStudy,
@@ -51,13 +46,14 @@ from dspopulations_us_birth_certificates.selection.state_ratio_checks import (  
     predict_release_totals,
     predict_windows,
     predict_year_totals,
+    programme_codes,
     summarise_cells,
     summarise_registry_years,
     summarise_windows,
     withhold_certificate_years,
     withhold_surveillance,
 )
-from dspopulations_us_birth_certificates.selection.state_ratio_data import (  # noqa: E402
+from dspopulations_us_birth_certificates.selection.state_ratio_data import (
     CASE_FINDING,
     OUTCOME_GROUPS,
     load_state_ratio_inputs,
@@ -65,7 +61,8 @@ from dspopulations_us_birth_certificates.selection.state_ratio_data import (  # 
     release_windows,
 )
 
-from .test_state_ratio_data import (  # noqa: E402
+from .script_loading import load_script
+from .test_state_ratio_data import (
     OTHER_RELEASE,
     REGISTRIES,
     STATES,
@@ -76,7 +73,6 @@ from .test_state_ratio_data import (  # noqa: E402
 )
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-SCRIPT_PATH = REPO_ROOT / "scripts" / "check_state_ratio_heldout.py"
 OUTCOME_CONTRASTS = ("live_births", "terminations")
 CASE_FINDING_CONTRASTS = ("mixed", "passive_with_confirmation")
 
@@ -740,17 +736,6 @@ def test_forward_rules_give_windows_that_end_by_the_cut_year() -> None:
     assert set(CASE_FINDING) >= set(training.windows["case_finding"])
 
 
-def _load_script():
-    spec = importlib.util.spec_from_file_location(
-        "check_state_ratio_heldout", SCRIPT_PATH
-    )
-    assert spec and spec.loader
-    module = importlib.util.module_from_spec(spec)
-    sys.modules["check_state_ratio_heldout"] = module
-    spec.loader.exec_module(module)
-    return module
-
-
 def _prior_as_posterior(model, config):
     """Stand in for MCMC: 40 prior draws laid out as two short chains."""
     with model:
@@ -773,7 +758,7 @@ def _prior_as_posterior(model, config):
 
 
 def test_script_selects_the_named_checks() -> None:
-    script = _load_script()
+    script = load_script("check_state_ratio_heldout")
     assert script.parse_args([]).checks == script.CHECKS
     assert script.parse_args(["--check", "all"]).checks == script.CHECKS
     assert script.parse_args(["--check", "forward"]).checks == ("forward",)
@@ -790,7 +775,7 @@ def test_script_selects_the_named_checks() -> None:
 def test_script_writes_every_check_and_reports_failed_validation(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    script = _load_script()
+    script = load_script("check_state_ratio_heldout")
     monkeypatch.chdir(REPO_ROOT)
     monkeypatch.setattr(script.setup, "init_script", lambda: None)
     monkeypatch.setattr(script, "sample_posterior", _prior_as_posterior)
@@ -871,7 +856,11 @@ def test_script_writes_every_check_and_reports_failed_validation(
     assert set(studies["geography_code"]) == {"GA", "FL"}
     assert len(studies) == 6
     assert set(studies["fit_validation"]) == {"failed"}
-    assert len(pd.read_csv(out / "full_fit" / "fits.csv")) == 1
+    # Each fit that fails numerical validation keeps the reason.
+    for check, count in (("leave_one_state_out", 1), ("forward", 2), ("full_fit", 1)):
+        fits = pd.read_csv(out / check / "fits.csv")
+        assert len(fits) == count
+        assert fits["failure"].str.contains("effective sample size").all()
     manifest = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
     assert manifest["status"] == "failed"
     assert "forward/cells.csv" in manifest["artefact_sha256"]
@@ -882,7 +871,85 @@ def test_script_writes_every_check_and_reports_failed_validation(
     assert {"surveillance_estimates", "certificate_state_race"} < set(
         manifest["input_sha256"]
     )
-    assert any(name.endswith("state_ratio_strata.py") for name in script.SOURCE_FILES)
+    # The hashes cover all the project code that ran, sampler settings included.
+    sources = {Path(name).name for name in manifest["source_sha256"]}
+    assert sources >= {
+        "check_state_ratio_heldout.py",
+        "state_ratio_strata.py",
+        "state_ratio_scenarios.py",
+        "fit_validation.py",
+        "config.py",
+        "sampling.py",
+    }
     config = json.loads((out / "config.json").read_text(encoding="utf-8"))
     assert config["states"] == ["MN"]
     assert config["checks"] == list(script.CHECKS)
+
+
+def test_programme_codes_accept_only_fitted_states_named_once() -> None:
+    inputs = synthetic_inputs()
+    fitted = sorted(inputs.windows["geography_code"].unique())
+    assert programme_codes(inputs, []) == fitted
+    assert programme_codes(inputs, [fitted[1].lower()]) == [fitted[1]]
+    with pytest.raises(ValueError, match="no fitted surveillance window for.*ZZ"):
+        programme_codes(inputs, [fitted[0], "zz"])
+    with pytest.raises(ValueError, match="named twice"):
+        programme_codes(inputs, [fitted[0], fitted[0].lower()])
+
+
+@pytest.mark.parametrize("states", [["MN", "ZZ"], ["MN", "mn"]])
+def test_script_refuses_a_wrong_state_before_any_fit(
+    states: list[str], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    script = load_script("check_state_ratio_heldout")
+    monkeypatch.chdir(REPO_ROOT)
+    monkeypatch.setattr(script.setup, "init_script", lambda: None)
+
+    def no_fit(model, config):
+        raise AssertionError("no fit should run")
+
+    monkeypatch.setattr(script, "sample_posterior", no_fit)
+    out = tmp_path / "heldout"
+    with pytest.raises(ValueError, match="ZZ|named twice"):
+        script.main(["--states", *states, "--output-dir", str(out)])
+    assert not out.exists()
+
+
+@pytest.mark.parametrize(
+    ("check", "folder", "column", "kept"),
+    [
+        ("leave-one-state-out", "leave_one_state_out", "geography_code", "MN"),
+        ("forward", "forward", "model", "trend"),
+    ],
+)
+def test_script_keeps_the_first_fit_when_the_second_stops(
+    check: str,
+    folder: str,
+    column: str,
+    kept: str,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    script = load_script("check_state_ratio_heldout")
+    monkeypatch.chdir(REPO_ROOT)
+    monkeypatch.setattr(script.setup, "init_script", lambda: None)
+    calls = []
+
+    def stops_on_the_second(model, config):
+        calls.append(model)
+        if len(calls) == 2:
+            raise RuntimeError("the sampler failed")
+        return _prior_as_posterior(model, config)
+
+    monkeypatch.setattr(script, "sample_posterior", stops_on_the_second)
+    out = tmp_path / "heldout"
+    with pytest.raises(RuntimeError, match="the sampler failed"):
+        script.main(
+            ["--check", check, "--states", "MN", "TX", "--output-dir", str(out)]
+        )
+    table = "windows.csv" if check == "leave-one-state-out" else "cells.csv"
+    assert set(pd.read_csv(out / folder / table)[column]) == {kept}
+    assert list(pd.read_csv(out / folder / "fits.csv")["fit"]) == [kept]
+    status = json.loads((out / "status.json").read_text(encoding="utf-8"))
+    assert status["status"] == "unfinished"
+    assert not (out / "manifest.json").exists()

@@ -11,35 +11,32 @@ They run no MCMC. Prior draws stand in for a posterior where a fit is needed.
 
 from __future__ import annotations
 
-import importlib.util
 import json
-import sys
 from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import pymc as pm
 import pytest
+import xarray as xr
 from scipy import stats
 
-pytest.importorskip("pymc")
-
-import pymc as pm  # noqa: E402
-import xarray as xr  # noqa: E402
-
-from dspopulations_us_birth_certificates.intervals import (  # noqa: E402
+from dspopulations_us_birth_certificates.intervals import (
     equal_tail_interval,
 )
-from dspopulations_us_birth_certificates.selection.config import (  # noqa: E402
+from dspopulations_us_birth_certificates.selection.config import (
     selection_run_config,
 )
-from dspopulations_us_birth_certificates.selection.state_ratio import (  # noqa: E402
+from dspopulations_us_birth_certificates.selection.state_ratio import (
     StateRatioPriors,
     StateRatioSpecification,
     build_state_ratio_model,
     expected_counts,
+    simulate_state_ratio,
+    state_ratio_design,
 )
-from dspopulations_us_birth_certificates.selection.state_ratio_calibration import (  # noqa: E402
+from dspopulations_us_birth_certificates.selection.state_ratio_calibration import (
     DEFAULT_RANK_DRAWS,
     SCALAR_LABEL,
     CalibrationTask,
@@ -57,15 +54,15 @@ from dspopulations_us_birth_certificates.selection.state_ratio_calibration impor
     summarise_variables,
     true_values,
 )
-from dspopulations_us_birth_certificates.selection.state_ratio_data import (  # noqa: E402
+from dspopulations_us_birth_certificates.selection.state_ratio_data import (
     load_state_ratio_inputs,
 )
 
-from .test_state_ratio_checks import _prior_as_posterior  # noqa: E402
-from .test_state_ratio_data import STATES, synthetic_inputs  # noqa: E402
+from .script_loading import load_script
+from .test_state_ratio_checks import _prior_as_posterior
+from .test_state_ratio_data import STATES, synthetic_inputs
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-SCRIPT_PATH = REPO_ROOT / "scripts" / "check_state_ratio_calibration.py"
 # Shared terms, two effects of each kind, two extra spreads, three national
 # ratios, the annual change, national prevalence and three values per state.
 SYNTHETIC_QUANTITIES = 8 + 2 + 2 + 2 + 3 + 1 + 1 + 3 * len(STATES)
@@ -100,8 +97,11 @@ def _prior_p_values(model_prior, priors: StateRatioPriors, draws: int) -> pd.Ser
     """
     inputs, idata = model_prior
     spec = StateRatioSpecification(priors=priors)
+    design = state_ratio_design(inputs, spec)
     targets = [
-        _targets(inputs, draw_prior(inputs, spec, seed=seed), spec)
+        _targets(
+            inputs, draw_prior(inputs, spec, seed=seed, design=design), spec, design
+        )
         for seed in range(draws)
     ]
     numpy_draws = np.stack(
@@ -156,6 +156,27 @@ def test_the_prior_comparison_detects_a_different_prior(model_prior) -> None:
     )
     assert p_values["ratio_log_level_state_sd", SCALAR_LABEL] < 1e-6
     assert p_values["prevalence_log_level_state_sd", SCALAR_LABEL] > 1e-4
+
+
+def test_a_design_built_once_gives_the_same_simulation() -> None:
+    # The calibration builds the design from the real inputs and reuses it for
+    # the simulated ones. Only the hidden cells differ between the two.
+    inputs = load_state_ratio_inputs(data_dir=REPO_ROOT)
+    spec = StateRatioSpecification()
+    design = state_ratio_design(inputs, spec)
+    draw = draw_prior(inputs, spec, seed=3)
+    reused = draw_prior(inputs, spec, seed=3, design=design)
+    assert draw.shared == reused.shared
+    simulated = simulate_state_ratio(inputs, draw.truth, spec, seed=4)
+    again = simulate_state_ratio(inputs, draw.truth, spec, seed=4, design=design)
+    pd.testing.assert_frame_equal(simulated.cells, again.cells)
+    pd.testing.assert_frame_equal(simulated.windows, again.windows)
+    assert not simulated.cells["hidden"].equals(inputs.cells["hidden"])
+    own = _targets(simulated, draw, spec)
+    shared = _targets(simulated, draw, spec, design)
+    assert [target.variable for target in own] == [target.variable for target in shared]
+    for one, other in zip(own, shared, strict=True):
+        np.testing.assert_array_equal(one.truth, other.truth)
 
 
 def test_prior_draw_follows_the_specification() -> None:
@@ -515,28 +536,14 @@ def test_a_task_checks_its_settings_before_any_fit() -> None:
     assert replace(task, rank_draws=4).rank_draws == 4
 
 
-def _load_script():
-    spec = importlib.util.spec_from_file_location(
-        "check_state_ratio_calibration", SCRIPT_PATH
-    )
-    assert spec and spec.loader
-    module = importlib.util.module_from_spec(spec)
-    sys.modules["check_state_ratio_calibration"] = module
-    spec.loader.exec_module(module)
-    return module
-
-
 def test_script_reads_its_options() -> None:
-    script = _load_script()
+    script = load_script("check_state_ratio_calibration")
     ns = script.parse_args([])
     assert (ns.simulations, ns.first_simulation, ns.jobs) == (200, 0, 1)
-    assert ns.rank_draws == DEFAULT_RANK_DRAWS and ns.overrides == {}
+    assert ns.rank_draws == DEFAULT_RANK_DRAWS
     assert ns.level_form == "non_centred"
     assert script.parse_args(["--level-form", "centred"]).level_form == "centred"
-    ns = script.parse_args(
-        ["--draws", "4000", "--target-accept", "0.99", "--jobs", "4"]
-    )
-    assert ns.overrides == {"draws": 4000, "target_accept": 0.99} and ns.jobs == 4
+    assert script.parse_args(["--jobs", "4"]).jobs == 4
     for bad in (
         ["--simulations", "0"],
         ["--jobs", "0"],
@@ -550,7 +557,7 @@ def test_script_reads_its_options() -> None:
 def test_script_writes_ranks_and_summaries(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    script = _load_script()
+    script = load_script("check_state_ratio_calibration")
     monkeypatch.chdir(REPO_ROOT)
     monkeypatch.setattr(script.setup, "init_script", lambda: None)
     monkeypatch.setattr(script, "sample_posterior", _prior_as_posterior)
@@ -626,7 +633,7 @@ def test_script_writes_ranks_and_summaries(
 def test_script_stops_before_any_fit_when_rank_draws_cannot_be_kept(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    script = _load_script()
+    script = load_script("check_state_ratio_calibration")
     monkeypatch.chdir(REPO_ROOT)
     monkeypatch.setattr(script.setup, "init_script", lambda: None)
 
@@ -638,13 +645,13 @@ def test_script_stops_before_any_fit_when_rank_draws_cannot_be_kept(
     # Two kept draws cannot cover the profile's four chains.
     with pytest.raises(ValueError, match="rank_draws"):
         script.main(["--rank-draws", "2", "--output-dir", str(out)])
-    assert not (out / "config.json").exists()
+    assert not out.exists()
 
 
 def test_script_keeps_finished_simulations_when_one_fails(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    script = _load_script()
+    script = load_script("check_state_ratio_calibration")
     monkeypatch.chdir(REPO_ROOT)
     monkeypatch.setattr(script.setup, "init_script", lambda: None)
     monkeypatch.setattr(script, "sample_posterior", _prior_as_posterior)
@@ -673,4 +680,7 @@ def test_script_keeps_finished_simulations_when_one_fails(
     simulations = pd.read_csv(out / "simulations.csv")
     assert list(simulations["simulation"]) == [5, 6]
     assert set(pd.read_csv(out / "ranks.csv")["simulation"]) == {5, 6}
-    assert not (out / "status.json").exists()
+    status = json.loads((out / "status.json").read_text(encoding="utf-8"))
+    assert status["status"] == "unfinished"
+    assert "the sampler failed" in status["error"]
+    assert not (out / "manifest.json").exists()

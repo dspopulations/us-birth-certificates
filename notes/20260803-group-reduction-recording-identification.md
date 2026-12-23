@@ -13,6 +13,8 @@
 
 Fit results below predate the [September model fixes](20260905-dsp-code-review-fixes.md). They have not been regenerated for this review. Use them to trace decisions, and refit before citing estimates or intervals.
 
+Status, 23 December 2026: the [December refits](20261219-dsp-refits.md) replace the August fits. The ratios in this note have not been recalculated. No person has reviewed them.
+
 This diagnostic compared recorded rates with the Morris age benchmark across race, payer, year and education. It did not fit a subgroup model. The numerical ratios below use the August data and false-positive scenarios.
 
 ## Original diagnostic tables
@@ -28,6 +30,8 @@ On 23 December 2026 we rounded the births by group to the nearest thousand and t
 | NH Black | `4,737,000` | `28.2` | `1,998` | `0.2045` | `18.5%` | `0.1667` |
 | NH Asian/PI | `2,166,000` | `32.0` | `669` | `0.1012` | `25.3%` | `0.0756` |
 
+Adjusted ratio by age band in 2016 and 2024, without ART births:
+
 | Age band | 2016 | 2024 | Change | SE | Flags 2016/2024 |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | under 25 | `0.4261` | `0.3824` | `-10.3%` | `9.1%` | `300`/`200` |
@@ -35,6 +39,8 @@ On 23 December 2026 we rounded the births by group to the nearest thousand and t
 | 30-34 | `0.2622` | `0.2266` | `-13.6%` | `7.1%` | `450`/`350` |
 | 35-39 | `0.2461` | `0.1981` | `-19.5%` | `5.8%` | `600`/`550` |
 | 40+ | `0.2408` | `0.2071` | `-14.0%` | `6.6%` | `450`/`450` |
+
+Adjusted ratio by age band and payer, 2016-2024, without ART births:
 
 | Age band | All payers | Medicaid | Private | Medicaid ÷ Private | Flags |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -46,6 +52,8 @@ On 23 December 2026 we rounded the births by group to the nearest thousand and t
 | 40-44 | `0.223` | `0.287` | `0.176` | `1.63` | `3,650` |
 | 45+ | `0.198` | `0.293` | `0.155` | `1.89` | `400` |
 
+Medicaid-to-private ratio by age band under other false-positive rates:
+
 | Age band | `f = 0` | `f = 7.8e-05` | `f = 1.007e-04` | `f = 1.457e-04` |
 | --- | ---: | ---: | ---: | ---: |
 | under 20 | `1.00` | `0.99` | `0.99` | `0.99` |
@@ -53,11 +61,15 @@ On 23 December 2026 we rounded the births by group to the nearest thousand and t
 | 35-39 | `1.57` | `1.63` | `1.65` | `1.70` |
 | 40+ | `1.64` | `1.66` | `1.66` | `1.67` |
 
+Bounds on `s` and on the total `T` implied by the under-20 ratio:
+
 | `f` | Under-20 ratio | Implies `s >=` | `T <=` | `T <=` if `eta <= 0.85` |
 | ---: | ---: | ---: | ---: | ---: |
 | `0` | `0.432` | `0.432` | `41,215` | `35,033` |
 | `7.8e-05` | `0.315` | `0.315` | `48,177` | `40,950` |
 | `1.007e-04` | `0.281` | `0.281` | `51,288` | `43,595` |
+
+Adjusted ratio by education at ages 40 and over, without ART births:
 
 | Education | Births | Flags | Ratio | SE |
 | --- | ---: | ---: | ---: | ---: |
@@ -65,6 +77,8 @@ On 23 December 2026 we rounded the births by group to the nearest thousand and t
 | Some college | `245,814` | `1,002` | `0.249` | `0.008` |
 | Bachelor | `271,691` | `813` | `0.181` | `0.006` |
 | Graduate or professional | `238,608` | `492` | `0.123` | `0.006` |
+
+Adjusted ratio by education at ages under 25:
 
 | Education | Births | Flags | Ratio | SE |
 | --- | ---: | ---: | ---: | ---: |

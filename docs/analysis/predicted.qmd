@@ -11,9 +11,15 @@ format:
     number-sections: true
     toc: true
     toc-depth: 2
-    code-links:
-      - repo
+    other-links:
+      - text: Source repository
+        href: https://github.com/dspopulations/us-birth-certificates
+        icon: github
 ---
+
+::: {.callout-note title="AI-assisted"}
+AI-assisted revision by Claude Code (Opus 5.6).
+:::
 
 ::: {.callout-note title="AI-assisted"}
 AI-assisted revision by Codex (GPT-6) on 7 October 2026.
@@ -21,6 +27,13 @@ AI-assisted revision by Codex (GPT-6) on 7 October 2026.
 
 ::: {.callout-note title="AI-assisted"}
 Revised by a LLM-based AI tool (Codex/GPT-6) on 4 October 2026.
+:::
+
+::: {.callout-important title="Local working file: do not publish"}
+The tables and figures can show counts from 1 to 9. The small-count rule does
+not allow such counts in published output. Keep this report, its images and its
+CSV files on your computer. See
+[small counts](https://github.com/dspopulations/us-birth-certificates/blob/main/docs/data-preparation.md#small-counts-in-published-tables).
 :::
 
 ::: {.callout-warning title="Preliminary diagnostic output"}
@@ -92,12 +105,10 @@ def _render_summary_table(summary: pd.DataFrame) -> pd.DataFrame:
 
 ```{python}
 # | echo: false
-year_range = "all years"
-if config.get("start_year") is not None and config.get("end_year") is not None:
-    year_range = f"{config['start_year']}–{config['end_year']}"
-flag_column = config.get("flag_column", "ds_pred_missing")
-predictions_column = config.get("predictions_column", "p_ds_lb_pred_01")
-restrict = config.get("restrict_to_prediction_coverage", True)
+year_range = f"{config['start_year']}–{config['end_year']}"
+flag_column = config["flag_column"]
+predictions_column = config["predictions_column"]
+restrict = config["restrict_to_prediction_coverage"]
 scope = (
     f"rows with non-null `{predictions_column}` (i.e. within the "
     "prediction model's coverage)"
@@ -105,8 +116,8 @@ scope = (
     else "all rows, regardless of prediction coverage"
 )
 
-# Headline totals come from mracehisp (all three groupings see the same
-# population of rows, so any one can stand in).
+# Each grouping leaves out births with no value for its variable. From 2016,
+# every birth has mracehisp, so its totals are the totals for the run.
 headline = _load_summary("mracehisp").iloc[-1]
 
 Markdown(
@@ -140,8 +151,8 @@ shares and demographic distributions in the combined cohort remain selection-dep
 ## Maternal age (`mage_c`)
 
 Banded into eight groups: under 20, 20–24, 25–29, 30–34, 35–39, 40–44,
-45–49, and 50+. Totals per group are computed over the report's
-configured year range, which defaults to 2016–2024.
+45–49, and 50+. Totals per group cover the report's years,
+`{python} year_range`.
 
 ![Recorded vs. classifier-selected births by maternal age](mage_c_recorded_vs_predicted.png){#fig-mage-c .lightbox fig-align="center"}
 
@@ -156,9 +167,9 @@ _render_summary_table(_load_summary("mage_c"))
 mother. The integer codes here follow the 2014-revision scheme
 (1 = NH White only, 2 = NH Black only, 3 = NH AIAN only, 4 = NH Asian
 only, 5 = NH NHOPI only, 6 = NH more than one race, 7 = Hispanic,
-8 = Origin unknown or not stated). The raw column has different codes before 2014. These labels are intended
-for the default 2016–2024 window. An earlier-year report needs compatible
-codes and coverage. See the
+8 = Origin unknown or not stated). The raw column has different codes before
+2014, so these labels hold for later years only. A report for earlier years
+needs compatible codes and coverage. See the
 [race audit](https://github.com/dspopulations/us-birth-certificates/blob/main/notes/202604201112-mracehisp-error.md).
 
 ![Recorded vs. classifier-selected births by maternal race/Hispanic origin](mracehisp_recorded_vs_predicted.png){#fig-mracehisp .lightbox fig-align="center"}
@@ -252,10 +263,9 @@ _render_summary_table(_load_summary("ab_aven1"))
 
 ## Maternal weight gain during pregnancy (`wtgain`)
 
-Maternal weight gain in pounds, banded into five-lb buckets plus a
-`Not stated` bucket for the `wtgain = 99` sentinel. The top bucket
-absorbs the `98 lbs and over` code (real data) alongside 45–97 lb
-gains.
+Maternal weight gain in pounds, in five bands: under 15, 15–24, 25–34, 35–44,
+and 45 or more. A `Not stated` bucket holds the `wtgain = 99` sentinel. The top
+band includes the code for 98 lb and over.
 
 ![Recorded vs. classifier-selected births by maternal weight gain](wtgain_recorded_vs_predicted.png){#fig-wtgain .lightbox fig-align="center"}
 
@@ -279,7 +289,7 @@ _render_summary_table(_load_summary("ca_cchd"))
 
 ## Delivery method (`dmeth_rec`)
 
-NCHS's two-level recode: vaginal vs. Cesarean, plus an Unknown bucket.
+NCHS's two-level recode: vaginal vs. caesarean, plus an Unknown bucket.
 
 ![Recorded vs. classifier-selected births by delivery method](dmeth_rec_recorded_vs_predicted.png){#fig-dmeth-rec .lightbox fig-align="center"}
 
@@ -352,11 +362,10 @@ _render_summary_table(_load_summary("bmi"))
 
 ## Paternal race / Hispanic origin (`fracehisp`)
 
-Mirrors `mracehisp` for the father, with one extra bucket, code 9 for
-records where paternal ethnicity cannot be classified (commonly when
-the father is not on the birth certificate). Same 2014-revision
-coding caveat applies; restricting the report to 2016–2024 keeps the
-schema consistent.
+Mirrors `mracehisp` for the father, with one extra code. Code 9 is a
+non-Hispanic father whose race is unknown or not stated. Code 8 is a father
+whose origin is unknown or not stated. It is common when the father is not on
+the birth certificate. The codes hold from 2014 only, as for `mracehisp`.
 
 ![Recorded vs. classifier-selected births by paternal race/Hispanic origin](fracehisp_recorded_vs_predicted.png){#fig-fracehisp .lightbox fig-align="center"}
 

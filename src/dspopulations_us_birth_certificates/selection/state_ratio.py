@@ -89,7 +89,7 @@ STATE_RATIO_FOCAL_NAMES: tuple[str, ...] = (
 )
 
 # Keeps the negative binomial size finite when the extra spread is near zero.
-_EXTRA_VARIANCE_FLOOR = 1e-10
+EXTRA_VARIANCE_FLOOR = 1e-10
 # Smallest eigenvalue allowed for the correlation between window totals.
 _CORRELATION_FLOOR = 1e-8
 # Length of the window whose total has the extra spread the model estimates.
@@ -190,7 +190,11 @@ class StateRatioSpecification:
 
 @dataclass(frozen=True)
 class StateRatioDesign:
-    """Index arrays that the model, the simulator and the tables share."""
+    """Index arrays that the model, the simulator and the tables share.
+
+    Only ``cell_hidden`` depends on the counts. The rest is the same for every
+    simulated data set of one design, so the simulator can build it once.
+    """
 
     year_centred: np.ndarray
     certificate_year_idx: np.ndarray
@@ -551,18 +555,18 @@ def build_state_ratio_model(
             certificate_cv = pm.HalfNormal(
                 "certificate_extra_cv", sigma=priors.certificate_extra_cv_sigma
             )
-            certificate_size = 1.0 / (certificate_cv**2 + _EXTRA_VARIANCE_FLOOR)
+            certificate_size = 1.0 / (certificate_cv**2 + EXTRA_VARIANCE_FLOOR)
             if normal:
                 normal_surveillance(
                     surveillance_expected
-                    + (surveillance_cv**2 + _EXTRA_VARIANCE_FLOOR)
+                    + (surveillance_cv**2 + EXTRA_VARIANCE_FLOOR)
                     * surveillance_expected**2
                 )
             else:
                 pm.NegativeBinomial(
                     "surveillance_cases",
                     mu=surveillance_expected,
-                    alpha=1.0 / (surveillance_cv**2 + _EXTRA_VARIANCE_FLOOR),
+                    alpha=1.0 / (surveillance_cv**2 + EXTRA_VARIANCE_FLOOR),
                     observed=surveillance_cases,
                     dims="window",
                 )
@@ -686,10 +690,17 @@ def expected_counts(
     inputs: StateRatioInputs,
     truth: StateRatioTruth,
     specification: StateRatioSpecification | None = None,
+    *,
+    design: StateRatioDesign | None = None,
 ) -> dict[str, np.ndarray]:
-    """Evaluate the model's means in NumPy for known parameter values."""
+    """Evaluate the model's means in NumPy for known parameter values.
+
+    ``design`` is the result of ``state_ratio_design`` for these inputs and
+    this specification. A caller that evaluates many truths passes it, so that
+    it is built once.
+    """
     spec = specification or StateRatioSpecification()
-    design = state_ratio_design(inputs, spec)
+    design = design or state_ratio_design(inputs, spec)
     n_state = len(inputs.states)
     for name in (
         "prevalence_log_level",
@@ -806,12 +817,24 @@ def state_ratio_point(
     return point
 
 
-def _count_draws(rng: np.random.Generator, mean, extra_cv) -> np.ndarray:
+def count_draws(rng: np.random.Generator, mean, extra_cv) -> np.ndarray:
     """Draw counts with variance ``mean + (extra_cv * mean) ** 2``."""
     mean = np.asarray(mean, dtype=float)
-    size = 1.0 / (np.asarray(extra_cv, dtype=float) ** 2 + _EXTRA_VARIANCE_FLOOR)
+    size = 1.0 / (np.asarray(extra_cv, dtype=float) ** 2 + EXTRA_VARIANCE_FLOOR)
     size = np.broadcast_to(size, mean.shape)
     return rng.negative_binomial(size, size / (size + mean))
+
+
+def replicate_counts(
+    rng: np.random.Generator, expected: np.ndarray, extra_cv: np.ndarray | None
+) -> np.ndarray:
+    """Draw one count for each posterior draw (row) of each expected count.
+
+    ``extra_cv`` holds one value per draw. Without it the counts are Poisson.
+    """
+    if extra_cv is None:
+        return rng.poisson(expected)
+    return count_draws(rng, expected, extra_cv[:, None])
 
 
 def simulate_state_ratio(
@@ -820,23 +843,25 @@ def simulate_state_ratio(
     specification: StateRatioSpecification | None = None,
     *,
     seed: int,
+    design: StateRatioDesign | None = None,
 ) -> StateRatioInputs:
     """Replace the counts in ``inputs`` with draws from known parameters.
 
     Certificate counts from 1 to 9 are hidden, as in the source. ``national``
-    holds the full simulated total for each year.
+    holds the full simulated total for each year. ``design`` is as in
+    ``expected_counts``.
     """
     spec = specification or StateRatioSpecification()
-    expected = expected_counts(inputs, truth, spec)
+    expected = expected_counts(inputs, truth, spec, design=design)
     rng = np.random.default_rng(seed)
     if spec.likelihood == "poisson":
         surveillance = rng.poisson(expected["surveillance_expected"])
         certificate = rng.poisson(expected["certificate_expected"])
     else:
-        surveillance = _count_draws(
+        surveillance = count_draws(
             rng, expected["surveillance_expected"], truth.surveillance_extra_cv
         )
-        certificate = _count_draws(
+        certificate = count_draws(
             rng, expected["certificate_expected"], truth.certificate_extra_cv
         )
     low, high = WONDER_SUPPRESSED_RANGE
@@ -882,8 +907,10 @@ def simulate_shared_year_windows(
     """
     spec = specification or StateRatioSpecification(surveillance_likelihood="normal")
     design = state_ratio_design(inputs, spec)
-    simulated = simulate_state_ratio(inputs, truth, spec, seed=seed)
-    prevalence = expected_counts(inputs, truth, spec)["surveillance_prevalence"]
+    simulated = simulate_state_ratio(inputs, truth, spec, seed=seed, design=design)
+    prevalence = expected_counts(inputs, truth, spec, design=design)[
+        "surveillance_prevalence"
+    ]
     outcome = np.array([truth.outcome_effect.get(v, 0.0) for v in OUTCOME_GROUPS])
     method = np.array([truth.case_finding_effect.get(v, 0.0) for v in CASE_FINDING])
     effect = outcome[design.window_outcome] + method[design.window_case_finding]
@@ -913,7 +940,7 @@ def simulate_shared_year_windows(
         annual = (
             rng.poisson(mean)
             if spec.likelihood == "poisson"
-            else _count_draws(rng, mean, annual_cv)
+            else count_draws(rng, mean, annual_cv)
         )
         for position in index:
             span = slice(start[position], stop[position])
@@ -933,16 +960,25 @@ def simulate_shared_year_windows(
 # --------------------------------------------------------------------------- #
 
 
-def _draws(idata: Any, name: str, group: str = "posterior") -> np.ndarray:
+def stacked_draws(idata: Any, name: str, group: str = "posterior") -> np.ndarray:
     """Stack chains and draws into the first axis."""
     values = np.asarray(idata[group][name].values, dtype=float)
     return values.reshape((-1, *values.shape[2:]))
 
 
+def extra_cv_draws(
+    idata: Any, name: str, specification: StateRatioSpecification
+) -> np.ndarray | None:
+    """Draws of an extra spread, or nothing for a Poisson model."""
+    if specification.likelihood == "poisson":
+        return None
+    return stacked_draws(idata, name)
+
+
 def ratio_trend_draws(idata: Any, n_state: int, group: str = "posterior") -> np.ndarray:
     """Each state's ratio trend, or zeros for a constant-ratio fit."""
     if "ratio_state_trend" in idata[group]:
-        return _draws(idata, "ratio_state_trend", group)
+        return stacked_draws(idata, "ratio_state_trend", group)
     return np.zeros((idata[group].sizes["chain"] * idata[group].sizes["draw"], n_state))
 
 
@@ -962,7 +998,7 @@ def _type_effect_draws(
     """Effect draws for every level, with zeros for levels the fit left out."""
     out = np.zeros((n_draw, len(levels)))
     if f"{name}_effect" in idata[group]:
-        draws = _draws(idata, f"{name}_effect", group)
+        draws = stacked_draws(idata, f"{name}_effect", group)
         contrasts = [str(v) for v in idata[group][f"{name}_contrast"].values]
         for column, value in enumerate(contrasts):
             out[:, levels.index(value)] = draws[:, column]
@@ -985,54 +1021,54 @@ def parameter_table(
     year = inputs.rules.reference_year
     add(
         "typical_ratio",
-        np.exp(_draws(idata, "ratio_log_level", group)),
+        np.exp(stacked_draws(idata, "ratio_log_level", group)),
         f"Median state ratio in {year}, against the reference programme type",
     )
     add(
         "ratio_state_sd",
-        _draws(idata, "ratio_log_level_state_sd", group),
+        stacked_draws(idata, "ratio_log_level_state_sd", group),
         "Spread of the log ratio across states",
     )
     if "ratio_trend" in idata[group]:
         add(
             "ratio_annual_change_pct",
-            100 * np.expm1(_draws(idata, "ratio_trend", group)),
+            100 * np.expm1(stacked_draws(idata, "ratio_trend", group)),
             "Typical state change in the ratio per year, per cent",
         )
         add(
             "ratio_trend_state_sd",
-            _draws(idata, "ratio_trend_state_sd", group),
+            stacked_draws(idata, "ratio_trend_state_sd", group),
             "Spread of the log ratio trend across states",
         )
     add(
         "typical_surveillance_prevalence_per_10000",
-        1e4 * np.exp(_draws(idata, "prevalence_log_level", group)),
+        1e4 * np.exp(stacked_draws(idata, "prevalence_log_level", group)),
         f"Median state surveillance-scale prevalence in {year}",
     )
     add(
         "prevalence_state_sd",
-        _draws(idata, "prevalence_log_level_state_sd", group),
+        stacked_draws(idata, "prevalence_log_level_state_sd", group),
         "Spread of log surveillance-scale prevalence across states",
     )
     add(
         "prevalence_annual_change_pct",
-        100 * np.expm1(_draws(idata, "prevalence_trend", group)),
+        100 * np.expm1(stacked_draws(idata, "prevalence_trend", group)),
         "Typical state change in surveillance-scale prevalence per year, per cent",
     )
     add(
         "prevalence_trend_state_sd",
-        _draws(idata, "prevalence_trend_state_sd", group),
+        stacked_draws(idata, "prevalence_trend_state_sd", group),
         "Spread of the log prevalence trend across states",
     )
     add(
         "national_ratio_annual_change_pct",
-        100 * _draws(idata, "national_ratio_annual_change", group),
+        100 * stacked_draws(idata, "national_ratio_annual_change", group),
         "Mean change in the national ratio per year, per cent",
     )
     for name, label in (("outcome", "outcomes"), ("case_finding", "case finding")):
         if f"{name}_effect" not in idata[group]:
             continue
-        draws = _draws(idata, f"{name}_effect", group)
+        draws = stacked_draws(idata, f"{name}_effect", group)
         for column, value in enumerate(idata[group][f"{name}_contrast"].values):
             add(
                 f"relative_count_{value}",
@@ -1043,7 +1079,7 @@ def parameter_table(
         if name in idata[group]:
             add(
                 name,
-                _draws(idata, name, group),
+                stacked_draws(idata, name, group),
                 "Spread beyond Poisson, as a coefficient of variation",
             )
     return pd.DataFrame(rows)
@@ -1065,18 +1101,18 @@ def prior_range_table(
     for name, draws, observed in (
         (
             "state_ratio",
-            _draws(idata, "ratio", "prior")[:, :, column],
+            stacked_draws(idata, "ratio", "prior")[:, :, column],
             None,
         ),
         (
             "state_surveillance_prevalence_per_10000",
-            1e4 * _draws(idata, "surveillance_prevalence", "prior"),
+            1e4 * stacked_draws(idata, "surveillance_prevalence", "prior"),
             1e4 * windows["cases"] / windows["live_births"],
         ),
         (
             "certificate_prevalence_per_10000",
             1e4
-            * _draws(idata, "certificate_expected", "prior")
+            * stacked_draws(idata, "certificate_expected", "prior")
             / cells["births"].to_numpy(dtype=float),
             1e4 * visible["cases"].astype(float) / visible["births"],
         ),
@@ -1097,7 +1133,7 @@ def prior_range_table(
     return pd.DataFrame(rows)
 
 
-def _hidden_range_draws(
+def hidden_range_draws(
     rng: np.random.Generator, expected: np.ndarray, extra_cv: np.ndarray | None
 ) -> tuple[np.ndarray, np.ndarray]:
     """Chance of a hidden count, and counts drawn within the hidden range."""
@@ -1107,7 +1143,7 @@ def _hidden_range_draws(
     if extra_cv is None:
         mass = stats.poisson.pmf(values, mean)
     else:
-        size = 1.0 / (extra_cv**2 + _EXTRA_VARIANCE_FLOOR)
+        size = 1.0 / (extra_cv**2 + EXTRA_VARIANCE_FLOOR)
         size = size.reshape((-1,) + (1,) * (mean.ndim - 1))
         mass = stats.nbinom.pmf(values, size, size / (size + mean))
     probability = mass.sum(axis=-1)
@@ -1142,9 +1178,9 @@ def state_ratio_tables(
         year = certificate_years[-1]
     column = certificate_years.index(year)
 
-    ratio = _draws(idata, "ratio")
-    prevalence = _draws(idata, "surveillance_prevalence")
-    national_ratio = _draws(idata, "national_ratio")
+    ratio = stacked_draws(idata, "ratio")
+    prevalence = stacked_draws(idata, "surveillance_prevalence")
+    national_ratio = stacked_draws(idata, "national_ratio")
     n_draw = len(national_ratio)
     state_trend = ratio_trend_draws(idata, len(inputs.states))
     outcome = _type_effect_draws(idata, "posterior", "outcome", OUTCOME_GROUPS, n_draw)
@@ -1158,7 +1194,7 @@ def state_ratio_tables(
             "births": design.births.sum(axis=0).astype(int),
             **_summary(national_ratio, prob, "ratio_"),
             **_summary(
-                1e4 * _draws(idata, "national_surveillance_prevalence"),
+                1e4 * stacked_draws(idata, "national_surveillance_prevalence"),
                 prob,
                 "surveillance_prevalence_per_10000_",
             ),
@@ -1245,26 +1281,12 @@ def state_ratio_tables(
         state_rows.append(row)
     states = pd.DataFrame(state_rows)
 
-    certificate_cv = (
-        _draws(idata, "certificate_extra_cv")
-        if spec.likelihood == "negative_binomial"
-        else None
-    )
-    surveillance_cv = (
-        _draws(idata, "surveillance_extra_cv")
-        if spec.likelihood == "negative_binomial"
-        else None
-    )
-
-    def replicate(expected: np.ndarray, extra_cv: np.ndarray | None) -> np.ndarray:
-        if extra_cv is None:
-            return rng.poisson(expected)
-        return _count_draws(rng, expected, extra_cv[:, None])
-
-    certificate_expected = _draws(idata, "certificate_expected")
-    certificate_rep = replicate(certificate_expected, certificate_cv)
+    certificate_cv = extra_cv_draws(idata, "certificate_extra_cv", spec)
+    surveillance_cv = extra_cv_draws(idata, "surveillance_extra_cv", spec)
+    certificate_expected = stacked_draws(idata, "certificate_expected")
+    certificate_rep = replicate_counts(rng, certificate_expected, certificate_cv)
     low, high = WONDER_SUPPRESSED_RANGE
-    hidden_chance, hidden_counts = _hidden_range_draws(
+    hidden_chance, hidden_counts = hidden_range_draws(
         rng, certificate_expected, certificate_cv
     )
     rep_lower, rep_upper = equal_tail_interval(certificate_rep, prob=prob, axis=0)
@@ -1289,8 +1311,8 @@ def state_ratio_tables(
         dtype="boolean",
     )
 
-    surveillance_expected = _draws(idata, "surveillance_expected")
-    surveillance_rep = replicate(surveillance_expected, surveillance_cv)
+    surveillance_expected = stacked_draws(idata, "surveillance_expected")
+    surveillance_rep = replicate_counts(rng, surveillance_expected, surveillance_cv)
     window_lower, window_upper = equal_tail_interval(
         surveillance_rep, prob=prob, axis=0
     )
@@ -1397,6 +1419,7 @@ __all__ = [
     "DEFAULT_LEVEL_FORM",
     "DEFAULT_REFERENCE_CASE_FINDING",
     "DEFAULT_REFERENCE_OUTCOME",
+    "EXTRA_VARIANCE_FLOOR",
     "STATE_RATIO_FOCAL_NAMES",
     "STATE_RATIO_MODEL_ID",
     "STATE_RATIO_MODEL_NAME",
@@ -1408,13 +1431,18 @@ __all__ = [
     "StateRatioTruth",
     "SurveillanceLikelihood",
     "build_state_ratio_model",
+    "count_draws",
     "draw_state_ratio_truth",
     "expected_counts",
+    "extra_cv_draws",
+    "hidden_range_draws",
     "parameter_table",
     "prior_range_table",
     "ratio_trend_draws",
+    "replicate_counts",
     "simulate_shared_year_windows",
     "simulate_state_ratio",
+    "stacked_draws",
     "state_ratio_design",
     "state_ratio_point",
     "state_ratio_tables",

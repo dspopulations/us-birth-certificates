@@ -6,7 +6,6 @@ All records here are synthetic. No natality microdata is committed in fixtures.
 from __future__ import annotations
 
 import copy
-import importlib.util
 import io
 import json
 import sys
@@ -41,12 +40,15 @@ from dspopulations_us_birth_certificates.ingest.sources import (
     open_member,
 )
 from dspopulations_us_birth_certificates.ingest.validation import compare_database
+from dspopulations_us_birth_certificates.ingest.years import FIRST_YEAR, LAST_YEAR
 from dspopulations_us_birth_certificates.preparation import derive_columns
 from dspopulations_us_birth_certificates.reference_data import (
     reference_coverage,
     require_complete_estimates,
 )
 from dspopulations_us_birth_certificates.variables import IMPORTED_VARS
+
+from .script_loading import load_script
 
 
 def record(layout: Layout, *, resident: int = 1) -> bytes:
@@ -118,12 +120,7 @@ def local_source(tmp_path):
 
 @pytest.fixture
 def import_command(monkeypatch):
-    spec = importlib.util.spec_from_file_location(
-        "import_natality", ROOT / "scripts/import_natality.py"
-    )
-    assert spec and spec.loader
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    module = load_script("import_natality")
     monkeypatch.setattr(module, "init_script", lambda: None)
     return module
 
@@ -181,12 +178,13 @@ def test_import_command_validates_against_explicit_database(
 
 def test_catalogue_covers_all_years_but_only_reviewed_year_imports():
     catalogue = json.loads((ROOT / "config/natality/sources.json").read_text())
-    assert [s["year"] for s in catalogue["sources"]] == list(range(1989, 2026))
+    years = list(range(FIRST_YEAR, LAST_YEAR + 1))
+    assert [s["year"] for s in catalogue["sources"]] == years
     assert all(
         s["guide_urls"] and s["archive_url"].startswith("https://ftp.cdc.gov/")
         for s in catalogue["sources"]
     )
-    for year in range(1989, 2026):
+    for year in years:
         assert load_layout(year).year == year
     with pytest.raises(ValueError, match="No reviewed layout"):
         load_layout(1988)
@@ -633,7 +631,7 @@ def test_descriptive_report_rejects_2025_before_writing_figures(
     _, output, _, _ = published_pilot
     destination = tmp_path / "report"
     with pytest.raises(ValueError, match="2025"):
-        build_all(output, destination)
+        build_all(output, destination, years=(2025, 2025))
     assert not list(destination.iterdir())
 
 
@@ -718,6 +716,53 @@ def test_combination_resumes_committed_years_without_duplicates(
     monkeypatch.setattr(combine, "_state", original)
     assert combine.combine_years(annual, output, baseline)["rows"] == 6
     assert not building.exists()
+
+
+def test_combination_recovers_from_a_file_left_before_the_first_write(
+    validated_annual_inputs,
+):
+    from dspopulations_us_birth_certificates.ingest.combine import combine_years
+
+    annual, output, baseline = validated_annual_inputs
+    duckdb.connect(str(output.with_suffix(".building.db"))).close()
+    assert combine_years(annual, output, baseline)["rows"] == 6
+
+
+@pytest.mark.parametrize(
+    ("key", "value", "message"),
+    [
+        ("code_sha256", "older", "different versions of the import code"),
+        ("reference_sha256", {}, "different reference files"),
+    ],
+)
+def test_combination_needs_builds_made_in_the_same_way(
+    validated_annual_inputs, key, value, message
+):
+    from dspopulations_us_birth_certificates.ingest.combine import combine_years
+    from dspopulations_us_birth_certificates.ingest.sources import save_json
+
+    annual, output, baseline = validated_annual_inputs
+    # Store and validate the 2024 build as another version of the code left it.
+    path = annual[2024]
+    with duckdb.connect(str(path)) as con:
+        state = json.loads(
+            required_row(con.execute("SELECT state FROM __natality_build").fetchone())[
+                0
+            ]
+        )
+        state["identity"][key] = value
+        con.execute("UPDATE __natality_build SET state=?", [json.dumps(state)])
+    save_json(
+        path.with_suffix(".validation.json"),
+        {
+            "passed": True,
+            "candidate_sha256": sha256(path),
+            "build_identity": state["identity"],
+        },
+    )
+    with pytest.raises(ValueError, match=f"{message}.*2024; 2025.*--restart"):
+        combine_years(annual, output, baseline)
+    assert not output.with_suffix(".building.db").exists()
 
 
 def test_combination_refuses_changed_inputs_and_unmanaged_outputs(
@@ -817,7 +862,6 @@ def test_year_selections():
 
 
 def test_spss_export_keeps_decimal_bmi_numeric(tmp_path):
-    import importlib.util
     from decimal import Decimal
 
     import pandas as pd
@@ -825,14 +869,7 @@ def test_spss_export_keeps_decimal_bmi_numeric(tmp_path):
     import pyarrow.parquet as pq
     import pyreadstat
 
-    from dspopulations_us_birth_certificates.ingest.layouts import ROOT
-
-    spec = importlib.util.spec_from_file_location(
-        "export_spss", ROOT / "scripts/export_spss.py"
-    )
-    assert spec and spec.loader
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    module = load_script("export_spss")
     source, target = tmp_path / "values.parquet", tmp_path / "values.sav"
     pq.write_table(
         pa.table(

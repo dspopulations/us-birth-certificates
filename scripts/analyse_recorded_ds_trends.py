@@ -6,13 +6,14 @@
 AI-assisted revision by Codex (GPT-6).
 Run from the repository root. Reads the database without changing it, or uses
 saved aggregate cells. All outputs concern certificate status, not prevalence.
+
+Trend intervals are 95% profile-likelihood intervals with the chi-square(1)
+cutoff. They are not widened for dispersion.
 """
 
 from __future__ import annotations
 
 import argparse
-import json
-import platform
 from datetime import UTC, datetime
 from itertools import combinations
 from pathlib import Path
@@ -23,20 +24,24 @@ import numpy as np
 import pandas as pd
 import statsmodels.api as sm
 from dse_research_utils.environment.setup import init_script
-from dse_research_utils.metadata.provenance import git_snapshot, package_versions
-from dse_research_utils.plot.io import save_styled_figure
-from dse_research_utils.plot.styles import DPI_FILE, FIGSIZE_XXL, MUTED_TEXT_COLOUR
+from dse_research_utils.metadata.provenance import sha256_file
+from dse_research_utils.plot.styles import FIGSIZE_XXL, MUTED_TEXT_COLOUR
 from scipy.stats import chi2
 
-from dspopulations_us_birth_certificates import recorded_trends
 from dspopulations_us_birth_certificates.file_io import (
-    write_atomically,
+    write_csv,
+    write_json,
     write_text_atomically,
 )
-from dspopulations_us_birth_certificates.ingest.layouts import sha256
 from dspopulations_us_birth_certificates.plot_colours import (
     CONFIRMED_COLOUR,
     PENDING_COLOUR,
+)
+from dspopulations_us_birth_certificates.provenance import (
+    artefact_hashes,
+    code_hashes,
+    portable_path,
+    run_facts,
 )
 from dspopulations_us_birth_certificates.recorded_trends import (
     bootstrap_test,
@@ -46,12 +51,13 @@ from dspopulations_us_birth_certificates.recorded_trends import (
     gamma_interval,
     holm,
     profile_contrast,
+    save_figure,
     trend_designs,
 )
 from dspopulations_us_birth_certificates.small_counts import UNPUBLISHED
 
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
+import matplotlib.pyplot as plt
 
 YEARS = np.arange(2018, 2026)
 TIMES = YEARS - 2021.5
@@ -59,6 +65,7 @@ AGES = np.arange(19, 46)
 RACES = np.arange(1, 8)
 STATUSES = ("confirmed", "pending")
 COUNTS = ["births", "confirmed", "pending", "no", "unknown", "missing"]
+CELLS_CSV = "aggregate_counts.csv"
 GROUPS = {
     1: "Non-Hispanic White",
     2: "Non-Hispanic Black",
@@ -103,10 +110,6 @@ FROM us_births WHERE year BETWEEN 2018 AND 2025
 GROUP BY year, mracehisp, LEAST(45, GREATEST(19, mager))
 ORDER BY year, race_code, age_stratum
 """
-
-
-def save_csv(frame, out, name):
-    write_atomically(out / name, lambda path: frame.to_csv(path, index=False))
 
 
 def arrays(frame, status, ages=AGES):
@@ -225,12 +228,6 @@ def library_check(y, n, z_low, z_high, fit, *, binomial=False, calendar=False):
         if max(row[k] for k in row if k.startswith("max_")) > 1e-6:
             raise RuntimeError("Conditional fit disagrees with independent GLM")
     return row
-
-
-def save_figure(fig, out, stem):
-    save_styled_figure(
-        out, stem, fig=fig, dpi=DPI_FILE, bbox_inches="tight", svg=True, close=True
-    )
 
 
 def make_figures(out, direct, fitted, slopes, pairs):
@@ -409,7 +406,7 @@ def main(argv=None):
     out.mkdir(parents=True, exist_ok=False)
     source_path = args.counts_csv or args.duckdb_path
     before = source_path.stat()
-    source_hash = sha256(source_path)
+    source_hash = sha256_file(source_path)
     if args.counts_csv:
         cells = pd.read_csv(args.counts_csv)
     else:
@@ -612,8 +609,7 @@ def main(argv=None):
         endpoint.fitted_2025_per_10000 / endpoint.fitted_2018_per_10000 - 1
     )
     # Many cells by group and age hold fewer than 10 births, so keep them apart.
-    (out / UNPUBLISHED).mkdir()
-    save_csv(cells, out / UNPUBLISHED, "aggregate_counts.csv")
+    write_csv(cells, out / UNPUBLISHED / CELLS_CSV)
     for frame, name in [
         (national, "national_counts_and_crude_proportions.csv"),
         (pd.DataFrame(dict(age_stratum=AGES, weight=weights)), "age_weights.csv"),
@@ -627,33 +623,22 @@ def main(argv=None):
         (pd.DataFrame(validation), "independent_glm_validation.csv"),
         (pd.DataFrame(diagnostics), "model_diagnostics.csv"),
     ]:
-        save_csv(frame, out, name)
+        write_csv(frame, out / name)
     make_figures(out, direct, fits, slopes, pairs)
     after = source_path.stat()
     if (before.st_size, before.st_mtime_ns) != (after.st_size, after.st_mtime_ns):
         raise RuntimeError("Input changed during analysis")
-    snapshot = git_snapshot(Path.cwd())
     manifest = dict(
         ai_assisted="Codex (GPT-6)",
         generated_at=datetime.now(UTC).isoformat(),
-        source=str(source_path.resolve()),
+        source=portable_path(source_path),
         source_sha256=source_hash,
         source_type="aggregate_csv" if args.counts_csv else "duckdb",
         source_stat_unchanged=True,
-        git_commit=snapshot.commit,
-        git_dirty=snapshot.dirty,
-        python=platform.python_version(),
-        packages=package_versions(
+        **run_facts(
             ["numpy", "pandas", "scipy", "statsmodels", "matplotlib", "duckdb"]
         ),
-        code_sha256={
-            str(Path(p).relative_to(Path.cwd())): sha256(Path(p))
-            for p in [
-                Path(__file__).resolve(),
-                Path(recorded_trends.__file__).resolve(),
-                Path(recorded_trends.__file__).with_name("plot_colours.py").resolve(),
-            ]
-        },
+        code_sha256=code_hashes(__file__),
         primary_model="Separate C and P Poisson models: mean = births * exp(alpha[race,27-age-stratum] + (year-2021.5)*(age_band_slope[7 bands]+race_slope[race])). White race slope fixed at zero. The race deviation is constant across age bands; band slopes differ.",
         primary_test="Six race deviations equal zero after allowing age-specific trends. Two status-specific tests, Holm adjusted. Conditional parametric bootstrap, fixed race-age case totals and birth denominators, plus-one p-values.",
         bootstrap_repetitions=args.bootstrap_repetitions,
@@ -670,16 +655,10 @@ def main(argv=None):
             "Count variation conditional on fixed births and weights; does not include diagnostic error, under-recording, imputation uncertainty, geographic recording differences or dependence between births.",
             "Sparse groups and pooled age tails limit precision and adjustment. Confirmed and pending are separate marginal models of mutually exclusive recorded statuses; no within-birth status transition is observed.",
         ],
-        unpublished_sha256={
-            p.name: sha256(p) for p in sorted((out / UNPUBLISHED).glob("*.csv"))
-        },
-        artefact_sha256={
-            p.name: sha256(p)
-            for p in sorted(out.iterdir())
-            if p.suffix in (".csv", ".png", ".svg")
-        },
+        unpublished_sha256=artefact_hashes(out / UNPUBLISHED),
+        artefact_sha256=artefact_hashes(out, exclude=("manifest.json", CELLS_CSV)),
     )
-    write_text_atomically(out / "manifest.json", json.dumps(manifest, indent=2) + "\n")
+    write_json(manifest, out / "manifest.json")
     write_text_atomically(out / "query.sql", QUERY)
     print(tests.to_string(index=False), flush=True)
     print(endpoint.to_string(index=False), flush=True)

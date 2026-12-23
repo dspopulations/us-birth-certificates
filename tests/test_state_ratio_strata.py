@@ -15,19 +15,17 @@ import numpy as np
 import pandas as pd
 import pytest
 
-pytest.importorskip("pymc")
-
-from dspopulations_us_birth_certificates.selection.state_ratio import (  # noqa: E402
+from dspopulations_us_birth_certificates.selection.state_ratio import (
     StateRatioSpecification,
     draw_state_ratio_truth,
     expected_counts,
 )
-from dspopulations_us_birth_certificates.selection.state_ratio_data import (  # noqa: E402
+from dspopulations_us_birth_certificates.selection.state_ratio_data import (
     EARLIER_RELEASE,
     LATER_RELEASE,
     load_state_ratio_inputs,
 )
-from dspopulations_us_birth_certificates.selection.state_ratio_strata import (  # noqa: E402
+from dspopulations_us_birth_certificates.selection.state_ratio_strata import (
     AGE_STRATUM,
     AGE_TABLE,
     DECEMBER_BLACK_TO_WHITE,
@@ -45,8 +43,8 @@ from dspopulations_us_birth_certificates.selection.state_ratio_strata import (  
     summarise_age_groups,
 )
 
-from .test_state_ratio_checks import _known_posterior  # noqa: E402
-from .test_state_ratio_data import synthetic_inputs  # noqa: E402
+from .test_state_ratio_checks import _known_posterior
+from .test_state_ratio_data import synthetic_inputs
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 # Cases and live births for mothers under 35, then for mothers 35 or over.

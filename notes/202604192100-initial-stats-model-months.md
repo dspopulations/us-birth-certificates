@@ -1,4 +1,7 @@
 > [!NOTE]
+> AI-assisted revision by Claude Code (Opus 5.6).
+
+> [!NOTE]
 > AI-assisted revision by Codex (GPT-6), 7 October 2026.
 
 > [!WARNING]
@@ -20,10 +23,14 @@ This note records early models of monthly recorded Down syndrome births and a co
 | `recorded` | `output/bayes/m1-year-age/recorded/20260419-204041/` | 4,212 | 33,527,704 | 17,809 | 5.31 / 10,000 |
 | `recorded_plus_predicted` | `output/bayes/m1-year-age/recorded_plus_predicted/20260419-204653/` | 4,212 | 33,527,704 | 44,551 | 13.29 / 10,000 |
 
+Convergence of the two runs:
+
 | outcome | max Rhat | min ESS_bulk |
 |---|---:|---:|
 | `recorded` | 1.0100 | 430 (`alpha`) |
 | `recorded_plus_predicted` | 1.0100 | 592 (`alpha`) |
+
+Rates at five maternal ages. `r+p` counts recorded and classifier-selected births:
 
 | age | recorded rate | r+p rate | ratio |
 |---:|---:|---:|---:|

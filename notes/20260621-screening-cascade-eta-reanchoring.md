@@ -1,4 +1,7 @@
 > [!NOTE]
+> AI-assisted revision by Claude Code (Opus 5.6).
+
+> [!NOTE]
 > AI-assisted revision by Codex (GPT-6), 7 October 2026.
 
 # Screening and termination priors
@@ -17,7 +20,7 @@ Let `d` be the probability that prenatal screening and diagnosis identify a Down
 
 | Quantity (T21) | Serum screening | cfDNA / NIPS |
 |---|---|---|
-| Detection rate (sensitivity) | combined FTS ~85%; quad ~70–81% at 5% FPR (standard screening lit; see §6) | **99.2%** (95% CI 98.5–99.6), Gil 2015; **99.4%**, Mackie 2017; **99.3%** general-population, Iwarsson 2017 |
+| Detection rate (sensitivity) | combined FTS ~85%; quad ~70–81% at 5% FPR (standard screening literature) | **99.2%** (95% CI 98.5–99.6), Gil 2015; **99.4%**, Mackie 2017; **99.3%** general-population, Iwarsson 2017 |
 | False-positive rate | ~5% (by design of the risk cut-off) | **0.09%**, Gil 2015 |
 | **PPV (true positives / screen positives)** | **~0.78%** head-to-head, Xiao 2022; generally low single digits | **81.5%** head-to-head, Xiao 2022; **85.7–90.8%** SNP-NIPT high-risk, Verma 2018 / Eiben 2015 |
 

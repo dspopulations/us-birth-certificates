@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import json
 from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
@@ -12,16 +11,13 @@ import duckdb
 import pandas as pd
 from dse_research_utils.environment.setup import init_script
 
-from dspopulations_us_birth_certificates.file_io import (
-    write_atomically,
-    write_text_atomically,
-)
+from dspopulations_us_birth_certificates.file_io import write_csv, write_json
 from dspopulations_us_birth_certificates.paths import resolve_output_root
+from dspopulations_us_birth_certificates.reporting import model_template, stage_template
 from dspopulations_us_birth_certificates.selection import (
     FitContext,
     SelectionModelConfig,
     build_model,
-    copy_docs_template,
     diagnostics,
     prepare_cells,
     sample,
@@ -30,7 +26,7 @@ from dspopulations_us_birth_certificates.selection import (
     selection_run_config,
 )
 from dspopulations_us_birth_certificates.selection.fit_validation import (
-    validate_fit,
+    validate_or_record_failure,
     write_validation,
 )
 from dspopulations_us_birth_certificates.selection.render import (
@@ -108,7 +104,7 @@ def main(argv=None):
     )
     results = []
     statuses = {}
-    write_text_atomically(output / "status.json", json.dumps({"status": "running"}))
+    write_json({"status": "running"}, output / "status.json")
     for scenario in args.scenarios:
         run = output / scenario
         run.mkdir()
@@ -131,9 +127,8 @@ def main(argv=None):
         )
         add_headline_quantities(model, cells)
         idata = sample(model, config=settings)
-        summary, validation = validate_fit(idata, model)
+        summary, validation = validate_or_record_failure(idata, model)
         statuses[scenario] = validation["status"]
-        write_validation(run, validation)
         context = FitContext(
             config=config,
             run_config=settings,
@@ -144,32 +139,24 @@ def main(argv=None):
             metrics={"validation_status": validation["status"]},
         )
         save_artefacts(context, run)
-        save_summary(summary, run)
+        write_validation(run, validation)
+        if summary is not None:
+            save_summary(summary, run)
         anchor = diagnostics.s_anchor_shrinkage_table(
             idata, priors_config=config.priors, year_range=config.year_range
         )
-        write_atomically(
-            run / "recording_anchor.csv",
-            lambda path, anchor=anchor: anchor.to_csv(path, index=False),
-        )
+        write_csv(anchor, run / "recording_anchor.csv")
         table = annual_summary(idata, cells, scenario, args.start_year)
         table["validation_status"] = validation["status"]
-        write_atomically(
-            run / "annual_summary.csv",
-            lambda path, table=table: table.to_csv(path, index=False),
-        )
+        write_csv(table, run / "annual_summary.csv")
         results.append(table)
-        for name, data in (
-            ("predictive_checks", predictive_summary(idata, cells, scenario)),
-            (
-                "totals",
-                total_summary(idata, cells, scenario, priors.false_positive_rate),
-            ),
-        ):
-            write_atomically(
-                run / f"{name}.csv",
-                lambda path, data=data: data.to_csv(path, index=False),
-            )
+        write_csv(
+            predictive_summary(idata, cells, scenario), run / "predictive_checks.csv"
+        )
+        write_csv(
+            total_summary(idata, cells, scenario, priors.false_positive_rate),
+            run / "totals.csv",
+        )
         render_all(
             idata,
             cells,
@@ -178,32 +165,24 @@ def main(argv=None):
                 priors_config=config.priors, year_range=config.year_range
             ),
         )
-        copy_docs_template("selection", run)
-        write_text_atomically(
+        stage_template(model_template("selection"), run)
+        write_json(
+            {
+                "scenario": scenario,
+                "validation_status": validation["status"],
+                "clinical_checks": "not_run_after_combining_strata",
+            },
             run / "scenario.json",
-            json.dumps(
-                {
-                    "scenario": scenario,
-                    "validation_status": validation["status"],
-                    "clinical_checks": "not_run_after_combining_strata",
-                },
-                indent=2,
-            ),
         )
-        pd_all = pd.concat(results, ignore_index=True)
-        write_atomically(
-            output / "annual_comparison.csv",
-            lambda path, pd_all=pd_all: pd_all.to_csv(path, index=False),
+        write_csv(
+            pd.concat(results, ignore_index=True), output / "annual_comparison.csv"
         )
         print(f"Finished {scenario}: validation={validation['status']}", flush=True)
         del idata, model, context
     passed = all(status == "passed" for status in statuses.values())
-    write_text_atomically(
+    write_json(
+        {"status": "passed" if passed else "failed", "scenarios": statuses},
         output / "status.json",
-        json.dumps(
-            {"status": "passed" if passed else "failed", "scenarios": statuses},
-            indent=2,
-        ),
     )
     return 0 if passed else 1
 

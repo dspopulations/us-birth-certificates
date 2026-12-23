@@ -2,11 +2,9 @@
 
 from __future__ import annotations
 
-import importlib.util
 import json
 import re
 import subprocess
-import sys
 from pathlib import Path
 
 import pytest
@@ -14,7 +12,8 @@ import pytest
 from dspopulations_us_birth_certificates.paths import resolve_output_root
 from dspopulations_us_birth_certificates.selection import latest_fit_dir
 
-from .conftest import SYNTHETIC_CATEGORICAL, SYNTHETIC_NUMERIC
+from .script_loading import load_script
+from .synthetic_natality import natality_frame, write_us_births
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
@@ -36,14 +35,7 @@ def scripts():
         "compare_selection_variants",
         "compare_variants",
     ):
-        spec = importlib.util.spec_from_file_location(
-            f"output_paths_{name}", REPO_ROOT / "scripts" / f"{name}.py"
-        )
-        assert spec and spec.loader
-        module = importlib.util.module_from_spec(spec)
-        sys.modules[spec.name] = module
-        spec.loader.exec_module(module)
-        modules[name] = module
+        modules[name] = load_script(name)
     return modules
 
 
@@ -89,24 +81,19 @@ def test_fit_cli_layout_and_precedence(
     assert exact == Path("exact-run")
 
 
-def test_existing_tuning_and_models_roots_keep_their_meaning(
-    scripts, monkeypatch, tmp_path
-):
+def test_tuning_and_comparison_roots(scripts, monkeypatch, tmp_path):
     tune = scripts["tune_model"].parse_args
     compare = scripts["compare_variants"].parse_args
     assert tune(["usbc10_m1"]).output_root == Path("output/tuning")
-    assert compare([]).models_root == Path("output/models")
+    assert compare([]).output_root == Path("output")
     assert compare([]).output == Path("comparison.csv")
     monkeypatch.setenv("DSPOP_OUTPUT_ROOT", str(tmp_path))
     assert tune(["usbc10_m1"]).output_root == tmp_path / "tuning"
-    assert compare([]).models_root == tmp_path / "models"
+    assert compare([]).output_root == tmp_path
     assert tune(["usbc10_m1", "--output-root", "studies"]).output_root == Path(
         "studies"
     )
-    assert compare(["--output-root", "scratch"]).models_root == Path("scratch/models")
-    assert compare(
-        ["--output-root", "scratch", "--models-root", "fits"]
-    ).models_root == Path("fits")
+    assert compare(["--output-root", "scratch"]).output_root == Path("scratch")
 
 
 def _completed_fit(root, variant="C", spec="full"):
@@ -156,8 +143,9 @@ def test_selection_comparison_uses_resolved_root(scripts, monkeypatch, tmp_path)
 
 def test_classifier_discovery_uses_environment(scripts, monkeypatch, tmp_path):
     monkeypatch.setenv("DSPOP_OUTPUT_ROOT", str(tmp_path / "scratch"))
-    run = tmp_path / "scratch/models/usbc10_m1-dev/20260101-120000"
+    run = tmp_path / "scratch/fit_model_dev/20260101-120000"
     run.mkdir(parents=True)
+    (run / "config.json").write_text('{"model_id": "usbc10_m1"}')
     (run / "metrics.json").write_text('{"average_precision": 0.5}')
     output = tmp_path / "comparison.csv"
     assert (
@@ -183,9 +171,22 @@ def test_batch_runner_relocates_logs_children_and_resume(
     scratch = tmp_path / "scratch"
     monkeypatch.setenv("DSPOP_OUTPUT_ROOT", str(tmp_path / "environment"))
     assert runner._parse_args([]).output_root == tmp_path / "environment"
-    _completed_fit(scratch / "selection", variant="A")
+    args = ["--variants", "A", "C", "--skip-existing", "--output-root", str(scratch)]
+
+    def save_facts(run):
+        """Record that ``run`` is a validated fit of what ``args`` asks for."""
+        cli = runner._parse_args(args)
+        facts = {
+            "config.json": {"spec": cli.spec, "year_range": list(cli.years)},
+            "run_config.json": {"name": cli.profile},
+            "validation.json": {"status": "passed"},
+        }
+        for name, content in facts.items():
+            (run / name).write_text(json.dumps(content))
+
+    save_facts(_completed_fit(scratch / "selection", variant="A"))
     # A local C fit must not cause a skip under the chosen root.
-    _completed_fit(tmp_path / "output/selection", variant="C")
+    save_facts(_completed_fit(tmp_path / "output/selection", variant="C"))
     calls = []
 
     def run_child(cmd, **kwargs):
@@ -193,12 +194,12 @@ def test_batch_runner_relocates_logs_children_and_resume(
         out = Path(cmd[cmd.index("--output-dir") + 1])
         assert out.parent == scratch / "selection/C/full"
         (out / "idata.nc").touch()
+        save_facts(out)
         kwargs["stdout"].write("child output\n")
         return subprocess.CompletedProcess(cmd, 0)
 
     monkeypatch.setattr(runner.setup, "init_script", lambda: None)
     monkeypatch.setattr(runner.subprocess, "run", run_child)
-    args = ["--variants", "A", "C", "--skip-existing", "--output-root", str(scratch)]
     assert runner.main(args) == 0
     assert len(calls) == 1
     logs = list((scratch / "selection/_run_logs").glob("*_C.log"))
@@ -213,7 +214,6 @@ def test_fit_command_writes_artefacts_and_absolute_path(
     scripts,
     monkeypatch,
     tmp_path,
-    synthetic_predictors_frame,
 ):
     from dspopulations_us_birth_certificates import reporting
 
@@ -222,16 +222,7 @@ def test_fit_command_writes_artefacts_and_absolute_path(
     monkeypatch.setenv("DSPOP_OUTPUT_ROOT", "scratch")
     monkeypatch.setattr(fit.setup, "init_script", lambda: None)
     monkeypatch.setattr(fit.package_metadata, "report_package_versions", lambda _: None)
-    monkeypatch.setattr(fit, "DEFAULT_NUMERIC", SYNTHETIC_NUMERIC)
-    monkeypatch.setattr(fit, "DEFAULT_CATEGORICAL", SYNTHETIC_CATEGORICAL)
-    monkeypatch.setattr(
-        fit.data_utils,
-        "load_predictors_data",
-        lambda **_: synthetic_predictors_frame.copy(),
-    )
-    monkeypatch.setattr(
-        fit, "load_prior_best_params", lambda _: {"min_data_in_leaf": 20}
-    )
+    db = write_us_births(tmp_path / "births.db", natality_frame())
     monkeypatch.setattr(
         reporting, "DEFAULT_TEMPLATE", REPO_ROOT / "docs/models/usbc10/index.qmd"
     )
@@ -250,6 +241,8 @@ def test_fit_command_writes_artefacts_and_absolute_path(
                 "--no-plots",
                 "--no-permutation",
                 "--no-shap",
+                "--duckdb-path",
+                str(db),
             ]
         )
         == 0
@@ -268,7 +261,6 @@ def test_fit_command_writes_artefacts_and_absolute_path(
 def test_tuning_api_records_resolved_output(
     monkeypatch,
     tmp_path,
-    synthetic_predictors_frame,
     explicit,
 ):
     from dataclasses import replace
@@ -279,24 +271,21 @@ def test_tuning_api_records_resolved_output(
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("DSPOP_OUTPUT_ROOT", "scratch")
     monkeypatch.setattr(tuning.joblib, "cpu_count", lambda **_: 1)
-    monkeypatch.setattr(
-        tuning,
-        "_load_xy",
-        lambda *_, **__: (
-            synthetic_predictors_frame[["num_age"]],
-            synthetic_predictors_frame["ca_down_c_p_n"],
-            [],
-        ),
-    )
+    db = write_us_births(tmp_path / "births.db", natality_frame())
     config = replace(
         RunConfig.from_name("dev"), num_boost_round=2, early_stopping_rounds=1
     )
     root = Path("explicit-tuning") if explicit else None
-    tuning.run_optuna_study(MODELS["usbc10_m1"], config, n_trials=1, output_root=root)
+    tuning.run_optuna_study(
+        MODELS["usbc10_m1"], config, n_trials=1, output_root=root, db_path=str(db)
+    )
     expected_root = tmp_path / ("explicit-tuning" if explicit else "scratch/tuning")
     run = expected_root / "usbc10_m1"
-    for name in ("best_params.json", "trials.csv", "study.pkl"):
-        assert (run / name).is_file()
+    assert {path.name for path in run.iterdir()} == {
+        "best_params.json",
+        "trials.csv",
+        "run_config.json",
+    }
     saved = json.loads((run / "run_config.json").read_text())
     assert saved["output_root"] == str(expected_root.resolve())
     assert saved["output_dir"] == str(run.resolve())

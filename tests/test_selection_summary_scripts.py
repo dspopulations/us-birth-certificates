@@ -2,15 +2,14 @@
 
 from __future__ import annotations
 
-import importlib.util
 import json
-import sys
-from pathlib import Path
 
+import duckdb
 import numpy as np
 import pandas as pd
 import pytest
 import xarray as xr
+from scipy.special import expit
 
 from dspopulations_us_birth_certificates.selection import (
     AGE_LEVELS,
@@ -20,20 +19,19 @@ from dspopulations_us_birth_certificates.selection import (
     SelectionModelConfig,
 )
 
+from .script_loading import load_script
+
 
 @pytest.fixture(scope="module")
 def summary_scripts():
     modules = {}
-    root = Path(__file__).resolve().parents[1]
-    for name in ("year_trends", "summary_figures"):
-        spec = importlib.util.spec_from_file_location(
-            f"selection_summary_{name}", root / "scripts" / f"{name}.py"
-        )
-        assert spec and spec.loader
-        module = importlib.util.module_from_spec(spec)
-        sys.modules[spec.name] = module
-        spec.loader.exec_module(module)
-        modules[name] = module
+    for name in (
+        "selection_yearly",
+        "summary_figures",
+        "year_standardised",
+        "year_trends",
+    ):
+        modules[name] = load_script(name)
     return modules
 
 
@@ -97,7 +95,7 @@ def saved_variants(tmp_path, monkeypatch):
         return total
 
     variants = {}
-    for variant in ("B", "C"):
+    for variant in ("A", "B", "C"):
         post = posterior.copy(deep=True)
         if variant == "B":
             post["eta_term_int"] -= 0.2
@@ -158,12 +156,125 @@ def test_year_trends_rejects_inconsistent_saved_draws(
     script = summary_scripts["year_trends"]
     monkeypatch.setattr(script.setup, "init_script", lambda: None)
     output = tmp_path / "figures"
-    monkeypatch.setattr(script, "OUTPUT_DIR", str(output))
     with pytest.raises(
         RuntimeError, match=f"Variant {variant} reconstruction mismatch"
     ):
-        script.main()
-    assert list(output.iterdir()) == []
+        script.main(["--output-dir", str(output)])
+    assert not output.exists()
+
+
+def _captured_figures(script, monkeypatch) -> dict[str, tuple]:
+    """Collect each figure's axis and table in place of saving them."""
+    saved = {}
+
+    def capture(fig, directory, stem, *, data, svg=True):
+        saved[stem] = (fig.axes[0], data)
+
+    monkeypatch.setattr(script, "save_fig", capture)
+    return saved
+
+
+def test_age_change_pools_births_and_labels_the_fitted_years(
+    summary_scripts, monkeypatch, tmp_path
+):
+    script = summary_scripts["year_trends"]
+    saved = _captured_figures(script, monkeypatch)
+    n_age = len(AGE_LEVELS)
+    # Unequal yearly births, so a mean of yearly rates differs from a pooled rate.
+    births = np.tile([1_000.0, 9_000.0, 5_000.0, 5_000.0], (n_age, 1))
+    recorded = np.tile([10.0, 10.0, 10.0, 20.0], (n_age, 1))
+    script.fig_age_split(
+        {
+            "births_ay": births,
+            "recorded_ay": recorded,
+            "years": np.arange(2018, 2022),
+        },
+        tmp_path,
+    )
+    axis, table = saved["recorded_rate_by_age_change"]
+    assert table["pct_change"].tolist() == pytest.approx([50.0] * n_age)
+    assert set(table["early_period"]) == {"2018\N{EN DASH}2019"}
+    assert set(table["late_period"]) == {"2020\N{EN DASH}2021"}
+    assert "2018\N{EN DASH}2019 to 2020\N{EN DASH}2021" in axis.get_ylabel()
+
+
+def test_default_figure_directory_is_not_the_tracked_one(
+    summary_scripts, saved_variants, monkeypatch, tmp_path
+):
+    script = summary_scripts["year_trends"]
+    monkeypatch.setattr(script.setup, "init_script", lambda: None)
+    directories = []
+    monkeypatch.setattr(
+        script,
+        "save_fig",
+        lambda fig, directory, *a, **k: directories.append(directory),
+    )
+    assert script.main([]) == 0
+    assert set(directories) == {str(tmp_path / "fits/figures")}
+
+
+def test_standardised_series_average_probabilities_over_draws(
+    summary_scripts, saved_variants
+):
+    """As-observed values match year_trends; standardised ones use all births."""
+    cells, variants = saved_variants
+    post = variants["C"]["post"]
+    table = summary_scripts["year_standardised"].standardised_by_year(cells, post, 2016)
+    trends = summary_scripts["year_trends"].load_variant("C")["df"]
+    assert table["year"].tolist() == trends.index.tolist()
+    for column, expected in (
+        ("screen_obs", "eta_detect"),
+        ("term_obs", "eta_term"),
+        ("reduc_obs", "reduction"),
+    ):
+        np.testing.assert_allclose(table[column], trends[expected], rtol=1e-10)
+
+    # Direct calculation for one year: every cell is moved to that year.
+    year = 4
+    births = cells["N_cell"].to_numpy(float)
+    index = {k: cells[f"{k}_idx"].to_numpy() for k in ("age", "race", "edu", "payer")}
+    detect = post["eta_detect_int"].values + post["eta_detect_year"].values[..., year]
+    term = post["eta_term_int"].values + post["eta_term_year"].values[..., year]
+    detect = detect[..., None] + sum(
+        post[f"eta_detect_{k}"].values[..., index[k]] for k in index
+    )
+    detect += post["eta_detect_year_age"].values[..., year, :][..., index["age"]]
+    term = term[..., None] + sum(
+        post[f"eta_term_{k}"].values[..., index[k]] for k in ("age", "race", "edu")
+    )
+    theta = variants["C"]["theta"]
+    weights = theta.mean(axis=(0, 1)) * births
+    assert table.loc[year, "screen_std"] == pytest.approx(
+        np.average(expit(detect).mean(axis=(0, 1)), weights=weights)
+    )
+    removed = (theta * expit(detect) * expit(term)).mean(axis=(0, 1)) * births
+    assert table.loc[year, "reduc_std"] == pytest.approx(removed.sum() / weights.sum())
+
+
+def test_yearly_figure_labels_and_table_follow_the_saved_fits(
+    summary_scripts, saved_variants, monkeypatch, tmp_path
+):
+    cells, variants = saved_variants
+    script = summary_scripts["selection_yearly"]
+    monkeypatch.setattr(script.setup, "init_script", lambda: None)
+    saved = _captured_figures(script, monkeypatch)
+    assert script.main(["--output-dir", str(tmp_path / "figures")]) == 0
+    axis, table = saved["selection_ds_by_year"]
+    assert "2016\N{EN DASH}2024" in axis.get_title()
+    year = cells["year_idx"].to_numpy() == 0
+    births = cells.loc[year, "N_cell"].to_numpy(float)
+    expected = (variants["B"]["p"][..., year] * births).sum(axis=-1)
+    natural = (variants["B"]["theta"][..., year] * births).sum(axis=-1)
+    assert table.loc[0, "B_true_ds"] == pytest.approx(expected.mean())
+    assert table.loc[0, "B_reduction"] == pytest.approx(
+        1 - expected.mean() / natural.mean()
+    )
+
+    config = variants["A"]["run"] / "config.json"
+    payload = json.loads(config.read_text())
+    config.write_text(json.dumps(payload | {"year_range": [2015, 2023]}))
+    with pytest.raises(SystemExit, match="Variants A and C cover different years"):
+        script.main(["--output-dir", str(tmp_path / "figures")])
 
 
 def test_summary_figures_render_all_seven_races(
@@ -173,7 +284,6 @@ def test_summary_figures_render_all_seven_races(
     script = summary_scripts["summary_figures"]
     monkeypatch.setattr(script.setup, "init_script", lambda: None)
     output = tmp_path / "figures"
-    monkeypatch.setattr(script, "OUTPUT_DIR", str(output))
     original_save = script.save_fig
     labels = {}
 
@@ -182,14 +292,14 @@ def test_summary_figures_render_all_seven_races(
         return original_save(fig, directory, stem, **kwargs)
 
     monkeypatch.setattr(script, "save_fig", save_with_labels)
-    assert script.main() == 0
+    assert script.main(["--output-dir", str(output)]) == 0
     for stem in (
         "ascertainment_funnel",
         "age_termination_reduction",
         "ds_rate_by_ethnicity",
         "education_termination_gradient",
     ):
-        for extension in ("png", "svg", "csv"):
+        for extension in ("png", "csv"):
             assert (output / f"{stem}.{extension}").stat().st_size > 0
     assert labels["ds_rate_by_ethnicity"] == [
         "White",
@@ -229,3 +339,40 @@ def test_summary_figures_render_all_seven_races(
         assert result["age_reduction"][age] == pytest.approx(
             (1 - expected / natural).mean()
         )
+
+
+def test_previous_model_figure_labels_the_years_in_the_database(monkeypatch, tmp_path):
+    script = load_script("previous_model_yearly")
+    monkeypatch.setattr(script.setup, "init_script", lambda: None)
+    saved = _captured_figures(script, monkeypatch)
+    database = tmp_path / "births.db"
+    with duckdb.connect(str(database)) as con:
+        con.execute(
+            "CREATE TABLE us_births AS SELECT 2017 + i % 4 AS year, i % 8 = 0 AS down_ind"
+            " FROM range(4000) t(i)"
+        )
+        con.execute(
+            "CREATE TABLE prevalence_year AS"
+            " SELECT 2017 + i AS year, 0.5 AS p_ds_lb_wt FROM range(4) t(i)"
+        )
+        con.execute(
+            "CREATE TABLE reduction_rate_year AS"
+            " SELECT 2017 + i AS year, 0.3 AS reduction FROM range(4) t(i)"
+        )
+    assert script.main(["--duckdb-path", str(database)]) == 0
+    axis, table = saved["previous_model_ds_by_year"]
+    assert "2017\N{EN DASH}2020" in axis.get_title()
+    assert table["est_ds_livebirths"].tolist() == [500.0] * 4
+
+
+def test_fixed_benchmarks_are_not_compared_with_other_years(
+    saved_variants, monkeypatch
+):
+    script = load_script("totals_triangulation")
+    _, variants = saved_variants
+    config = variants["C"]["run"] / "config.json"
+    payload = json.loads(config.read_text())
+    config.write_text(json.dumps(payload | {"year_range": [2016, 2023]}))
+    assert script.total_true("B") > 0
+    with pytest.raises(SystemExit, match="The fixed counts are for 2016-2024"):
+        script.total_true("C")

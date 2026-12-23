@@ -28,11 +28,6 @@ from dspopulations_us_birth_certificates.selection.config import (
 )
 from dspopulations_us_birth_certificates.selection.core_models import (
     CORE_MODEL_REGISTRY,
-    DSP001,
-    DSP002,
-    DSP003,
-    DSP004,
-    DSP005,
     AgeModel,
     CoreModelDefinition,
     RecordingModel,
@@ -59,10 +54,7 @@ from dspopulations_us_birth_certificates.selection.data import (
     summarise_cells,
 )
 from dspopulations_us_birth_certificates.selection.io import (
-    copy_docs_template,
     latest_fit_dir,
-    render_quarto,
-    render_report,
     save_artefacts,
     save_summary,
 )
@@ -103,11 +95,6 @@ __all__ = [
     "CORE_REDUCTION_MODEL_ID",
     "DEFAULT_DB_PATH",
     "DEFAULT_YEAR_RANGE",
-    "DSP001",
-    "DSP002",
-    "DSP003",
-    "DSP004",
-    "DSP005",
     "EDU_LEVELS",
     "MODEL_ID",
     "FitContext",
@@ -131,7 +118,6 @@ __all__ = [
     "VARIANTS",
     "build_model",
     "build_core_reduction_model",
-    "copy_docs_template",
     "core_model_names",
     "core_year_summary",
     "diagnostics",
@@ -144,9 +130,7 @@ __all__ = [
     "prepare_cells",
     "prepare_core_age_year_cells",
     "preset_names",
-    "render_quarto",
     "render_core_all",
-    "render_report",
     "sample",
     "save_artefacts",
     "save_summary",

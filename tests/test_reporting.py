@@ -1,4 +1,4 @@
-"""Tests for ``reporting.copy_template`` and ``render_quarto_report``."""
+"""Tests for copying and rendering Quarto report templates."""
 
 from __future__ import annotations
 
@@ -9,52 +9,65 @@ from unittest.mock import patch
 import pytest
 
 from dspopulations_us_birth_certificates import reporting
-from dspopulations_us_birth_certificates.models import (
-    ModelConfig,
-    ModelFitContext,
-    RunConfig,
-)
-
-
-def _stub_context(output_dir: Path) -> ModelFitContext:
-    config = ModelConfig(
-        model_id="report_smoke",
-        variant_of=None,
-        target_var="y",
-        numeric_features=(),
-        categorical_features=(),
-        base_params={},
-        params={},
-        train_config={},
-        year_range=(2020, 2024),
-        include_unknown=True,
-        selection_history=(),
-        shap_scatter_specs=(),
-    )
-    return ModelFitContext(
-        config=config,
-        run_config=RunConfig.from_name("dev"),
-        output_dir=output_dir,
-    )
+from dspopulations_us_birth_certificates.models import ModelConfig, RunConfig
 
 
 def test_copy_template_writes_index_qmd(tmp_path: Path) -> None:
     template = tmp_path / "tpl.qmd"
     template.write_text("---\ntitle: Test\n---\n\nHello.")
 
-    ctx = _stub_context(tmp_path / "run")
-    ctx.output_dir.mkdir()
-
-    dst = reporting.copy_template(ctx, template)
-    assert dst == ctx.output_dir / "index.qmd"
+    dst = reporting.copy_template(template, tmp_path / "run")
+    assert dst == tmp_path / "run" / "index.qmd"
     assert dst.read_text() == "---\ntitle: Test\n---\n\nHello."
 
 
 def test_copy_template_missing_template_raises(tmp_path: Path) -> None:
-    ctx = _stub_context(tmp_path / "run")
-    ctx.output_dir.mkdir()
     with pytest.raises(FileNotFoundError, match="template not found"):
-        reporting.copy_template(ctx, tmp_path / "does_not_exist.qmd")
+        reporting.copy_template(tmp_path / "does_not_exist.qmd", tmp_path / "run")
+
+
+def test_every_template_path_helper_names_a_tracked_file() -> None:
+    root = Path(__file__).parents[1]
+    for name in ("descriptive", "predicted", "compare_predicted"):
+        assert (root / reporting.analysis_template(name)).is_file()
+    for model_id in ("selection", "usbc10"):
+        assert (root / reporting.model_template(model_id)).is_file()
+    assert (root / reporting.DEFAULT_TEMPLATE).is_file()
+
+
+def test_stage_template_warns_and_returns_none_when_missing(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    with caplog.at_level("WARNING"):
+        assert reporting.stage_template(tmp_path / "absent.qmd", tmp_path) is None
+    assert "Skipping report" in caplog.text
+
+
+def test_render_report_only_runs_quarto_on_request(tmp_path: Path) -> None:
+    with patch("subprocess.run") as mock_run:
+        assert reporting.render_report(None, do_render=False)
+        assert reporting.render_report(tmp_path / "index.qmd", do_render=False)
+        assert not reporting.render_report(None, do_render=True)
+    mock_run.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "error", [FileNotFoundError(), subprocess.CalledProcessError(1, ["quarto"])]
+)
+def test_render_report_returns_false_when_the_render_fails(
+    tmp_path: Path, error: Exception
+) -> None:
+    qmd = tmp_path / "index.qmd"
+    qmd.write_text("# hi")
+    with patch("subprocess.run", side_effect=error):
+        assert not reporting.render_report(qmd, do_render=True)
+
+
+def test_render_report_returns_true_when_the_render_succeeds(tmp_path: Path) -> None:
+    qmd = tmp_path / "index.qmd"
+    qmd.write_text("# hi")
+    with patch("subprocess.run"):
+        assert reporting.render_report(qmd, do_render=True)
 
 
 def test_render_quarto_report_missing_file_raises(tmp_path: Path) -> None:

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import json
 import re
 from dataclasses import dataclass
@@ -10,6 +9,7 @@ from decimal import Decimal
 from pathlib import Path
 
 import pyarrow as pa
+from dse_research_utils.metadata.provenance import sha256_file as sha256
 
 from dspopulations_us_birth_certificates.variables import IMPORTED_VARS
 
@@ -24,15 +24,15 @@ TYPES = {
 }
 
 
-def sha256(path: Path) -> str:
-    with path.open("rb") as stream:
-        return hashlib.file_digest(stream, "sha256").hexdigest()
-
-
 def identifier(value: str) -> str:
     if not re.fullmatch(r"[a-z][a-z0-9_]*", value):
         raise ValueError(f"Invalid SQL identifier: {value!r}")
     return f'"{value}"'
+
+
+def path_literal(path: Path) -> str:
+    """Quote a path for ATTACH, which does not accept a bound parameter."""
+    return "'" + str(path.resolve()).replace("'", "''") + "'"
 
 
 @dataclass(frozen=True)

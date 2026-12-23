@@ -19,7 +19,9 @@ states the model, uncertainty and limits. Its reproducible command is
 The older CSVs here retain aggregate evidence from earlier exploratory analyses. They
 are not current results, and this documentation review did not regenerate them.
 Their originating scripts are in `scripts/`, and the [research notes](../readme.md)
-describe the assumptions and corrections.
+describe the assumptions and corrections. `scripts/summary_figures.py` and
+`scripts/cooccurring_class_prior.py` write new copies to `figures/` below the output
+root, not to this folder.
 
 The old rendered plots were removed because their estimates, labels or model
 interpretations were superseded. In particular, classifier totals, stage-specific
@@ -31,7 +33,9 @@ new report.
 proposed extensions and do not establish that every depicted model is implemented.
 `scripts/model_dag_figure.py` contains the diagram source.
 
-`study-area-recording-transport.csv` contains conditional national rescalings of
-local validation results. Read the [transport note](../20260804-salemi-boulet-study-area-transport.md)
-before using them. Its state counts cover the 36 states with no hidden year. The
-columns `ratio_to_national` and `percentile` compare an area with those states.
+`study-area-recording-transport.csv` contains recorded rates by state from CDC WONDER
+for 2016-2024. It covers the 36 states with no hidden year. It holds no rescaled study
+results. The [transport note](../20260804-salemi-boulet-study-area-transport.md) gives
+those. The columns `ratio_to_national` and `percentile` compare an area with those
+states. `scripts/compare_study_area_recording.py` writes a new copy to its own output
+directory.

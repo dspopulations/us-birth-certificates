@@ -72,6 +72,21 @@ CONDITION_PATTERNS: Mapping[str, re.Pattern[str]] = {
 }
 LIVE_BIRTHS_PATTERN = re.compile(r"^total live births\b")
 
+# Tables that were checked on the page and print no row for a condition, as
+# (source, area, table).
+TABLES_WITHOUT_ROW: Mapping[str, frozenset[tuple[str, str, str]]] = {
+    CONDITION_TRISOMY_21: frozenset(
+        {
+            ("nbdpn_2012_state_data_pdf", "OH", TABLE_RACE_ETHNICITY),
+            ("nbdpn_2022_state_data_pdf", "AK", TABLE_RACE_ETHNICITY),
+            ("nbdpn_2022_state_data_pdf", "AK", TABLE_MATERNAL_AGE),
+            ("nbdpn_2022_state_data_pdf", "PA", TABLE_RACE_ETHNICITY),
+            ("nbdpn_2024_data_directory_pdf", "AK", TABLE_RACE_ETHNICITY),
+            ("nbdpn_2024_data_directory_pdf", "AK", TABLE_MATERNAL_AGE),
+        }
+    ),
+}
+
 # The 2017 and 2018 supplements mark a count hidden to protect another cell
 # with a private-use glyph that the notes call a "rhomboidal star".
 COMPLEMENTARY_SUPPRESSION = "\uf076"
@@ -1431,8 +1446,18 @@ def _symbol_bound(symbol: str, tables: Sequence[Table]) -> int | None:
     return None
 
 
-def report_rows(report: ParsedReport, source_id: str) -> list[dict[str, Any]]:
-    """Turn parsed tables into rows of the shared schema."""
+def report_rows(
+    report: ParsedReport,
+    source_id: str,
+    issues: list[dict[str, str]] | None = None,
+) -> list[dict[str, Any]]:
+    """Turn parsed tables into rows of the shared schema.
+
+    A table with no row for a condition gives no estimates. The report may
+    print none, or the parser may have misread a label. Unless the table is
+    in ``TABLES_WITHOUT_ROW``, it is added to ``issues`` for review. Without
+    a list to add to, it raises.
+    """
     rows: list[dict[str, Any]] = []
     groups = _programme_groups(report.tables)
     for table in report.tables:
@@ -1458,6 +1483,22 @@ def report_rows(report: ParsedReport, source_id: str) -> list[dict[str, Any]]:
                 r for r in table.records if condition_for_label(r.label) == condition
             ]
             if not matches:
+                checked = TABLES_WITHOUT_ROW.get(condition, frozenset())
+                if (source_id, code, table.table_id) in checked:
+                    continue
+                detail = (
+                    f"{code} {table.period_start}-{table.period_end} {condition}: "
+                    f"no row in the {table.table_id} table, page {table.pages[0]}"
+                )
+                if issues is None:
+                    raise ValueError(f"{source_id}: {detail}")
+                issues.append(
+                    {
+                        "source_id": source_id,
+                        "check": "no_condition_row",
+                        "detail": detail,
+                    }
+                )
                 continue
             if len(matches) > 1:
                 raise ValueError(
@@ -1580,91 +1621,34 @@ def report_rows(report: ParsedReport, source_id: str) -> list[dict[str, Any]]:
     return rows
 
 
-def parse_pages(pages: Sequence[PageLayout], source_id: str) -> pd.DataFrame:
+def parse_pages(
+    pages: Sequence[PageLayout],
+    source_id: str,
+    issues: list[dict[str, str]] | None = None,
+) -> pd.DataFrame:
     """Parse page layouts already read from a report into schema rows."""
-    return rows_to_estimates(report_rows(extract_report(pages), source_id))
+    return rows_to_estimates(report_rows(extract_report(pages), source_id, issues))
 
 
 def parse_state_tables(
-    path: Path, source_id: str, *, pages: Sequence[int] | None = None
+    path: Path,
+    source_id: str,
+    *,
+    pages: Sequence[int] | None = None,
+    issues: list[dict[str, str]] | None = None,
 ) -> pd.DataFrame:
     """Parse the programme tables in one NBDPN PDF report.
 
     Returns one row per programme, table, condition and stratum in the shared
     estimates schema. ``table_id`` is ``race_ethnicity`` or ``maternal_age``.
     Both tables carry a ``total``/``all`` row; the two totals can differ, and
-    ``table_total_differences`` lists where they do. ``pages`` limits reading
+    ``build.internal_checks`` lists where they do. ``pages`` limits reading
     to some 1-based pages, which must hold whole programme tables; programme
     names then come from the table headings unless the directory pages are
-    included.
+    included. ``issues`` collects tables with no row for a condition (see
+    ``report_rows``).
     """
-    return parse_pages(read_layout(Path(path), pages), source_id)
-
-
-# ---------------------------------------------------------------------------
-# Consistency checks
-
-
-def table_total_differences(frame: pd.DataFrame) -> pd.DataFrame:
-    """List programmes whose race-table and age-table totals differ.
-
-    Both tables print a total column. They should agree, but some programmes
-    print different counts or births in the two tables.
-    """
-    totals = frame[frame["stratum_type"] == "total"]
-    keys = ["source_id", "geography_code", "period_start", "period_end", "condition"]
-    race = totals[totals["table_id"] == TABLE_RACE_ETHNICITY].set_index(keys)
-    age = totals[totals["table_id"] == TABLE_MATERNAL_AGE].set_index(keys)
-    values = ["cases", "live_births", "prevalence_per_10000"]
-    joined = (
-        race[values]
-        .add_suffix("_race")
-        .join(age[values].add_suffix("_age"), how="outer")
-    )
-    differs = pd.Series(False, index=joined.index)
-    for column in values:
-        left = joined[f"{column}_race"]
-        right = joined[f"{column}_age"]
-        differs |= (left.isna() != right.isna()) | (
-            left.notna() & right.notna() & (left != right)
-        ).fillna(False)
-    return joined[differs.astype(bool)].reset_index()
-
-
-def stratum_sum_problems(frame: pd.DataFrame) -> list[str]:
-    """Check that strata do not add up to more than the total column.
-
-    Totals include births with other or unknown race or age, so the strata
-    of one classification may sum to less than the total but never to more.
-    Race and separately reported ethnicity can overlap. Suppressed counts are
-    taken as zero, so a problem means the printed counts alone exceed the
-    total.
-    """
-    problems: list[str] = []
-    keys = ["source_id", "table_id", "geography_code", "period_start", "condition"]
-    for key, group in frame.groupby(keys, dropna=False):
-        total = group[group["stratum_type"] == "total"]
-        strata = group[group["stratum_type"] != "total"]
-        if total.empty or strata.empty:
-            continue
-        total_row = total.iloc[0]
-        for _, parts in strata.groupby("stratum_type"):
-            lower = int(parts["cases"].sum())
-            if pd.notna(total_row["cases"]) and lower > int(total_row["cases"]):
-                problems.append(
-                    f"{key}: strata counts sum to {lower} > total {total_row['cases']}"
-                )
-            births = parts["live_births"]
-            if (
-                births.notna().all()
-                and pd.notna(total_row["live_births"])
-                and int(births.sum()) > int(total_row["live_births"])
-            ):
-                problems.append(
-                    f"{key}: strata births sum to {int(births.sum())} > total "
-                    f"{total_row['live_births']}"
-                )
-    return problems
+    return parse_pages(read_layout(Path(path), pages), source_id, issues)
 
 
 __all__ = [
@@ -1702,6 +1686,4 @@ __all__ = [
     "programme_comments",
     "read_layout",
     "report_rows",
-    "stratum_sum_problems",
-    "table_total_differences",
 ]

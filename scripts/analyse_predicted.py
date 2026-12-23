@@ -1,26 +1,26 @@
-"""Compare recorded, predicted-missing, and recorded+predicted DS births.
+"""Compare recorded DS births with births that a classifier selected.
 
-Iterates over the category groupings registered in
-``predicted_analyses.CATEGORY_GROUPINGS`` (currently ``mage_c``,
-``mracehisp``, and ``meduc``) and for each one writes a stacked-
-proportion plot plus a wide summary CSV. All artefacts land in a
-timestamped run directory so the Quarto template at
+For each grouping in ``predicted_analyses.CATEGORY_GROUPINGS``, the script
+writes a stacked-proportion plot and a wide summary CSV. All artefacts land
+in a timestamped run directory so the Quarto template at
 ``docs/analysis/predicted.qmd`` can render against it.
 
-The analysis keys off two DuckDB columns: a BOOLEAN predicted-missing
-flag (``--flag-column``, default ``ds_pred_missing`` from usbc10) and
+The analysis keys off two DuckDB columns: a BOOLEAN flag for the selected
+births (``--flag-column``, default ``ds_pred_missing`` from usbc10) and
 the matching prediction probability column used for the coverage
 filter (``--predictions-column``, default ``p_ds_lb_pred_01``). Point
 both at a different model's columns (e.g. ``ds_pred_missing_02`` +
-``p_ds_lb_pred_02`` for usbc11) to compare two predicted pools
-side-by-side. Both columns must already exist on ``us_births`` —
-populate them with ``scripts/fit_model.py --model-id <variant>
---write-predictions`` first.
+``p_ds_lb_pred_02`` for usbc11) to describe that model's selection.
+Both columns must already exist on ``us_births``. Populate them first with
+``scripts/fit_model.py --model-id <variant> --write-predictions``.
+
+The default years are the training years of the registered models that write
+the flag column. The quota behind the flag was set over those years.
 
 Example
 -------
-    python scripts/analyse_predicted.py --render
-    python scripts/analyse_predicted.py --render \\
+    uv run python scripts/analyse_predicted.py --render
+    uv run python scripts/analyse_predicted.py --render \\
         --flag-column ds_pred_missing_02 \\
         --predictions-column p_ds_lb_pred_02 \\
         --output-dir output/analyse_predicted_usbc11
@@ -37,37 +37,42 @@ import dse_research_utils.environment.setup as setup
 import matplotlib.pyplot as plt
 
 from dspopulations_us_birth_certificates import cli_output
+from dspopulations_us_birth_certificates.cli_args import year_range
+from dspopulations_us_birth_certificates.file_io import write_json
+from dspopulations_us_birth_certificates.models import MODELS
 from dspopulations_us_birth_certificates.predicted_analyses import (
     CATEGORY_GROUPINGS,
     DEFAULT_FLAG_COLUMN,
     DEFAULT_PREDICTIONS_COLUMN,
     CategoryGrouping,
-    copy_analysis_template,
     load_category_counts,
     plot_stacked_proportions,
-    render_report,
     save_category_summary,
-    save_config,
+)
+from dspopulations_us_birth_certificates.reporting import (
+    analysis_template,
+    render_report,
+    stage_template,
 )
 
 
-def _parse_year_range(raw: str | None) -> tuple[int | None, int | None]:
-    if raw is None:
-        return None, None
-    try:
-        lo, hi = raw.split("-", 1)
-        return int(lo), int(hi)
-    except ValueError as exc:
-        raise argparse.ArgumentTypeError(
-            f"--years expects 'YYYY-YYYY', got {raw!r}"
-        ) from exc
+def training_years(flag_column: str) -> tuple[int, int] | None:
+    """Return the years covered by the registered models that write a flag."""
+    ranges = [
+        model.year_range
+        for model in MODELS.values()
+        if model.missing_flag_column == flag_column
+    ]
+    if not ranges:
+        return None
+    return min(first for first, _ in ranges), max(last for _, last in ranges)
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p = argparse.ArgumentParser(
         description=(
-            "Compare maternal/child characteristics across recorded, "
-            "predicted-missing, and recorded+predicted DS births."
+            "Compare maternal and child characteristics across recorded DS "
+            "births, births that a classifier selected, and both together."
         ),
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
@@ -79,12 +84,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
     p.add_argument(
         "--years",
-        default="2016-2024",
+        type=year_range,
+        default=None,
+        metavar="YYYY-YYYY",
         help=(
-            "Year range as 'YYYY-YYYY'. Defaults to the model training "
-            "window (2016-2024) so the report's row scope matches the "
-            "scope the gradient-boosting models were fit against. Pass an "
-            "explicit range to override."
+            "First and last birth year. By default, the training years of the "
+            "registered models that write --flag-column."
         ),
     )
     p.add_argument(
@@ -97,17 +102,15 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--all-years",
         action="store_true",
         help=(
-            "Count across all years, not just those with prediction coverage. "
-            "Default is to restrict to rows where the predictions column is "
-            "non-null so `recorded` and `predicted` describe the same "
-            "underlying years."
+            "Count every birth in --years, not only those with a prediction. "
+            "By default, `recorded` and `predicted` describe the same births."
         ),
     )
     p.add_argument(
         "--flag-column",
         default=DEFAULT_FLAG_COLUMN,
         help=(
-            "DuckDB BOOLEAN column marking predicted-missing rows. "
+            "DuckDB BOOLEAN column marking births the classifier selected. "
             "Default is the usbc10 family column; use "
             "`ds_pred_missing_02` for usbc11."
         ),
@@ -131,18 +134,21 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
             "rendered. Requires `quarto` on PATH."
         ),
     )
-    return p.parse_args(argv)
+    ns = p.parse_args(argv)
+    ns.years = ns.years or training_years(ns.flag_column)
+    if ns.years is None:
+        p.error(f"no registered model writes {ns.flag_column}. Pass --years.")
+    return ns
 
 
 def _run_grouping(
     grouping: CategoryGrouping,
     *,
     duckdb_path: Path,
-    start_year: int | None,
-    end_year: int | None,
+    start_year: int,
+    end_year: int,
     restrict: bool,
     output_dir: Path,
-    year_suffix: str,
     flag_column: str,
     predictions_column: str,
 ) -> None:
@@ -162,7 +168,10 @@ def _run_grouping(
         f"rprime   = {int(counts['rprime'].sum()):,}"
     )
 
-    title = f"{grouping.title}: recorded vs. predicted DS births{year_suffix}"
+    title = (
+        f"{grouping.title}: recorded vs. classifier-selected births  "
+        f"({start_year}–{end_year})"
+    )
     fig = plot_stacked_proportions(
         counts,
         title=title,
@@ -174,16 +183,14 @@ def _run_grouping(
     )
     plt.close(fig)
     save_category_summary(counts, output_dir, variable=grouping.variable)
-    cli_output.success(
-        f"{grouping.variable}: plot + summary -> {output_dir}"
-    )
+    cli_output.success(f"{grouping.variable}: plot + summary -> {output_dir}")
 
 
 def main(argv: list[str] | None = None) -> int:
     ns = parse_args(argv)
     setup.init_script()
 
-    start_year, end_year = _parse_year_range(ns.years)
+    start_year, end_year = ns.years
     output_dir = ns.output_dir or (
         Path("output/analyse_predicted") / datetime.now().strftime("%Y%m%d-%H%M%S")
     )
@@ -196,14 +203,9 @@ def main(argv: list[str] | None = None) -> int:
         f"Flag column: [bold]{ns.flag_column}[/bold]; "
         f"predictions column: [bold]{ns.predictions_column}[/bold]"
     )
-    if start_year is not None or end_year is not None:
-        cli_output.info(
-            f"Years : {start_year if start_year is not None else '*'}"
-            f"–{end_year if end_year is not None else '*'}"
-        )
+    cli_output.info(f"Years : {start_year}–{end_year}")
 
-    save_config(
-        output_dir,
+    write_json(
         {
             "duckdb_path": str(ns.duckdb_path),
             "start_year": start_year,
@@ -213,13 +215,9 @@ def main(argv: list[str] | None = None) -> int:
             "predictions_column": ns.predictions_column,
             "groupings": list(CATEGORY_GROUPINGS.keys()),
         },
+        output_dir / "config.json",
     )
 
-    year_suffix = (
-        f"  ({start_year}–{end_year})"
-        if start_year is not None and end_year is not None
-        else ""
-    )
     for grouping in CATEGORY_GROUPINGS.values():
         _run_grouping(
             grouping,
@@ -228,26 +226,17 @@ def main(argv: list[str] | None = None) -> int:
             end_year=end_year,
             restrict=not ns.all_years,
             output_dir=output_dir,
-            year_suffix=year_suffix,
             flag_column=ns.flag_column,
             predictions_column=ns.predictions_column,
         )
 
     cli_output.section("Report template")
-    qmd_path = copy_analysis_template(output_dir, template_name="predicted")
-    if qmd_path is not None:
-        cli_output.success(f"index.qmd -> {qmd_path}")
-    else:
-        cli_output.info(
-            "No Quarto template at docs/analysis/predicted.qmd — "
-            "skipping template copy."
-        )
-
-    render_report(qmd_path, do_render=ns.render)
+    qmd_path = stage_template(analysis_template("predicted"), output_dir)
+    rendered = render_report(qmd_path, do_render=ns.render)
 
     cli_output.section("Done")
     cli_output.success(f"Artefacts in {output_dir}")
-    return 0
+    return 0 if rendered else 1
 
 
 if __name__ == "__main__":

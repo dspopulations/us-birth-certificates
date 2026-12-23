@@ -16,6 +16,7 @@ not pool its draws or call its outer range a credible interval.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -27,6 +28,10 @@ import xarray as xr
 from dspopulations_us_birth_certificates.intervals import DEFAULT_ETI_PROB
 from dspopulations_us_birth_certificates.selection.anomaly_panel import (
     DEFAULT_PANEL_PREVALENCE_TREND_SIGMA,
+)
+from dspopulations_us_birth_certificates.selection.batch_runs import (
+    argument_list,
+    set_options,
 )
 from dspopulations_us_birth_certificates.selection.core_reduction import (
     DEFAULT_RECORDING_S_DRIFT_SIGMA,
@@ -325,7 +330,7 @@ def fit_arguments(
     *,
     profile: str = "reporting",
     random_seed: int = 47,
-    overrides: dict[str, object] | None = None,
+    overrides: Mapping[str, object] | None = None,
 ) -> list[str]:
     """Arguments for ``scripts/fit_core_reduction_model.py``, without output paths.
 
@@ -337,12 +342,8 @@ def fit_arguments(
     options.update(base.sampler)
     options.update(base.arguments)
     options.update(fit.variation.arguments)
-    for flag, value in (overrides or {}).items():
-        if value is True:
-            options[flag] = None
-        elif value not in (None, False):
-            options[flag] = str(value)
-    args = [
+    options.update(set_options(overrides or {}))
+    return [
         base.model_id,
         "--profile",
         profile,
@@ -350,12 +351,8 @@ def fit_arguments(
         f"{base.years[0]}-{base.years[1]}",
         "--random-seed",
         str(random_seed),
+        *argument_list(options),
     ]
-    for flag, value in options.items():
-        args.append(flag)
-        if value is not None:
-            args.append(value)
-    return args
 
 
 def summarise_fit(

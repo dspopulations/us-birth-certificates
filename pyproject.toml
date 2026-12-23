@@ -18,20 +18,20 @@ authors = [{ name = "Frank Buckley" }]
 # layers this repo actually uses:
 #   boosting   lightgbm, shap, xgboost
 #   columnar   duckdb, polars, pyreadstat
-#   dependence dcor (stats_utils.distance_corr_matrix)
+#   dependence dcor (stats_utils.distance_corr_dissimilarity)
 #   graphs     graphviz bindings, networkx — ALSO needs the system `dot` binary
 #   jax        jax, numpyro — `nuts_sampler` is read from run config, so the
 #              NumPyro backend is selectable at runtime even though nothing
 #              imports it directly
 #   notebook   jupyter, jupytext
 #   tuning     optuna, optuna-integration
-# `storage` is deliberately absent: since research 0.11.2 it carries only zarr,
-# which nothing here imports — the netCDF path used to write InferenceData
-# (h5netcdf, h5py) moved into that package's core dependencies.
+# `storage` is absent: it adds only zarr, which nothing here imports. The netCDF
+# packages that write InferenceData (h5netcdf, h5py) are core dependencies of
+# dse-research-utils.
 dependencies = [
   "beautifulsoup4>=4.12",  # surveillance HTML tables (NBDPN 2026 state pages, Michigan registry pages)
   "dse-research-utils[boosting,columnar,dependence,graphs,jax,notebook,tuning]",
-  "joblib>=1.4.0",   # imported at module top by tuning/training/models.lgbm_pipeline, so a runtime dep
+  "joblib>=1.4.0",   # imported directly by src and scripts, so a runtime dep
   "openpyxl>=3.1",   # writes the surveillance spreadsheet export
   "pdfplumber>=0.11.7",  # surveillance report tables are published as PDFs; reads word positions
   "truststore",      # CDC source downloads use the operating system's trusted certificates
@@ -40,10 +40,8 @@ dependencies = [
 [dependency-groups]
 # Development and CI tooling. PEP 735 groups are never written into published
 # package metadata, so nothing here reaches anything installing this package.
-# Everything the old `dev` extra carried that is now an extra on
-# dse-research-utils (dcor, lightgbm, shap, optuna, polars, notebook) or one of
-# its base dependencies (pyarrow, rich, scikit-learn) has been dropped from here;
-# joblib moved up to [project.dependencies], since `src` imports it at run time.
+# Packages that `src` or `scripts` import belong in [project.dependencies] or in
+# a dse-research-utils extra.
 dev = [
   "ipython>=9.18.1",
   "ipywidgets>=8.1.8",
@@ -55,9 +53,7 @@ dev = [
 [tool.uv]
 # Platforms the lockfile is resolved for — the same set as the research repo, so
 # a solve here matches a solve there. Intel macOS is deliberately absent: numba
-# publishes no macosx x86_64 wheels and shap pins numba<0.63 there, so upstream
-# has dropped it. Native win-amd64 is now covered; it could not be before,
-# because conda-forge has no win-64 jaxlib.
+# publishes no macosx x86_64 wheels and shap pins numba<0.63 there.
 # The JAX wheels require CPython.
 environments = [
   "platform_python_implementation == 'CPython' and sys_platform == 'linux' and platform_machine == 'x86_64'",
@@ -101,12 +97,6 @@ ignore = [
     "E741",  # ambiguous variable name — mathematical names (l, X, y) are meaningful
 ]
 
-[tool.ruff.lint.per-file-ignores]
-# This script sets MKL/OpenMP/matplotlib env vars before importing numpy/
-# matplotlib (the import-time MKL crash workaround), which necessarily places
-# imports after module-level statements and splits the import block.
-"scripts/analyse_descriptive.py" = ["E402", "I001"]
-
 [tool.ruff.lint.isort]
 known-first-party = ["dspopulations_us_birth_certificates"]
 
@@ -117,8 +107,6 @@ known-first-party = ["dspopulations_us_birth_certificates"]
 # Resolve platform-specific code for every supported OS, so Windows and macOS
 # editors report the same diagnostics as Linux CI.
 python-platform = "all"
-# Some tests add scripts/ to sys.path and import a CLI script by name.
-extra-paths = ["scripts"]
 
 [tool.ty.src]
 # The same paths as Ruff. Notebooks are exploratory and are not checked.

@@ -1,4 +1,7 @@
 > [!NOTE]
+> AI-assisted revision by Claude Code (Opus 5.6).
+
+> [!NOTE]
 > AI-assisted revision by Codex (GPT-6).
 
 # CDC natality import migration
@@ -33,7 +36,7 @@ These checks establish agreement with the pinned files, the stated controls and 
 
 ## Remaining decisions
 
-Regenerate predictions and reports against the CDC record IDs in the analysis copy. Keep the accepted import candidate unchanged so its recorded file hash remains useful.
+The classifier predictions were [regenerated](../notes/20261106-2025-reference-review-and-classifiers.md#completed-refit) in the live database on 6 November 2026. Keep the accepted import candidate unchanged so its recorded file hash remains useful.
 
 All five external lookup tables lack 2025 rows. Review their sources and intended extrapolations before extending modelled expected counts to 2025. Earlier reference gaps, including the age series after 2018 and blank ethnicity values for 2015 and 2017, remain explicit. The importer does not resolve these research choices.
 

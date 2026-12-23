@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 import time
 from pathlib import Path
 
@@ -12,10 +11,10 @@ from dspopulations_us_birth_certificates.data_utils import required_row
 from dspopulations_us_birth_certificates.reference_data import reference_coverage
 from dspopulations_us_birth_certificates.variables import IMPORTED_VARS
 
-from .database import MemoryMonitor, protect_output
-from .layouts import TYPES, Layout, identifier, sha256
+from .database import MemoryMonitor, accepted_build, protect_output
+from .layouts import TYPES, Layout, identifier, path_literal, sha256
 from .sources import save_json
-from .stored_validation import check_stored_source
+from .stored_validation import check_stored_source, file_facts
 
 DERIVED = [
     "year",
@@ -45,10 +44,6 @@ EXPECTED_DIFFERENCES = {
     "mrace15": "Legacy range check converts the reviewed 2015 source code 99 to NULL.",
     "dmar": "The legacy SAS conversion writes historical integer marital-status codes as strings ending in .0.",
 }
-
-
-def _literal(value: str) -> str:
-    return "'" + value.replace("'", "''") + "'"
 
 
 def _normalised(field: dict, *, legacy: bool) -> str:
@@ -91,40 +86,24 @@ def compare_database(
     """Compare all imported fields and complete row multiplicities."""
     protect_output(candidate, baseline)
     started = time.monotonic()
-    before_stat = baseline.stat()
-    before_hash = sha256(baseline)
+    before = file_facts(baseline)
     candidate_before = sha256(candidate)
     with duckdb.connect(str(candidate), read_only=True) as check:
         check.execute("SET memory_limit = ?", [memory_limit])
         check.execute("SET threads = ?", [threads])
-        build = json.loads(
-            required_row(
-                check.execute(
-                    "SELECT state FROM __natality_build WHERE id=1"
-                ).fetchone()
-            )[0]
-        )
-        if (
-            build["status"] != "source_validated"
-            or build["identity"]["layout_sha256"] != layout.digest
-            or build["identity"]["source"] != layout.source
-            or not build["identity"]["with_derivations"]
-        ):
-            raise ValueError(
-                "Candidate has not passed source validation with this layout"
-            )
+        build = accepted_build(check, layout)
         stored = check_stored_source(check, layout, candidate, build)
         coverage = reference_coverage(check, layout.year)
     missing = layout.source.get("legacy_missing_records", {})
     expected_extra = (
-        missing.get("count", 0) if missing.get("baseline_sha256") == before_hash else 0
+        missing.get("count", 0) if missing.get("baseline_sha256") == before[0] else 0
     )
     fields = {f["name"]: f for f in layout.fields}
     report = {
         "year": layout.year,
         "comparison_source": "existing SAS-derived DuckDB; no fresh SAS import",
         "baseline_path": str(baseline.resolve()),
-        "baseline_sha256_before": before_hash,
+        "baseline_sha256_before": before[0],
         "candidate_path": str(candidate.resolve()),
         "build_identity": build["identity"],
         "field_comparisons": {},
@@ -142,8 +121,8 @@ def compare_database(
         con.execute(
             "SET temp_directory = ?", [str(candidate.with_suffix(".validation.db.tmp"))]
         )
-        con.execute(f"ATTACH {_literal(str(candidate.resolve()))} AS pilot (READ_ONLY)")
-        con.execute(f"ATTACH {_literal(str(baseline.resolve()))} AS old (READ_ONLY)")
+        con.execute(f"ATTACH {path_literal(candidate)} AS pilot (READ_ONLY)")
+        con.execute(f"ATTACH {path_literal(baseline)} AS old (READ_ONLY)")
         baseline_schema = con.execute("DESCRIBE old.us_births").fetchall()
         report["baseline_schema"] = baseline_schema
         baseline_names = {row[0] for row in baseline_schema}
@@ -239,19 +218,15 @@ def compare_database(
             SELECT coalesce(sum(greatest(delta,0)),0)::BIGINT,
                    coalesce(sum(greatest(-delta,0)),0)::BIGINT FROM differences
         """).fetchone()
-    after_stat = baseline.stat()
+    after = file_facts(baseline)
     report.update(
-        baseline_sha256_after=sha256(baseline),
+        baseline_sha256_after=after[0],
         candidate_sha256=sha256(candidate),
         elapsed_seconds=time.monotonic() - started,
         peak_rss_bytes=monitor.peak,
         rss_includes_children=monitor.includes_children,
     )
-    report["baseline_unchanged"] = (
-        before_hash == report["baseline_sha256_after"]
-        and before_stat.st_size == after_stat.st_size
-        and before_stat.st_mtime_ns == after_stat.st_mtime_ns
-    )
+    report["baseline_unchanged"] = before == after
     report["passed"] = (
         report["baseline_unchanged"]
         and candidate_before == report["candidate_sha256"]

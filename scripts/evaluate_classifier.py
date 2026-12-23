@@ -15,11 +15,6 @@ from datetime import datetime
 from pathlib import Path
 
 from dse_research_utils.environment.setup import init_script
-from dse_research_utils.metadata.provenance import (
-    git_snapshot,
-    package_versions,
-    sha256_file,
-)
 
 from dspopulations_us_birth_certificates.data_utils import load_predictors_data
 from dspopulations_us_birth_certificates.evaluation import (
@@ -27,11 +22,16 @@ from dspopulations_us_birth_certificates.evaluation import (
     nested_cross_validate,
 )
 from dspopulations_us_birth_certificates.file_io import (
-    write_atomically,
+    write_csv,
     write_text_atomically,
 )
 from dspopulations_us_birth_certificates.models import MODELS
 from dspopulations_us_birth_certificates.paths import resolve_output_root
+from dspopulations_us_birth_certificates.provenance import (
+    REPO_ROOT,
+    file_hashes,
+    run_facts,
+)
 
 
 def parse_args(argv=None):
@@ -82,7 +82,22 @@ def main(argv=None):
     output.mkdir(parents=True, exist_ok=False)
     print(f"Nested evaluation outputs: {output}", flush=True)
     _write_json(output / "status.json", {"status": "running"})
-    snapshot = git_snapshot(Path.cwd())
+    try:
+        _evaluate(args, config, definition, output)
+    except BaseException as error:
+        _write_json(
+            output / "status.json",
+            {"status": "failed", "error": type(error).__name__},
+        )
+        raise
+    _write_json(output / "status.json", {"status": "complete"})
+    print(f"Nested evaluation complete: {output}", flush=True)
+    return 0
+
+
+def _evaluate(args, config, definition, output):
+    """Run the nested evaluation and save its results under ``output``."""
+    facts = run_facts(("lightgbm", "optuna", "scikit-learn", "pandas", "numpy"))
     _write_json(
         output / "run_config.json",
         {
@@ -97,16 +112,14 @@ def main(argv=None):
             "saved_parameters_used": False,
             "historical_pruning_used": False,
             "include_unknown_as_negative": definition.include_unknown,
-            "code_revision": snapshot.commit,
-            "source_sha256": {
-                str(path): sha256_file(path)
-                for root in (Path("src"), Path("scripts"))
-                for path in sorted(root.rglob("*.py"))
-            },
-            "lockfile_sha256": sha256_file("uv.lock"),
-            "packages": package_versions(
-                ("lightgbm", "optuna", "scikit-learn", "pandas", "numpy")
+            "code_revision": facts["git_commit"],
+            "source_sha256": file_hashes(
+                path
+                for folder in ("src", "scripts")
+                for path in sorted((REPO_ROOT / folder).rglob("*.py"))
             ),
+            "lockfile_sha256": facts["lockfile_sha256"],
+            "packages": facts["packages"],
             "interpretation": "Nested evaluation of a fresh original-feature training procedure; not validation of prior M1 fits or true disease status. Random folds estimate within-period performance, not future-year transport.",
         },
     )
@@ -145,10 +158,7 @@ def main(argv=None):
         fold_dir = output / f"fold_{result['fold']}"
         fold_dir.mkdir()
         _write_json(fold_dir / "metrics.json", result)
-        write_atomically(
-            fold_dir / "trials.csv",
-            lambda path: study.trials_dataframe().to_csv(path, index=False),
-        )
+        write_csv(study.trials_dataframe(), fold_dir / "trials.csv")
         print(
             f"Fold {result['fold']} complete: AP={result['average_precision']:.6f}, test n={result['n']}",
             flush=True,
@@ -162,13 +172,8 @@ def main(argv=None):
         config=config,
         on_fold=save_fold,
     )
-    write_atomically(
-        output / "fold_metrics.csv", lambda path: folds.to_csv(path, index=False)
-    )
+    write_csv(folds, output / "fold_metrics.csv")
     _write_json(output / "metrics.json", pooled)
-    _write_json(output / "status.json", {"status": "complete"})
-    print(f"Nested evaluation complete: {output}", flush=True)
-    return 0
 
 
 if __name__ == "__main__":

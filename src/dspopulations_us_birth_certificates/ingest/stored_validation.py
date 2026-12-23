@@ -10,6 +10,12 @@ from pathlib import Path
 from .layouts import Layout, identifier, sha256
 
 
+def file_facts(path: Path) -> tuple[str, int, int]:
+    """Hash, size and modification time, to show that a file did not change."""
+    stat = path.stat()
+    return sha256(path), stat.st_size, stat.st_mtime_ns
+
+
 def source_value(token: str, kind: str):
     if not token.strip():
         return None

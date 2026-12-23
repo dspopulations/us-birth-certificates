@@ -1,6 +1,6 @@
-"""AI-assisted documentation revision by Codex (GPT-6).
+"""Audit surveillance-anchored fits separately by chain.
 
-Audit surveillance-anchored fits separately by chain.
+AI-assisted documentation revision by Codex (GPT-6).
 
 An August DSP009 fit put one chain in a high-prevalence, low-recording region
 with inflated surveillance observation uncertainty. Later fits added a feasibility
@@ -11,14 +11,15 @@ This audit checks chain-level prevalence, recording, anchor scales and boundary
 behaviour. It complements the fit-time validation added in September. A pass
 describes numerical checks under the model; it does not establish source accuracy.
 
-Reads saved fits and writes anchored_chain_health.csv and, for flagged runs,
-anchored_chain_detail.csv. It does not change the fitted posterior files.
+Reads saved fits and writes anchored_chain_health.csv and, when any run is not
+CLEAN, anchored_chain_detail.csv. It does not change the fitted posterior files.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -26,8 +27,8 @@ import numpy as np
 import pandas as pd
 from dse_research_utils.environment.setup import init_script
 
-DEFAULT_SEARCH_ROOTS = (Path("output"),)
-DEFAULT_OUTPUT_ROOT = Path("output/anchored_chain_audit")
+from dspopulations_us_birth_certificates.file_io import write_csv
+from dspopulations_us_birth_certificates.paths import resolve_output_root
 
 # eta is prevalence over the Morris no-reduction expectation. Values slightly
 # above one are a real diagnostic rather than an error -- they mean the anchored
@@ -50,22 +51,17 @@ def _model_section(config: dict[str, Any]) -> dict[str, Any]:
     return section if isinstance(section, dict) else config
 
 
-def find_anchored_runs(roots: tuple[Path, ...]) -> list[Path]:
-    """Return directories holding an anchored fit, newest path order last."""
+def find_anchored_runs(root: Path) -> list[Path]:
+    """Return the directories under ``root`` that hold an anchored fit."""
     found: list[Path] = []
-    for root in roots:
-        if not root.is_dir():
+    for config_path in sorted(root.rglob("config.json")):
+        try:
+            config = json.loads(config_path.read_text(encoding="utf-8"))
+        except OSError, json.JSONDecodeError:
             continue
-        for config_path in sorted(root.rglob("config.json")):
-            try:
-                config = json.loads(config_path.read_text())
-            except OSError, json.JSONDecodeError:
-                continue
-            section = _model_section(config)
-            if section.get("reduction_model") != "anchor":
-                continue
-            if not (config_path.parent / "idata.nc").is_file():
-                continue
+        if _model_section(config).get("reduction_model") != "anchor":
+            continue
+        if (config_path.parent / "idata.nc").is_file():
             found.append(config_path.parent)
     return found
 
@@ -109,9 +105,16 @@ def audit_run(run_dir: Path) -> tuple[dict[str, Any], pd.DataFrame]:
     spread_pct = float((chain_means.max() / chain_means.min() - 1.0) * 100.0)
     worst_share = float(detail["draw_share_eta_above_1_5"].max())
     any_excursion = float(detail["draw_share_eta_above_1"].max()) > 0.0
+    # Comparisons with NaN are false, so a chain with failed draws would look
+    # clean. One chain agrees with itself, so it cannot show a second mode.
+    complete = len(detail) > 1 and all(
+        np.isfinite(draws).all() for draws in (eta, recording_s, obs_sigma)
+    )
 
     if worst_share > DEGENERATE_DRAW_SHARE or spread_pct > S_SPREAD_DEGENERATE_PCT:
         verdict = "DEGENERATE"
+    elif not complete:
+        verdict = "INCOMPLETE"
     elif any_excursion or spread_pct > S_SPREAD_SUSPECT_PCT:
         verdict = "SUSPECT"
     else:
@@ -156,51 +159,61 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         nargs="*",
         type=Path,
         help=(
-            "Fit directories to audit. Defaults to every anchored fit discovered "
-            "under output/."
+            "Fit directories to audit (default: every anchored fit under "
+            "DSPOP_OUTPUT_ROOT, or under output/ when that is unset)."
         ),
     )
     parser.add_argument(
         "--output-dir",
         type=Path,
-        default=DEFAULT_OUTPUT_ROOT,
-        help="Directory for the audit CSVs.",
+        help=(
+            "Directory for the audit CSVs (default: a new one in "
+            "anchored_chain_audit under the same root)."
+        ),
     )
     parser.add_argument(
         "--strict",
         action="store_true",
-        help="Exit non-zero if any audited run is not CLEAN.",
+        help=(
+            "Exit non-zero unless every run is CLEAN. Finding no runs, or a named "
+            "directory without a saved fit, also fails."
+        ),
     )
-    return parser.parse_args(argv)
+    ns = parser.parse_args(argv)
+    # A dated directory keeps the records of earlier audits.
+    ns.output_dir = ns.output_dir or (
+        resolve_output_root()
+        / "anchored_chain_audit"
+        / datetime.now().strftime("%Y%m%d-%H%M%S")
+    )
+    return ns
 
 
 def main(argv: list[str] | None = None) -> int:
     ns = parse_args(argv)
     init_script()
 
-    run_dirs = list(ns.run_dirs) or find_anchored_runs(DEFAULT_SEARCH_ROOTS)
-    if not run_dirs:
-        print("No anchored fits found. Nothing to audit.")
-        return 0
-
+    run_dirs = ns.run_dirs or find_anchored_runs(resolve_output_root())
     verdicts, details = [], []
+    skipped = 0
     for run_dir in run_dirs:
         if not (run_dir / "idata.nc").is_file():
             print(f"[skip] {run_dir}: no idata.nc")
+            skipped += 1
             continue
         verdict, detail = audit_run(run_dir)
         verdicts.append(verdict)
         details.append(detail)
 
     if not verdicts:
-        print("No audited runs carried InferenceData.")
-        return 0
+        print("No anchored fits found. Nothing was audited.")
+        return 1 if ns.strict else 0
 
     summary = pd.DataFrame(verdicts)
     detail = pd.concat(details, ignore_index=True)
 
-    ns.output_dir.mkdir(parents=True, exist_ok=True)
-    summary.to_csv(ns.output_dir / "anchored_chain_health.csv", index=False)
+    write_csv(summary, ns.output_dir / "anchored_chain_health.csv")
+    detail_path = ns.output_dir / "anchored_chain_detail.csv"
 
     columns = [
         "model_id",
@@ -219,18 +232,22 @@ def main(argv: list[str] | None = None) -> int:
 
     unclean = summary[summary["verdict"] != "CLEAN"]
     if not unclean.empty:
-        detail.to_csv(ns.output_dir / "anchored_chain_detail.csv", index=False)
+        write_csv(detail, detail_path)
         print("\nPer-chain detail for runs that are not CLEAN:")
         affected = detail[detail["run"].isin(unclean["run"])]
         print(affected.to_string(index=False))
         print(
-            f"\n{len(unclean)} of {len(summary)} runs are not CLEAN. A DEGENERATE "
+            f"\n{len(unclean)} of {len(summary)} runs are not CLEAN. An INCOMPLETE "
+            "verdict means that the run has missing or infinite draws, or only one "
+            "chain, so the audit cannot clear it. A DEGENERATE "
             "verdict means at least one chain sat in the anchor-off mode; those "
             "draws must not be pooled into any reported quantity. Re-fit without "
             "--anchor-obs-sigma-estimated: a fixed observation SD is the default "
             "and closes the escape route."
         )
     else:
+        # An earlier audit may have left the detail of runs that were not clean.
+        detail_path.unlink(missing_ok=True)
         print(f"\nAll {len(summary)} audited runs are CLEAN.")
 
     # A short run can miss the mode entirely: the DSP009 fit that exposed it read
@@ -246,9 +263,7 @@ def main(argv: list[str] | None = None) -> int:
         )
 
     print(f"\nWrote {ns.output_dir}/anchored_chain_health.csv")
-    if ns.strict and not unclean.empty:
-        return 1
-    return 0
+    return 1 if ns.strict and (skipped or not unclean.empty) else 0
 
 
 if __name__ == "__main__":

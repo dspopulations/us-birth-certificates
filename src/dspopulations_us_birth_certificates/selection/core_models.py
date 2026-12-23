@@ -1,6 +1,6 @@
-"""AI-assisted documentation revision by Codex (GPT-6).
+"""Declarative registry for the core reduction-recording model family.
 
-Declarative registry for the core reduction-recording model family.
+AI-assisted documentation revision by Codex (GPT-6).
 """
 
 from __future__ import annotations

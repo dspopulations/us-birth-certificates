@@ -9,7 +9,8 @@ Runs ``scripts/fit_core_reduction_model.py`` once per scenario in
 ``selection.drift_scenarios``, each in its own process and directory, with the
 same years, profile, seed and cohort. Only the drift step scale and the flat
 prevalence forecast change. Then it tabulates expected live births and
-recording from each fit's joint draws, beside the pooled registry trend.
+recording from each fit's joint draws, beside the pooled registry trend. It
+rewrites ``drift_scenarios.csv`` and ``status.json`` after every fit.
 
 The scenarios are allocation checks, not a prior over assumptions. Report them
 side by side; do not pool their draws or call their range a credible interval.
@@ -19,23 +20,22 @@ Use ``--dry-run`` to write the plan without fitting.
 from __future__ import annotations
 
 import argparse
-import json
-import subprocess
-import sys
-from datetime import datetime
+from functools import partial
 from pathlib import Path
 from typing import Any
 
 import pandas as pd
 from dse_research_utils.environment.setup import init_script
 
-from dspopulations_us_birth_certificates.file_io import (
-    write_atomically,
-    write_text_atomically,
-)
-from dspopulations_us_birth_certificates.paths import resolve_output_root
-from dspopulations_us_birth_certificates.selection.core_reduction import (
-    CORE_REDUCTION_MODEL_ID,
+from dspopulations_us_birth_certificates.cli_args import year_range
+from dspopulations_us_birth_certificates.file_io import write_csv, write_json
+from dspopulations_us_birth_certificates.selection.batch_runs import (
+    BatchFit,
+    FitResult,
+    add_batch_options,
+    batch_directory,
+    fit_overrides,
+    run_fits,
 )
 from dspopulations_us_birth_certificates.selection.drift_scenarios import (
     COMPARISON_LEVEL,
@@ -46,6 +46,8 @@ from dspopulations_us_birth_certificates.selection.drift_scenarios import (
     REGISTRY_TREND_PCT,
     REGISTRY_TREND_YEARS,
     SCENARIO_NAMES,
+    STUDY_YEARS,
+    DriftScenario,
     fit_arguments,
     get_scenario,
     logit_change,
@@ -56,14 +58,6 @@ from dspopulations_us_birth_certificates.selection.drift_scenarios import (
 FIT_SCRIPT = Path(__file__).with_name("fit_core_reduction_model.py")
 
 
-def _years(raw: str) -> tuple[int, int]:
-    try:
-        start, end = (int(part) for part in raw.split("-"))
-    except ValueError as exc:
-        raise argparse.ArgumentTypeError("Use YYYY-YYYY") from exc
-    return start, end
-
-
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -71,53 +65,32 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
     parser.add_argument(
         "--years",
-        type=_years,
+        type=year_range,
         default=DEFAULT_YEARS,
         help="Fitted years as YYYY-YYYY (default: %(default)s).",
     )
-    parser.add_argument("--profile", default="reporting", choices=("dev", "reporting"))
-    parser.add_argument("--random-seed", type=int, default=47)
-    parser.add_argument("--draws", type=int)
-    parser.add_argument("--tune", type=int)
-    parser.add_argument("--chains", type=int)
-    parser.add_argument("--target-accept", type=float)
-    parser.add_argument("--render", action="store_true")
-    parser.add_argument(
-        "--duckdb-path",
-        type=Path,
-        help="Births database for every fit (default: the fit script's default).",
-    )
-    parser.add_argument("--output-dir", type=Path)
-    parser.add_argument("--output-root", type=Path)
-    parser.add_argument(
-        "--dry-run", action="store_true", help="Write the plan without fitting."
-    )
+    add_batch_options(parser)
     args = parser.parse_args(argv)
     if len(set(args.scenarios)) != len(args.scenarios):
         parser.error("Do not repeat scenarios")
     start, end = args.years
-    if not start <= LAST_ANCHORED_YEAR < REGISTRY_TREND_YEARS[1] <= end:
+    if start > STUDY_YEARS[0] or end < STUDY_YEARS[1]:
         parser.error(
-            f"Fit a range that covers {LAST_ANCHORED_YEAR}-{REGISTRY_TREND_YEARS[1]}"
+            "Fit a range that covers the years of the comparison table, "
+            f"{STUDY_YEARS[0]}-{STUDY_YEARS[1]}"
         )
-    args.output_dir = args.output_dir or (
-        resolve_output_root(args.output_root)
-        / CORE_REDUCTION_MODEL_ID
-        / "drift_scenarios"
-        / datetime.now().strftime("%Y%m%d-%H%M%S")
-    )
+    args.output_dir = batch_directory(args, "drift_scenarios")
     return args
 
 
-def _overrides(args: argparse.Namespace) -> dict[str, object]:
-    return {
-        "--draws": args.draws,
-        "--tune": args.tune,
-        "--chains": args.chains,
-        "--target-accept": args.target_accept,
-        "--render": args.render,
-        "--duckdb-path": args.duckdb_path,
-    }
+def _arguments(scenario: DriftScenario, args: argparse.Namespace) -> list[str]:
+    return fit_arguments(
+        scenario,
+        years=args.years,
+        profile=args.profile,
+        random_seed=args.random_seed,
+        overrides=fit_overrides(args),
+    )
 
 
 def build_plan(args: argparse.Namespace) -> dict[str, Any]:
@@ -135,13 +108,7 @@ def build_plan(args: argparse.Namespace) -> dict[str, Any]:
                 description=scenario.description,
                 prior_drift_sd_final_year=sd,
                 registry_change_in_prior_sd=abs(registry_change) / sd if sd else None,
-                fit_arguments=fit_arguments(
-                    scenario,
-                    years=args.years,
-                    profile=args.profile,
-                    random_seed=args.random_seed,
-                    overrides=_overrides(args),
-                ),
+                fit_arguments=_arguments(scenario, args),
             )
         )
     return dict(
@@ -165,82 +132,50 @@ def build_plan(args: argparse.Namespace) -> dict[str, Any]:
     )
 
 
+def _comparison(results: list[FitResult]) -> pd.DataFrame | None:
+    tables = [result.table for result in results if result.table is not None]
+    return pd.concat(tables, ignore_index=True) if tables else None
+
+
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     init_script()
     out = args.output_dir
     out.mkdir(parents=True, exist_ok=False)
     plan = build_plan(args)
-    write_text_atomically(out / "plan.json", json.dumps(plan, indent=2) + "\n")
+    write_json(plan, out / "plan.json")
     for scenario in plan["scenarios"]:
         print(f"{scenario['name']}: {' '.join(scenario['fit_arguments'])}", flush=True)
     if args.dry_run:
         print(f"Plan: {out / 'plan.json'}", flush=True)
         return 0
 
-    statuses: dict[str, dict[str, object]] = {}
-    tables = []
-    for name in args.scenarios:
-        scenario = get_scenario(name)
-        run_dir = out / name
-        command = [
-            sys.executable,
-            str(FIT_SCRIPT),
-            *fit_arguments(
-                scenario,
-                years=args.years,
-                profile=args.profile,
-                random_seed=args.random_seed,
-                overrides=_overrides(args),
-            ),
-            "--output-dir",
-            str(run_dir),
-        ]
-        print(f"Fitting {name}", flush=True)
-        result = subprocess.run(command, check=False)
-        # The fit script exits 2 when a fit finishes but fails validation; its
-        # draws are still summarised and marked with the validation status.
-        status: dict[str, object] = {"exit_code": result.returncode}
-        if (run_dir / "idata.nc").exists():
-            try:
-                table = summarise_run(run_dir, scenario)
-            except (KeyError, OSError, ValueError) as exc:
-                # Keep fitting the other scenarios; the fit itself is saved.
-                status["validation_status"] = "summary_failed"
-                status["summary_error"] = str(exc)
-            else:
-                status["validation_status"] = table.validation_status.iloc[0]
-                tables.append(table)
-        else:
-            status["validation_status"] = "not_fitted"
-        statuses[name] = status
-        write_text_atomically(
-            out / "status.json",
-            json.dumps({"status": "running", "scenarios": statuses}, indent=2),
-        )
-        print(f"Finished {name}: {status}", flush=True)
+    def write_tables(results: list[FitResult]) -> None:
+        comparison = _comparison(results)
+        if comparison is not None:
+            write_csv(comparison, out / "drift_scenarios.csv")
 
-    if tables:
-        comparison = pd.concat(tables, ignore_index=True)
-        write_atomically(
-            out / "drift_scenarios.csv",
-            lambda path: comparison.to_csv(path, index=False),
-        )
+    results = run_fits(
+        [
+            BatchFit(
+                name=scenario.name,
+                run_dir=out / scenario.name,
+                arguments=_arguments(scenario, args),
+                summarise=partial(summarise_run, scenario=scenario),
+            )
+            for scenario in map(get_scenario, args.scenarios)
+        ],
+        out,
+        script=FIT_SCRIPT,
+        status_key="scenarios",
+        write_tables=write_tables,
+    )
+    comparison = _comparison(results)
+    if comparison is not None:
         with pd.option_context("display.width", 200):
             print(comparison.round(3).to_string(index=False), flush=True)
-    passed = all(
-        s["exit_code"] == 0 and s["validation_status"] == "passed"
-        for s in statuses.values()
-    )
-    write_text_atomically(
-        out / "status.json",
-        json.dumps(
-            {"status": "passed" if passed else "failed", "scenarios": statuses},
-            indent=2,
-        ),
-    )
     print(f"Output: {out}", flush=True)
-    return 0 if passed else 1
+    return 0 if all(result.passed for result in results) else 1
 
 
 if __name__ == "__main__":

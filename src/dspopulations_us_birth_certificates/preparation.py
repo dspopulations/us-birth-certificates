@@ -6,6 +6,7 @@ import duckdb
 import pandas as pd
 
 from dspopulations_us_birth_certificates import chance
+from dspopulations_us_birth_certificates.reference_data import REFERENCE_FILES
 from dspopulations_us_birth_certificates.variables import Variables as vars
 
 
@@ -118,14 +119,13 @@ def _set_p_ds_lb_nt(con: duckdb.DuckDBPyConnection) -> None:
 
 
 def _load_reference_csv(
-    con: duckdb.DuckDBPyConnection, csv_path: str, table_name: str
+    con: duckdb.DuckDBPyConnection, reference_dir: pathlib.Path, table_name: str
 ) -> None:
-    """Read a reference CSV and materialise it as a same-shape DuckDB table.
+    """Copy the reference CSV behind ``table_name`` into a table of that name.
 
-    Used for the prevalence / reduction-rate / case-weight lookup tables
-    that get UPDATE-joined into ``us_births`` below. DuckDB's replacement
-    scan resolves ``df`` from this function's own local scope.
+    DuckDB's replacement scan finds ``df`` in this function's local scope.
     """
+    csv_path = reference_dir / REFERENCE_FILES[table_name]
     print(f"Reading {csv_path}")
     df = pd.read_csv(csv_path).convert_dtypes()  # noqa: F841 -- read by the SQL below
     keys = (
@@ -140,16 +140,12 @@ def _load_reference_csv(
 
 
 def _set_p_ds_lb_wt(
-    con: duckdb.DuckDBPyConnection, reference_dir: pathlib.Path = pathlib.Path("data")
+    con: duckdb.DuckDBPyConnection, reference_dir: pathlib.Path
 ) -> None:
     # Per-year surveillance prevalence of DS live births (with terminations).
     # The last 7 rows (2018-2024) are an intentional flat carry-forward of the
     # 2018 value; provenance is summarised in docs/data-preparation.md.
-    _load_reference_csv(
-        con,
-        str(reference_dir / "us-births-surveillance-prevalence-1989-2024.csv"),
-        "prevalence_year",
-    )
+    _load_reference_csv(con, reference_dir, "prevalence_year")
 
     print("Setting 'p_ds_lb_wt'")
 
@@ -165,24 +161,17 @@ def _set_p_ds_lb_wt(
 def _set_mrace_c(con: duckdb.DuckDBPyConnection) -> None:
     print("Setting mrace_c...")
 
-    # Fallback chain per the NCHS coding history (see
-    # previous/us-birth-certificates/data-preparation.md): MRACE15 is
-    # the from-2014 recode, MRACEREC covers 2003-2013, MBRACE is the
-    # 2003-2019 bridged recode, and MRACE is the 1989 cert (available
-    # 1989-2013, declining from 2003). Multiple sources are populated
-    # simultaneously in overlap years — MRACE15 wins for 2014+,
-    # MRACEREC wins for 2003-2013, MBRACE fills any 2003-2019 gap,
-    # and MRACE covers 1989-2002. A simple IS NOT NULL fallback chain
-    # expresses that precedence without the buggy
-    # (year < 2014 OR year > 2019) guard that previously left
-    # mrace_c NULL across the entire 2014-2019 window.
+    # The first source that has a value decides, even if its code is not mapped.
+    # MRACE15 serves 2014 onwards, MRACEREC 2003-2013 and MRACE 1989-2002.
+    # MBRACE serves births without a listed MRACE15 code: about 132,000 blanks
+    # in 2014 and the unlisted code 99 in 2015. The codes are listed in
+    # previous/us-birth-certificates/data-preparation.md.
     con.execute(
         f"""
         UPDATE us_births
         SET {vars.MRACE_C} = CASE
-            -- The 2015 source has 2,923 unlisted 99 values. Retain those
-            -- raw codes, but use the bridged race when detailed race is
-            -- unavailable, as the legacy NULL conversion did.
+            -- The 2015 source has 2,923 births with the unlisted code 99.
+            -- Treat them as having no MRACE15 value.
             WHEN NULLIF({vars.MRACE15}, 99) IS NOT NULL THEN
                 CASE
                     WHEN {vars.MRACE15} IN(1, 2, 3) THEN {vars.MRACE15}
@@ -194,13 +183,10 @@ def _set_mrace_c(con: duckdb.DuckDBPyConnection) -> None:
                     WHEN {vars.MRACEREC} IN(1, 2, 3, 4) THEN {vars.MRACEREC}
                 END
             WHEN {vars.MBRACE} IS NOT NULL THEN
-                -- MBRACE uses two schemes: a 1-digit recode (1 White, 2 Black,
-                -- 3 AIAN, 4 Asian/PI; PR 0 Other/1/2) in 2014-2019, and 2-digit
-                -- codes (single-race 01-14, bridged-multiple 21-24) in 2003-2013.
-                -- Single-race -> 1-4, bridged-multiple 21-24 -> 5 (More than one
-                -- race). MRACEREC/MRACE15 precede MBRACE so this branch is
-                -- normally unreachable, but handle both schemes so it cannot
-                -- corrupt records if reached. PR code 0 stays NULL.
+                -- MBRACE has one digit in 2014-2019 (1 White, 2 Black, 3 AIAN,
+                -- 4 Asian or Pacific Islander). In 2003-2013 it has two digits:
+                -- 01-14 for one race and 21-24 for more than one, but MRACEREC
+                -- decides first in those years.
                 CASE
                     WHEN {vars.MBRACE} = 1 THEN 1
                     WHEN {vars.MBRACE} = 2 THEN 2
@@ -211,6 +197,9 @@ def _set_mrace_c(con: duckdb.DuckDBPyConnection) -> None:
             WHEN {vars.MRACE} IS NOT NULL THEN
                 CASE
                     WHEN {vars.MRACE} IN(1, 2, 3) THEN {vars.MRACE}
+                    -- In 1989-1991 this includes 08 "Other Asian or Pacific
+                    -- Islander" and 09 "All other races". NCHS imputed a listed
+                    -- race for code 09 from 1992.
                     WHEN {vars.MRACE} BETWEEN 4 AND 78 THEN 4
                 END
             ELSE NULL
@@ -274,15 +263,9 @@ def _set_mracehisp_c(con: duckdb.DuckDBPyConnection) -> None:
 
 
 def _set_p_ds_lb_wt_mage(
-    con: duckdb.DuckDBPyConnection, reference_dir: pathlib.Path = pathlib.Path("data")
+    con: duckdb.DuckDBPyConnection, reference_dir: pathlib.Path
 ) -> None:
-    _load_reference_csv(
-        con,
-        str(
-            reference_dir / "us-births-estimated-prevalence-maternal-age-1989-2018.csv"
-        ),
-        "us_births_est_prevalence_age",
-    )
+    _load_reference_csv(con, reference_dir, "us_births_est_prevalence_age")
 
     print("Setting p_ds_lb_wt_mage...")
 
@@ -300,17 +283,12 @@ def _set_p_ds_lb_wt_mage(
 
 
 def _set_p_ds_lb_nt_reduc(
-    con: duckdb.DuckDBPyConnection, reference_dir: pathlib.Path = pathlib.Path("data")
+    con: duckdb.DuckDBPyConnection, reference_dir: pathlib.Path
 ) -> None:
-    _load_reference_csv(
-        con,
-        str(reference_dir / "us-births-reduction-rates-1989-2024.csv"),
-        "reduction_rate_year",
-    )
+    _load_reference_csv(con, reference_dir, "reduction_rate_year")
 
-    # p_ds_lb_nt_reduc = p_ds_lb_nt (Morris maternal-age risk, no terminations)
-    # * (1 - reduction[year]). The reduction series is linearly extrapolated
-    # for 2020-2024 (see docs/data-preparation.md).
+    # The last reduction rates are extrapolated along a straight line, and 2019
+    # appears to lie on that line too (see docs/data-preparation.md).
     print("Setting p_ds_lb_nt_reduc")
 
     con.execute(
@@ -324,11 +302,9 @@ def _set_p_ds_lb_nt_reduc(
 
 
 def _set_ds_case_weight(
-    con: duckdb.DuckDBPyConnection, reference_dir: pathlib.Path = pathlib.Path("data")
+    con: duckdb.DuckDBPyConnection, reference_dir: pathlib.Path
 ) -> None:
-    _load_reference_csv(
-        con, str(reference_dir / "us-births-ds-rec-weights.csv"), "ds_case_weights"
-    )
+    _load_reference_csv(con, reference_dir, "ds_case_weights")
 
     con.execute(
         """
@@ -358,20 +334,6 @@ def _set_ds_case_weight(
     )
 
 
-def _load_ethnicity_prevalence_reference(
-    con: duckdb.DuckDBPyConnection, reference_dir: pathlib.Path = pathlib.Path("data")
-) -> None:
-    # NOTE: unlike the other reference tables above, this one is not yet
-    # UPDATE-joined back into us_births — p_ds_lb_wt_ethn / p_ds_lb_nt_ethn
-    # stay NULL. Loaded here (unchanged from the pre-refactor behaviour) so
-    # the table is available in the database for a follow-up derivation.
-    _load_reference_csv(
-        con,
-        str(reference_dir / "us-births-estimated-prevalence-ethnicity-2000-2018.csv"),
-        "us_births_est_prevalence_ethnicity",
-    )
-
-
 def derive_columns(
     con: duckdb.DuckDBPyConnection, reference_dir: pathlib.Path = pathlib.Path("data")
 ) -> None:
@@ -393,4 +355,6 @@ def derive_columns(
     _set_p_ds_lb_wt_mage(con, reference_dir)
     _set_p_ds_lb_nt_reduc(con, reference_dir)
     _set_ds_case_weight(con, reference_dir)
-    _load_ethnicity_prevalence_reference(con, reference_dir)
+    # No derivation uses this table yet, so p_ds_lb_wt_ethn and p_ds_lb_nt_ethn
+    # stay NULL.
+    _load_reference_csv(con, reference_dir, "us_births_est_prevalence_ethnicity")

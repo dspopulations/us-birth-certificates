@@ -1,4 +1,7 @@
 > [!NOTE]
+> AI-assisted revision by Claude Code (Opus 5.6).
+
+> [!NOTE]
 > AI-assisted revision by Codex (GPT-6), 7 October 2026.
 
 > [!WARNING]
@@ -23,7 +26,7 @@
 > sensitivity". That figure appears nowhere in Boulet, who reports **18%** for
 > Down syndrome in metropolitan Atlanta, and is withdrawn. The comparison itself
 > survives: both validation studies were run in low-recording areas, and
-> transported to national recording level they give `0.374` and `0.319`. A
+> transported to national recording level they give `0.374` and `0.323`. A
 > posterior sensitivity of 4–7% remains incompatible with the external evidence
 > by a wide margin, so every conclusion here stands, only the attribution
 > changes. See
@@ -76,7 +79,7 @@ This sweep compared the early A, B and C prior variants. The following tables pr
 | Hispanic | +0.01 | −0.76 | −0.23 |
 | Unknown | −0.13 | −0.98 | −0.41 |
 
-| RV | prior μ | prior σ | A | B | C | max |z| |
+| RV | prior μ | prior σ | A | B | C | max \|z\| |
 |---|---:|---:|---:|---:|---:|---:|
 | `eta_detect_int` | +0.85 | 0.30 | −0.53 | −0.93 | −0.84 | **5.9** |
 | `eta_term_int` | +0.71 | 0.25 | +0.30 | +0.17 | +0.21 | **2.0** |

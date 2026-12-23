@@ -1,4 +1,7 @@
 > [!NOTE]
+> AI-assisted revision by Claude Code (Opus 5.6).
+
+> [!NOTE]
 > AI-assisted revision by Claude Code (Opus 5.5), 19 December 2026.
 
 > [!NOTE]
@@ -12,6 +15,10 @@
 This change addresses the DSP001–DSP010 code review. It changes the anchored
 model as well as its reporting. Existing production fits have not been refitted
 and must not be presented as results from the revised model.
+
+Status, 23 December 2026: the [December refits](20261219-dsp-refits.md) repeat
+the production fits with the revised model. They also run the comparisons listed
+under "Required next analysis". No person has reviewed them.
 
 ## Model and calculation changes
 
@@ -108,7 +115,7 @@ Run the checks from the repository root:
 uv run --locked pytest
 uv run --locked pytest -m slow
 uv run ruff check src tests scripts
-npm run spellcheck
+pnpm run spellcheck
 uv run --locked python scripts/validate_dsp_simulation.py --replicates 2 --output-dir /path/to/empty/pilot
 ```
 

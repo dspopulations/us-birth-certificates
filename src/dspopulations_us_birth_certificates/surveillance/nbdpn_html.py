@@ -335,14 +335,6 @@ def parse_state_html(path: Path, source_id: str) -> pd.DataFrame:
     return rows_to_estimates(rows)
 
 
-def parse_state_html_files(paths: Iterable[tuple[Path, str]]) -> pd.DataFrame:
-    """Parse several files given as ``(path, source_id)`` pairs."""
-    frames = [parse_state_html(path, source_id) for path, source_id in paths]
-    if not frames:
-        return rows_to_estimates([])
-    return pd.concat(frames, ignore_index=True)
-
-
 __all__ = [
     "AGE_HEADINGS",
     "CONDITION_LABELS",
@@ -353,5 +345,4 @@ __all__ = [
     "parse_cell",
     "parse_count",
     "parse_state_html",
-    "parse_state_html_files",
 ]

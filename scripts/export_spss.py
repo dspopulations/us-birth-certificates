@@ -2,10 +2,13 @@
 
 import zipfile
 from datetime import datetime
+from pathlib import Path
 
 import pandas as pd
 import pyreadstat as stats
 from dse_research_utils.environment.setup import init_script
+
+from dspopulations_us_birth_certificates.file_io import write_atomically
 
 
 def read_for_spss(source):
@@ -16,6 +19,30 @@ def read_for_spss(source):
         # conversion, pyreadstat writes BMI as a string variable in SPSS.
         df["bmi"] = df["bmi"].astype("float64")
     return df
+
+
+def export_file(source: Path, stamp: str) -> Path:
+    """Write ``source`` as an SPSS file, and a ZIP file that holds only that file."""
+    dest = source.with_name(f"{source.stem}_{stamp}.sav")
+    zip_dest = dest.with_suffix(".zip")
+    if zip_dest.exists():
+        raise FileExistsError(zip_dest)
+
+    print(f"Reading {source}...")
+    df = read_for_spss(source)
+
+    print(f"Exporting to {dest}...")
+    write_atomically(dest, lambda path: stats.write_sav(df, str(path)))
+
+    def compress(path: Path) -> None:
+        with zipfile.ZipFile(
+            path, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6
+        ) as archive:
+            archive.write(dest, arcname=dest.name)
+
+    print(f"Compressing to {zip_dest}...")
+    write_atomically(zip_dest, compress)
+    return zip_dest
 
 
 def export_spss():
@@ -37,23 +64,7 @@ def export_spss():
     ]
 
     for source in sources:
-        dest = source.replace(".parquet", f"_{now}.sav")
-        zip_dest = source.replace(".parquet", f"_{now}.zip")
-
-        print(f"Reading {source}...")
-
-        df = read_for_spss(source)
-
-        print(f"Exporting to {dest}...")
-
-        stats.write_sav(df, dest)
-
-        print(f"Compressing to {zip_dest}...")
-
-        with zipfile.ZipFile(
-            zip_dest, "x", compression=zipfile.ZIP_DEFLATED, compresslevel=6
-        ) as myzip:
-            myzip.write(dest)
+        export_file(Path(source), now)
 
 
 def main():

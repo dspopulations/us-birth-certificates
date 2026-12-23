@@ -26,24 +26,21 @@ without fitting.
 from __future__ import annotations
 
 import argparse
-import json
-import subprocess
-import sys
-import time
-from datetime import datetime
+from functools import partial
 from pathlib import Path
 from typing import Any
 
 import pandas as pd
 from dse_research_utils.environment.setup import init_script
 
-from dspopulations_us_birth_certificates.file_io import (
-    write_atomically,
-    write_text_atomically,
-)
-from dspopulations_us_birth_certificates.paths import resolve_output_root
-from dspopulations_us_birth_certificates.selection.core_reduction import (
-    CORE_REDUCTION_MODEL_ID,
+from dspopulations_us_birth_certificates.file_io import write_csv, write_json
+from dspopulations_us_birth_certificates.selection.batch_runs import (
+    BatchFit,
+    FitResult,
+    add_batch_options,
+    batch_directory,
+    fit_overrides,
+    run_fits,
 )
 from dspopulations_us_birth_certificates.selection.sensitivity_grids import (
     GRID_NAMES,
@@ -72,23 +69,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         nargs="+",
         help="Fit only these variations, e.g. base obs_sigma_0.10 (default: all).",
     )
-    parser.add_argument("--profile", default="reporting", choices=("dev", "reporting"))
-    parser.add_argument("--random-seed", type=int, default=47)
-    parser.add_argument("--draws", type=int)
-    parser.add_argument("--tune", type=int)
-    parser.add_argument("--chains", type=int)
-    parser.add_argument("--target-accept", type=float)
-    parser.add_argument("--render", action="store_true")
-    parser.add_argument(
-        "--duckdb-path",
-        type=Path,
-        help="Births database for every fit (default: the fit script's default).",
-    )
-    parser.add_argument("--output-dir", type=Path)
-    parser.add_argument("--output-root", type=Path)
-    parser.add_argument(
-        "--dry-run", action="store_true", help="Write the plan without fitting."
-    )
+    add_batch_options(parser)
     args = parser.parse_args(argv)
     for option in ("grids", "bases", "fits"):
         values = getattr(args, option)
@@ -115,24 +96,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     ]
     if not args.selected_fits:
         parser.error("The options select no fits")
-    args.output_dir = args.output_dir or (
-        resolve_output_root(args.output_root)
-        / CORE_REDUCTION_MODEL_ID
-        / "sensitivity_grids"
-        / datetime.now().strftime("%Y%m%d-%H%M%S")
-    )
+    args.output_dir = batch_directory(args, "sensitivity_grids")
     return args
-
-
-def _overrides(args: argparse.Namespace) -> dict[str, object]:
-    return {
-        "--draws": args.draws,
-        "--tune": args.tune,
-        "--chains": args.chains,
-        "--target-accept": args.target_accept,
-        "--render": args.render,
-        "--duckdb-path": args.duckdb_path,
-    }
 
 
 def _arguments(fit: SensitivityFit, args: argparse.Namespace) -> list[str]:
@@ -140,7 +105,7 @@ def _arguments(fit: SensitivityFit, args: argparse.Namespace) -> list[str]:
         fit,
         profile=args.profile,
         random_seed=args.random_seed,
-        overrides=_overrides(args),
+        overrides=fit_overrides(args),
     )
 
 
@@ -174,20 +139,9 @@ def build_plan(args: argparse.Namespace) -> dict[str, Any]:
     )
 
 
-def _write_tables(
-    out: Path, records: list[dict[str, Any]], tables: list[pd.DataFrame]
-) -> pd.DataFrame | None:
-    fits = pd.DataFrame(records)
-    write_atomically(
-        out / "sensitivity_fits.csv", lambda path: fits.to_csv(path, index=False)
-    )
-    if not tables:
-        return None
-    grid = compare_to_base(pd.concat(tables, ignore_index=True))
-    write_atomically(
-        out / "sensitivity_grid.csv", lambda path: grid.to_csv(path, index=False)
-    )
-    return grid
+def _comparison(results: list[FitResult]) -> pd.DataFrame | None:
+    tables = [result.table for result in results if result.table is not None]
+    return compare_to_base(pd.concat(tables, ignore_index=True)) if tables else None
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -196,73 +150,51 @@ def main(argv: list[str] | None = None) -> int:
     out = args.output_dir
     out.mkdir(parents=True, exist_ok=False)
     plan = build_plan(args)
-    write_text_atomically(out / "plan.json", json.dumps(plan, indent=2) + "\n")
+    write_json(plan, out / "plan.json")
     for fit in plan["fits"]:
         print(f"{fit['fit_id']}: {' '.join(fit['fit_arguments'])}", flush=True)
     if args.dry_run:
         print(f"Plan: {out / 'plan.json'}", flush=True)
         return 0
 
-    statuses: dict[str, dict[str, object]] = {}
-    records: list[dict[str, Any]] = []
-    tables: list[pd.DataFrame] = []
-    for fit in args.selected_fits:
-        run_dir = out / fit.base.name / fit.variation.name
-        command = [
-            sys.executable,
-            str(FIT_SCRIPT),
-            *_arguments(fit, args),
-            "--output-dir",
-            str(run_dir),
-        ]
-        print(f"Fitting {fit.fit_id}", flush=True)
-        started = time.monotonic()
-        result = subprocess.run(command, check=False)
-        seconds = time.monotonic() - started
-        # The fit script exits 2 when a fit finishes but fails validation; its
-        # draws are still summarised and marked with the validation status.
-        status: dict[str, object] = {"exit_code": result.returncode}
-        if (run_dir / "idata.nc").exists():
-            try:
-                table = summarise_fit(run_dir, fit)
-            except (KeyError, OSError, ValueError) as exc:
-                # Keep fitting the rest of the grid; the fit itself is saved.
-                status["validation_status"] = "summary_failed"
-                status["summary_error"] = str(exc)
-            else:
-                status["validation_status"] = table.validation_status.iloc[0]
-                tables.append(table)
-        else:
-            status["validation_status"] = "not_fitted"
-        statuses[fit.fit_id] = status
-        records.append(
-            fit_record(run_dir, fit, exit_code=result.returncode, seconds=seconds)
-        )
-        # Write the tables after every fit, so that a stopped run keeps them.
-        _write_tables(out, records, tables)
-        write_text_atomically(
-            out / "status.json",
-            json.dumps({"status": "running", "fits": statuses}, indent=2),
-        )
-        print(f"Finished {fit.fit_id}: {status}", flush=True)
+    def run_dir(fit: SensitivityFit) -> Path:
+        return out / fit.base.name / fit.variation.name
 
-    grid = _write_tables(out, records, tables)
+    def write_tables(results: list[FitResult]) -> None:
+        # Until the batch ends there are fewer results than selected fits.
+        records = [
+            fit_record(
+                run_dir(fit), fit, exit_code=result.exit_code, seconds=result.seconds
+            )
+            for fit, result in zip(args.selected_fits, results, strict=False)
+        ]
+        write_csv(pd.DataFrame(records), out / "sensitivity_fits.csv")
+        grid = _comparison(results)
+        if grid is not None:
+            write_csv(grid, out / "sensitivity_grid.csv")
+
+    results = run_fits(
+        [
+            BatchFit(
+                name=fit.fit_id,
+                run_dir=run_dir(fit),
+                arguments=_arguments(fit, args),
+                summarise=partial(summarise_fit, fit=fit),
+            )
+            for fit in args.selected_fits
+        ],
+        out,
+        script=FIT_SCRIPT,
+        status_key="fits",
+        write_tables=write_tables,
+    )
+    grid = _comparison(results)
     if grid is not None:
         columns = ["base", "fit", "quantity", "mean", "lo", "hi", "pct_from_base"]
         with pd.option_context("display.width", 200, "display.max_rows", 500):
             print(grid[columns].round(4).to_string(index=False), flush=True)
-    passed = all(
-        s["exit_code"] == 0 and s["validation_status"] == "passed"
-        for s in statuses.values()
-    )
-    write_text_atomically(
-        out / "status.json",
-        json.dumps(
-            {"status": "passed" if passed else "failed", "fits": statuses}, indent=2
-        ),
-    )
     print(f"Output: {out}", flush=True)
-    return 0 if passed else 1
+    return 0 if all(result.passed for result in results) else 1
 
 
 if __name__ == "__main__":

@@ -1,3 +1,4 @@
+from pathlib import Path
 from typing import Any
 
 import matplotlib.pyplot as plt
@@ -9,13 +10,16 @@ from matplotlib.colors import to_rgb
 from matplotlib.figure import Figure
 from scipy.cluster import hierarchy
 
+from dspopulations_us_birth_certificates.file_io import write_csv
+
 
 def save_fig(
     fig: Figure,
     output_dir: str,
     file_name: str,
     *,
-    dpi: float = 300,
+    dpi: float = styles.DPI_FILE,
+    svg: bool = True,
     data: pd.DataFrame | None = None,
 ) -> None:
     """Save a figure as PNG + SVG, plus a companion CSV of the plotted data.
@@ -25,13 +29,13 @@ def save_fig(
     same stem lets readers re-plot or validate the figure without re-running
     the upstream pipeline.
 
-    Delegates to the shared house saver, which writes the same three files at
-    the same stem with the same tight bounding box, the caller's ``dpi`` and
-    an unindexed CSV. ``close=False`` keeps this project's contract that the
-    caller still owns the figure. The shared saver additionally creates
-    ``output_dir`` if it is missing, and drops the SVG sibling with a warning
-    rather than raising if the SVG backend fails, so a failure there no
-    longer costs the PNG that was already written.
+    An SVG holds the exact position of each point, so a reader can work back to
+    the plotted values. Pass ``svg=False`` for a rate whose count the published
+    tables leave out. See ``docs/data-preparation.md``.
+
+    The caller still owns the figure, so it stays open. The shared saver
+    creates ``output_dir``. If the SVG backend fails, it warns and keeps the
+    PNG. Reports read the CSV, so ``write_csv`` replaces it in one step.
     """
     save_styled_figure(
         output_dir,
@@ -40,9 +44,10 @@ def save_fig(
         dpi=dpi,
         bbox_inches="tight",
         close=False,
-        svg=True,
-        data=data,
+        svg=svg,
     )
+    if data is not None:
+        write_csv(data, Path(output_dir) / f"{file_name}.csv")
 
 
 def plot_roc_curve(
@@ -69,15 +74,15 @@ def plot_roc_curve(
 
 
 def plot_precision_recall_curve(
-    fpr,
-    tpr,
+    recall,
+    precision,
     model_idx: int,
     save: bool = False,
     output_dir: str = ".",
     file_name: str = "precision_recall_curve",
 ) -> Figure:
     fig, ax = plt.subplots(figsize=(4, 4))
-    ax.plot(fpr, tpr, label="Precision-Recall curve")
+    ax.plot(recall, precision, label="Precision-Recall curve")
     ax.set_xlim((-0.03, 1.03))
     ax.set_ylim((0, 1.03))
     ax.set_xlabel("Recall [TP / (TP + FN)]")
@@ -85,9 +90,9 @@ def plot_precision_recall_curve(
     ax.set_title(f"Model {model_idx}: Precision-Recall Curve")
     ax.legend(loc="lower right")
     if save:
-        # Callers pass (recall, precision) as the positional args — keep the
-        # historical parameter names but label the CSV columns correctly.
-        data = pd.DataFrame({"recall": np.asarray(fpr), "precision": np.asarray(tpr)})
+        data = pd.DataFrame(
+            {"recall": np.asarray(recall), "precision": np.asarray(precision)}
+        )
         save_fig(fig, output_dir, file_name, data=data)
     return fig
 
@@ -285,141 +290,17 @@ def plot_correlation_heatmap(
     return fig
 
 
-def plot_shap_bar(
-    explanation,
-    model_idx: int,
-    max_display: int = 45,
-    save: bool = False,
-    output_dir: str = ".",
-    file_name: str | None = None,
-) -> Figure:
-    import shap
+def save_figure_strict(
+    fig: Figure, output_dir, stem: str, *, dpi: float = styles.DPI_FILE
+):
+    """Save a figure as PNG and SVG in ``output_dir``, a Path, and close it.
 
-    file_name = file_name or f"model_{model_idx}_shap_bar"
-    with plt.rc_context({"axes.titlesize": 12}):
-        fig, ax = plt.subplots(figsize=(8, 12))
-        ax.set_title(f"Model {model_idx}: SHAP values for predictor variables")
-        shap.plots.bar(explanation, max_display=max_display, ax=ax, show=False)
-        if save:
-            data = _shap_bar_data(explanation)
-            save_fig(fig, output_dir, file_name, data=data)
-    return fig
-
-
-def plot_shap_beeswarm(
-    explanation,
-    model_idx: int,
-    max_display: int = 45,
-    plot_size: tuple[int, int] = (8, 10),
-    save: bool = False,
-    output_dir: str = ".",
-    file_name: str | None = None,
-) -> Figure:
-    import shap
-
-    file_name = file_name or f"model_{model_idx}_shap_beeswarm"
-    with plt.rc_context({"axes.titlesize": 12}):
-        shap.plots.beeswarm(
-            explanation, max_display=max_display, plot_size=plot_size, show=False
-        )
-        fig = plt.gcf()
-        fig.suptitle(f"Model {model_idx}: SHAP values for predictor variables")
-        if save:
-            data = _shap_beeswarm_data(explanation)
-            save_fig(fig, output_dir, file_name, data=data)
-    return fig
-
-
-def plot_shap_scatter(
-    explanation,
-    feature_x: str,
-    feature_color: str,
-    model_idx: int,
-    save: bool = False,
-    output_dir: str = ".",
-    file_name: str | None = None,
-) -> Figure:
-    import shap
-
-    file_name = file_name or f"model_{model_idx}_shap_{feature_x}_vs_{feature_color}"
-    shap.plots.scatter(
-        explanation[:, feature_x], color=explanation[:, feature_color], show=False
-    )
-    fig = plt.gcf()
-    if save:
-        data = _shap_scatter_data(explanation, feature_x, feature_color)
-        save_fig(fig, output_dir, file_name, data=data)
-    return fig
-
-
-# ---------------------------------------------------------------------------
-# SHAP → DataFrame helpers
-# ---------------------------------------------------------------------------
-
-
-def _shap_feature_names(explanation) -> list[str]:
-    names = getattr(explanation, "feature_names", None)
-    if names is None:
-        values = np.asarray(explanation.values)
-        return [f"f_{i}" for i in range(values.shape[-1])]
-    return list(names)
-
-
-def _shap_bar_data(explanation) -> pd.DataFrame:
-    values = np.asarray(explanation.values)
-    if values.ndim != 2:  # collapse to (n, features) if shap returned 1-D
-        values = values.reshape(-1, values.shape[-1])
-    mean_abs = np.mean(np.abs(values), axis=0)
-    names = _shap_feature_names(explanation)
-    return (
-        pd.DataFrame({"feature": names, "mean_abs_shap": mean_abs})
-        .sort_values("mean_abs_shap", ascending=False)
-        .reset_index(drop=True)
-    )
-
-
-def _shap_beeswarm_data(explanation) -> pd.DataFrame:
-    values = np.asarray(explanation.values)
-    data_vals = getattr(explanation, "data", None)
-    data_arr = np.asarray(data_vals) if data_vals is not None else None
-    names = _shap_feature_names(explanation)
-    if values.ndim != 2:
-        values = values.reshape(-1, values.shape[-1])
-    rows, cols = values.shape
-    sample_idx = np.repeat(np.arange(rows), cols)
-    feature_idx = np.tile(np.arange(cols), rows)
-    frame = pd.DataFrame(
-        {
-            "sample_index": sample_idx,
-            "feature": [names[k] for k in feature_idx],
-            "shap_value": values.ravel(),
-        }
-    )
-    if data_arr is not None and data_arr.shape == values.shape:
-        frame["feature_value"] = data_arr.ravel()
-    return frame
-
-
-def _shap_scatter_data(explanation, feature_x: str, feature_color: str) -> pd.DataFrame:
-    names = _shap_feature_names(explanation)
-    values = np.asarray(explanation.values)
-    data_vals = getattr(explanation, "data", None)
-    data_arr = np.asarray(data_vals) if data_vals is not None else None
-    if feature_x not in names:
-        raise ValueError(f"feature_x {feature_x!r} not in explanation feature_names")
-    if feature_color not in names:
-        raise ValueError(
-            f"feature_color {feature_color!r} not in explanation feature_names"
-        )
-    ix = names.index(feature_x)
-    ic = names.index(feature_color)
-    frame = pd.DataFrame(
-        {
-            "sample_index": np.arange(values.shape[0]),
-            f"shap_{feature_x}": values[:, ix],
-        }
-    )
-    if data_arr is not None:
-        frame[feature_x] = data_arr[:, ix]
-        frame[feature_color] = data_arr[:, ic]
-    return frame
+    Returns both paths. :func:`save_fig` only warns when the SVG fails. Here the
+    error is raised and the figure stays open, because the caller lists both
+    files as outputs.
+    """
+    save_styled_figure(output_dir, stem, fig=fig, dpi=dpi, svg=False, close=False)
+    png, svg = output_dir / f"{stem}.png", output_dir / f"{stem}.svg"
+    fig.savefig(svg, bbox_inches="tight")
+    plt.close(fig)
+    return png, svg

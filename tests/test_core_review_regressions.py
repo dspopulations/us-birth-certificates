@@ -1,9 +1,7 @@
 """Regression tests for the DSP statistical-code review."""
 
-import importlib.util
 import json
 from dataclasses import replace
-from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
@@ -39,6 +37,8 @@ from dspopulations_us_birth_certificates.selection.core_specification import (
 from dspopulations_us_birth_certificates.selection.diagnostics import convergence_health
 from dspopulations_us_birth_certificates.selection.fit_validation import validate_fit
 from dspopulations_us_birth_certificates.selection.sampling import sample_model_prior
+
+from .script_loading import load_script
 
 
 def cells():
@@ -405,11 +405,7 @@ def test_family_specification_and_report_use_actual_priors(model_id, tmp_path):
 def test_cli_retains_but_marks_failed_fits(model_id, tmp_path, monkeypatch):
     import duckdb
 
-    path = Path(__file__).resolve().parents[1] / "scripts/fit_core_reduction_model.py"
-    spec = importlib.util.spec_from_file_location("dsp_cli", path)
-    assert spec and spec.loader
-    cli = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(cli)
+    cli = load_script("fit_core_reduction_model")
     db = tmp_path / "synthetic.db"
     with duckdb.connect(str(db)) as con:
         con.execute("CREATE TABLE us_births AS SELECT 2020 AS year")

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import json
 import sys
 from dataclasses import dataclass
 from datetime import datetime
@@ -12,15 +11,36 @@ from typing import Any
 
 import arviz as az
 import dse_research_utils.environment.setup as setup
+import dse_research_utils.plot.styles as plot_styles
 import numpy as np
 import pandas as pd
 
 from dspopulations_us_birth_certificates import cli_output
 from dspopulations_us_birth_certificates.chance import get_ds_lb_nt_probability_array
-from dspopulations_us_birth_certificates.intervals import DEFAULT_ETI_PROB
+from dspopulations_us_birth_certificates.file_io import write_csv, write_json
+from dspopulations_us_birth_certificates.intervals import (
+    DEFAULT_ETI_PROB,
+    equal_tail_interval,
+    posterior_mean_eti,
+)
+from dspopulations_us_birth_certificates.paths import resolve_output_root
+from dspopulations_us_birth_certificates.plot_utils import save_figure_strict
+from dspopulations_us_birth_certificates.report_readers import (
+    read_csv_artefact,
+    read_json_artefact,
+)
 from dspopulations_us_birth_certificates.selection.core_reduction import (
     CORE_REDUCTION_MODEL_ID,
 )
+from dspopulations_us_birth_certificates.selection.core_reporting import (
+    cell_recording_sensitivity,
+    describe_health,
+    diverging_scale,
+    draw_age_year_heatmap,
+    fit_health,
+    stack_draws,
+)
+from dspopulations_us_birth_certificates.selection.data import maternal_age_band_index
 from dspopulations_us_birth_certificates.selection.priors import (
     AGE_LEVELS,
     FALSE_POSITIVE_RATE,
@@ -44,24 +64,13 @@ class _CommonGridPrediction:
     revision_pooled: bool
 
 
-def _read_json(path: Path) -> dict[str, Any]:
-    return json.loads(path.read_text(encoding="utf-8"))
-
-
-def _require_file(path: Path) -> Path:
-    if not path.is_file():
-        raise FileNotFoundError(path)
-    return path
-
-
 def _run_label(run_dir: Path) -> str:
-    config = _read_json(_require_file(run_dir / "config.json"))
-    return str(config.get("model_id", run_dir.name))
+    return str(_run_config(run_dir).get("model_id", run_dir.name))
 
 
 def _headlines(run_dir: Path) -> pd.DataFrame:
-    path = _require_file(run_dir / "tables" / "core_headlines.csv")
-    table = pd.read_csv(path).set_index("metric")
+    table = read_csv_artefact(run_dir / "tables" / "core_headlines.csv")
+    table = table.set_index("metric")
     # Fits before the September 2026 fixes name the expected count by its old
     # name. Without this, comparisons with them would drop the total silently.
     if "expected_ds_livebirths" not in table.index:
@@ -70,26 +79,24 @@ def _headlines(run_dir: Path) -> pd.DataFrame:
 
 
 def _recording_by_year(run_dir: Path) -> pd.DataFrame:
-    path = _require_file(run_dir / "tables" / "core_recording_s_by_year.csv")
-    return pd.read_csv(path)
+    return read_csv_artefact(run_dir / "tables" / "core_recording_s_by_year.csv")
 
 
 def _reduction_by_year(run_dir: Path) -> pd.DataFrame:
-    path = _require_file(run_dir / "tables" / "core_reduction_prior_posterior.csv")
-    return pd.read_csv(path)
+    return read_csv_artefact(run_dir / "tables" / "core_reduction_prior_posterior.csv")
 
 
 def _age_reduction_by_year(run_dir: Path) -> pd.DataFrame | None:
     path = run_dir / "tables" / "core_reduction_by_age_year.csv"
-    return pd.read_csv(path) if path.is_file() else None
+    return read_csv_artefact(path, missing=None)
 
 
 def _run_config(run_dir: Path) -> dict[str, Any]:
-    return _read_json(_require_file(run_dir / "config.json"))
+    return read_json_artefact(run_dir / "config.json")
 
 
 def _run_cells(run_dir: Path) -> pd.DataFrame:
-    return pd.read_parquet(_require_file(run_dir / "cells.parquet"))
+    return pd.read_parquet(run_dir / "cells.parquet")
 
 
 def _age_model(config: dict[str, Any]) -> str:
@@ -103,15 +110,6 @@ def _false_positive_rate(config: dict[str, Any]) -> float:
 
 def _recording_model(config: dict[str, Any]) -> str:
     return str(config.get("recording_model", "constant"))
-
-
-def _maternal_age_band_index(maternal_age: np.ndarray) -> np.ndarray:
-    age = np.asarray(maternal_age, dtype=int)
-    return np.select(
-        [age < 20, age < 25, age < 30, age < 35, age < 40, age < 45],
-        [0, 1, 2, 3, 4, 5],
-        default=6,
-    ).astype(int)
 
 
 def _pool_cells_over_revision(cells: pd.DataFrame) -> pd.DataFrame:
@@ -242,13 +240,6 @@ def _exact_grid_for_comparison(
     return exact
 
 
-def _stack_posterior(da: Any, *tail_dims: str) -> np.ndarray:
-    return np.asarray(
-        da.stack(sample=("chain", "draw")).transpose("sample", *tail_dims).values,
-        dtype=float,
-    )
-
-
 def _theta_on_exact_grid(
     idata: Any,
     config: dict[str, Any],
@@ -259,7 +250,7 @@ def _theta_on_exact_grid(
         theta_band = np.asarray(config["priors"]["theta_lb_age"], dtype=float)
         if len(theta_band) != len(AGE_LEVELS):
             raise ValueError("Band model theta_lb_age must have seven values.")
-        return theta_band[_maternal_age_band_index(maternal_age)], "seven_band"
+        return theta_band[maternal_age_band_index(maternal_age)], "seven_band"
 
     age_table = (
         exact_cells[["age_idx", "maternal_age"]]
@@ -276,55 +267,40 @@ def _theta_on_exact_grid(
     return theta_age[exact_cells["age_idx"].to_numpy(dtype=int)], "single_year"
 
 
-def _recording_s_on_exact_grid(
+def _recorded_probability_on_exact_grid(
     idata: Any,
     config: dict[str, Any],
     exact_cells: pd.DataFrame,
-) -> tuple[np.ndarray, str]:
-    """Return per-cell recording sensitivity draws for a supplied grid.
+) -> tuple[np.ndarray, dict[str, str]]:
+    """Return draws of each cell's recorded probability, and how it was built.
 
-    A revision fit's ``recording_s_year`` is the *revised* sensitivity held
-    constant across years, so the unrevised cells have to be reconstructed from
-    ``recording_s_unrevised`` instead; using the year series for both would
-    overstate recorded counts through the 2004-2015 phase-in.
+    This repeats the model's likelihood, ``p * s + (1 - p) * f``, on a grid that
+    can be finer than the cells of the fit.
     """
-    recording_model = _recording_model(config)
-    if recording_model != "revision":
-        recording_s_year = _stack_posterior(
-            idata.posterior["recording_s_year"],
-            "year",
-        )
-        return (
-            recording_s_year[:, exact_cells["year_idx"].to_numpy(dtype=int)],
-            recording_model,
-        )
-
-    if "revised" not in exact_cells:
-        raise ValueError(
-            "A revision-split fit cannot be reconstructed on a grid without a "
-            "'revised' column; recording_s_year carries only the revised "
-            "sensitivity."
-        )
-    missing = [
-        name
-        for name in ("recording_s", "recording_s_unrevised")
-        if name not in idata.posterior
-    ]
-    if missing:
-        raise ValueError(
-            f"recording_model='revision' posterior is missing {missing!r}."
-        )
-    revised_cell = exact_cells["revised"].to_numpy(dtype=int)
-    if not np.all(np.isin(revised_cell, (0, 1))):
-        raise ValueError("revised must be 0/1 in a revision-split grid.")
-    s_revised = _stack_posterior(idata.posterior["recording_s"])
-    s_unrevised = _stack_posterior(idata.posterior["recording_s_unrevised"])
-    s_cell = np.where(
-        revised_cell[None, :] == 1,
-        s_revised[:, None],
-        s_unrevised[:, None],
+    posterior = idata.posterior
+    theta_cell, theta_resolution = _theta_on_exact_grid(idata, config, exact_cells)
+    year_idx = exact_cells["year_idx"].to_numpy(dtype=int)
+    age_idx = exact_cells["age_idx"].to_numpy(dtype=int)
+    rho_variable = next(
+        (name for name in ("rho_year_age", "rho_age_year") if name in posterior),
+        None,
     )
-    return s_cell, "revision_split"
+    if rho_variable is None:
+        rho = stack_draws(posterior["rho_year"], "year")[:, year_idx]
+    else:
+        rho = stack_draws(posterior[rho_variable], "year", "age")[:, year_idx, age_idx]
+    recording_model = _recording_model(config)
+    s_cell = cell_recording_sensitivity(
+        posterior, exact_cells, recording_model=recording_model
+    )
+    p_ds_lb = theta_cell[None, :] * (1.0 - rho)
+    p_recorded = p_ds_lb * s_cell + (1.0 - p_ds_lb) * _false_positive_rate(config)
+    return p_recorded, {
+        "theta_resolution": theta_resolution,
+        "recording_resolution": (
+            "revision_split" if recording_model == "revision" else recording_model
+        ),
+    }
 
 
 def _common_grid_prediction(
@@ -340,35 +316,11 @@ def _common_grid_prediction(
     so the returned table and draws carry one entry per (year_idx, age_idx).
     """
     config = _run_config(run_dir)
-    idata = az.from_netcdf(_require_file(run_dir / "idata.nc"))
-    theta_cell, theta_resolution = _theta_on_exact_grid(idata, config, exact_cells)
-    year_idx = exact_cells["year_idx"].to_numpy(dtype=int)
-    age_idx = exact_cells["age_idx"].to_numpy(dtype=int)
+    idata = az.from_netcdf(run_dir / "idata.nc")
+    p_recorded, resolution = _recorded_probability_on_exact_grid(
+        idata, config, exact_cells
+    )
     n_cell = exact_cells["N_cell"].to_numpy(dtype=int)
-    rho_variable = next(
-        (name for name in ("rho_year_age", "rho_age_year") if name in idata.posterior),
-        None,
-    )
-    if rho_variable is None:
-        rho_year = _stack_posterior(idata.posterior["rho_year"], "year")
-        survival = 1.0 - rho_year[:, year_idx]
-    else:
-        rho_year_age = _stack_posterior(
-            idata.posterior[rho_variable],
-            "year",
-            "age",
-        )
-        survival = 1.0 - rho_year_age[:, year_idx, age_idx]
-    s_cell, recording_resolution = _recording_s_on_exact_grid(
-        idata,
-        config,
-        exact_cells,
-    )
-    if s_cell.shape[0] != survival.shape[0]:
-        raise ValueError("rho and recording sensitivity have incompatible draw counts.")
-    p_ds_lb = theta_cell[None, :] * survival
-    false_positive_rate = _false_positive_rate(config)
-    p_recorded = p_ds_lb * s_cell + (1.0 - p_ds_lb) * false_positive_rate
     rng = np.random.default_rng(random_seed)
     predictive = rng.binomial(n_cell[None, :], np.clip(p_recorded, 0.0, 1.0))
 
@@ -380,9 +332,8 @@ def _common_grid_prediction(
     if revision_pooled:
         predictive = predictive @ _revision_pooling_matrix(exact_cells, pooled_cells)
 
-    tail = (1.0 - interval_prob) / 2.0
     mean = predictive.mean(axis=0)
-    lo, hi = np.quantile(predictive, [tail, 1.0 - tail], axis=0)
+    lo, hi = equal_tail_interval(predictive, prob=interval_prob, axis=0)
     sd = predictive.std(axis=0, ddof=1) if len(predictive) > 1 else np.zeros(len(mean))
     observed = pooled_cells["R_cell"].to_numpy(dtype=int)
     residual = observed - mean
@@ -411,8 +362,8 @@ def _common_grid_prediction(
     )
     table["observed_in_interval"] = (lo <= observed) & (observed <= hi)
     table["model_id"] = str(config.get("model_id", run_dir.name))
-    table["theta_resolution"] = theta_resolution
-    table["recording_resolution"] = recording_resolution
+    table["theta_resolution"] = resolution["theta_resolution"]
+    table["recording_resolution"] = resolution["recording_resolution"]
     table["interval_prob"] = interval_prob
     return _CommonGridPrediction(
         table=table,
@@ -725,10 +676,9 @@ def _band_prediction_table(
     ``exact_cells`` must be revision-pooled, so its rows line up with the
     pooled draws that ``_common_grid_prediction`` returns.
     """
-    band_idx = _maternal_age_band_index(exact_cells["maternal_age"].to_numpy(dtype=int))
+    band_idx = maternal_age_band_index(exact_cells["maternal_age"].to_numpy(dtype=int))
     if prediction.draws.shape[1] != len(exact_cells):
         raise ValueError("Band reaggregation cells do not match the prediction draws.")
-    tail = (1.0 - interval_prob) / 2.0
     rows = []
     for idx, label in enumerate(AGE_LEVELS):
         mask = band_idx == idx
@@ -736,8 +686,7 @@ def _band_prediction_table(
             continue
         draws = prediction.draws[:, mask].sum(axis=1)
         observed = int(exact_cells.loc[mask, "R_cell"].sum())
-        mean = float(draws.mean())
-        lo, hi = np.quantile(draws, [tail, 1.0 - tail])
+        mean, lo, hi = posterior_mean_eti(draws, prob=interval_prob).values()
         sd = float(draws.std(ddof=1)) if len(draws) > 1 else 0.0
         residual = observed - mean
         rows.append(
@@ -747,8 +696,8 @@ def _band_prediction_table(
                 "births": int(exact_cells.loc[mask, "N_cell"].sum()),
                 "observed": observed,
                 "predicted_mean": mean,
-                "predicted_lo": float(lo),
-                "predicted_hi": float(hi),
+                "predicted_lo": lo,
+                "predicted_hi": hi,
                 "posterior_predictive_sd": sd,
                 "residual_observed_minus_predicted": residual,
                 "standardized_residual": residual / sd if sd > 0.0 else np.nan,
@@ -806,7 +755,7 @@ def common_age_band_ppc_comparison_table(
 def _recording_comparison_plot(df: pd.DataFrame):
     import matplotlib.pyplot as plt
 
-    fig, ax = plt.subplots(figsize=(8, 4.5))
+    fig, ax = plt.subplots(figsize=plot_styles.FIGSIZE_XL)
     x = np.arange(len(df))
     labels = (
         str(df["baseline_model_id"].iloc[0]),
@@ -836,104 +785,27 @@ def _recording_comparison_plot(df: pd.DataFrame):
     return fig
 
 
-def _age_reduction_comparison_plot(df: pd.DataFrame):
+def _difference_heatmap(df: pd.DataFrame, column: str, *, label: str, title: str):
     import matplotlib.pyplot as plt
-    from dse_research_utils.plot.styles import DIVERGING_CMAP
 
-    years = list(df["year"].drop_duplicates())
-    ages = list(df.sort_values("age_idx")["age"].drop_duplicates())
-    matrix = (
-        df.pivot(
-            index="age",
-            columns="year",
-            values="extension_minus_baseline_mean",
-        )
-        .reindex(index=ages, columns=years)
-        .to_numpy(dtype=float)
+    fig, ax = plt.subplots(figsize=plot_styles.FIGSIZE_XXL, layout="constrained")
+    draw_age_year_heatmap(
+        ax,
+        df,
+        column,
+        label=label,
+        **diverging_scale(df[column].to_numpy(dtype=float), at_least=1e-6),
     )
-    limit = max(float(np.nanmax(np.abs(matrix))), 1e-6)
-    fig, ax = plt.subplots(figsize=(10, 5.8), layout="constrained")
-    image = ax.imshow(
-        matrix,
-        aspect="auto",
-        origin="lower",
-        interpolation="nearest",
-        cmap=DIVERGING_CMAP,
-        vmin=-limit,
-        vmax=limit,
-    )
-    colourbar = fig.colorbar(image, ax=ax, pad=0.015)
-    colourbar.set_label("extension minus baseline posterior mean")
-    age_ticks = np.unique(
-        np.linspace(0, max(len(ages) - 1, 0), min(len(ages), 12), dtype=int)
-    )
-    ax.set_yticks(age_ticks)
-    ax.set_yticklabels([str(ages[idx]) for idx in age_ticks])
-    ax.set_xticks(np.arange(len(years)))
-    ax.set_xticklabels([str(year) for year in years], rotation=35, ha="right")
-    ax.set_ylabel("maternal age")
-    ax.set_xlabel("year")
-    ax.set_title("Age-specific reduction relative to the baseline")
-    return fig
-
-
-def _common_grid_ppc_comparison_plot(df: pd.DataFrame):
-    import matplotlib.pyplot as plt
-    from dse_research_utils.plot.styles import DIVERGING_CMAP
-
-    years = list(df["year"].drop_duplicates())
-    ages = list(df.sort_values("age_idx")["age"].drop_duplicates())
-    matrix = (
-        df.pivot(
-            index="age",
-            columns="year",
-            values="extension_minus_baseline_absolute_standardized_residual",
-        )
-        .reindex(index=ages, columns=years)
-        .to_numpy(dtype=float)
-    )
-    limit = max(float(np.nanmax(np.abs(matrix))), 1e-6)
-    fig, ax = plt.subplots(figsize=(10, 5.8), layout="constrained")
-    image = ax.imshow(
-        matrix,
-        aspect="auto",
-        origin="lower",
-        interpolation="nearest",
-        cmap=DIVERGING_CMAP,
-        vmin=-limit,
-        vmax=limit,
-    )
-    colourbar = fig.colorbar(image, ax=ax, pad=0.015)
-    colourbar.set_label(
-        "extension minus baseline absolute standardized residual; "
-        "negative favours extension"
-    )
-    age_ticks = np.unique(
-        np.linspace(0, max(len(ages) - 1, 0), min(len(ages), 12), dtype=int)
-    )
-    year_ticks = np.unique(
-        np.linspace(0, max(len(years) - 1, 0), min(len(years), 12), dtype=int)
-    )
-    ax.set_yticks(age_ticks)
-    ax.set_yticklabels([str(ages[idx]) for idx in age_ticks])
-    ax.set_xticks(year_ticks)
-    ax.set_xticklabels(
-        [str(years[idx]) for idx in year_ticks],
-        rotation=35,
-        ha="right",
-    )
-    ax.set_ylabel("maternal age")
-    ax.set_xlabel("year")
-    ax.set_title("Common-grid posterior-predictive residual comparison")
+    ax.set_title(title)
     return fig
 
 
 def _common_age_band_ppc_comparison_plot(df: pd.DataFrame):
     import matplotlib.pyplot as plt
 
-    fig, ax = plt.subplots(figsize=(8, 4.5), layout="constrained")
+    fig, ax = plt.subplots(figsize=plot_styles.FIGSIZE_XL, layout="constrained")
     x = np.arange(len(df))
-    ax.axhline(0.0, color="black", linewidth=1.0, linestyle="--")
+    ax.axhline(0.0, color=plot_styles.TEXT_COLOUR, linewidth=1.0, linestyle="--")
     ax.plot(
         x,
         df["residual_observed_minus_predicted_baseline"],
@@ -963,51 +835,49 @@ def compare_core_model_outputs(
     baseline_dir = Path(baseline_dir)
     extension_dir = Path(extension_dir)
     output_dir = Path(output_dir)
-    tables_dir = output_dir / "tables"
-    plots_dir = output_dir / "plots"
-    tables_dir.mkdir(parents=True, exist_ok=True)
-    plots_dir.mkdir(parents=True, exist_ok=True)
+    health = {
+        "baseline": fit_health(baseline_dir),
+        "extension": fit_health(extension_dir),
+    }
+    paths: dict[str, Path] = {}
 
-    headline = headline_comparison_table(baseline_dir, extension_dir)
-    recording = recording_s_year_comparison_table(baseline_dir, extension_dir)
+    def table(key: str, frame: pd.DataFrame, stem: str) -> None:
+        paths[key] = write_csv(frame, output_dir / "tables" / f"{stem}.csv")
 
-    headline_path = tables_dir / "core_model_headline_comparison.csv"
-    recording_path = tables_dir / "core_model_recording_s_year_comparison.csv"
-    headline.to_csv(headline_path, index=False)
-    recording.to_csv(recording_path, index=False)
-
-    fig = _recording_comparison_plot(recording)
-    png_path = plots_dir / "core_model_recording_s_year_comparison.png"
-    svg_path = plots_dir / "core_model_recording_s_year_comparison.svg"
-    fig.savefig(png_path, dpi=150, bbox_inches="tight")
-    fig.savefig(svg_path, bbox_inches="tight")
-    import matplotlib.pyplot as plt
-
-    plt.close(fig)
-
-    age_reduction = _age_reduction_by_year(extension_dir)
-    age_paths: dict[str, Path] = {}
-    if age_reduction is not None:
-        age_comparison = age_reduction_comparison_table(
-            baseline_dir,
-            extension_dir,
+    def plot(key: str, fig: Any, stem: str) -> None:
+        paths[f"{key}_png"], paths[f"{key}_svg"] = save_figure_strict(
+            fig, output_dir / "plots", stem
         )
-        age_table_path = tables_dir / "core_model_age_reduction_comparison.csv"
-        age_comparison.to_csv(age_table_path, index=False)
-        age_fig = _age_reduction_comparison_plot(age_comparison)
-        age_png_path = plots_dir / "core_model_age_reduction_comparison.png"
-        age_svg_path = plots_dir / "core_model_age_reduction_comparison.svg"
-        age_fig.savefig(age_png_path, dpi=150, bbox_inches="tight")
-        age_fig.savefig(age_svg_path, bbox_inches="tight")
-        plt.close(age_fig)
-        age_paths = {
-            "age_reduction": age_table_path,
-            "age_reduction_plot_png": age_png_path,
-            "age_reduction_plot_svg": age_svg_path,
-        }
+
+    recording = recording_s_year_comparison_table(baseline_dir, extension_dir)
+    table(
+        "headline",
+        headline_comparison_table(baseline_dir, extension_dir),
+        "core_model_headline_comparison",
+    )
+    table("recording", recording, "core_model_recording_s_year_comparison")
+    plot(
+        "recording_plot",
+        _recording_comparison_plot(recording),
+        "core_model_recording_s_year_comparison",
+    )
+
+    has_age_reduction = _age_reduction_by_year(extension_dir) is not None
+    if has_age_reduction:
+        age_comparison = age_reduction_comparison_table(baseline_dir, extension_dir)
+        table("age_reduction", age_comparison, "core_model_age_reduction_comparison")
+        plot(
+            "age_reduction_plot",
+            _difference_heatmap(
+                age_comparison,
+                "extension_minus_baseline_mean",
+                label="extension minus baseline posterior mean",
+                title="Age-specific reduction relative to the baseline",
+            ),
+            "core_model_age_reduction_comparison",
+        )
 
     exact_grid = _exact_grid_for_comparison(baseline_dir, extension_dir)
-    common_grid_paths: dict[str, Path] = {}
     if exact_grid is not None:
         baseline_prediction = _common_grid_prediction(baseline_dir, exact_grid)
         extension_prediction = _common_grid_prediction(extension_dir, exact_grid)
@@ -1020,43 +890,50 @@ def compare_core_model_outputs(
             extension_prediction,
             exact_grid,
         )
-        common_grid_summary = common_grid_ppc_summary_table(common_grid)
-        common_grid_table_path = tables_dir / "core_model_common_grid_ppc.csv"
-        common_grid_summary_path = tables_dir / "core_model_common_grid_ppc_summary.csv"
-        common_band_table_path = tables_dir / "core_model_common_age_band_ppc.csv"
-        common_grid.to_csv(common_grid_table_path, index=False)
-        common_grid_summary.to_csv(common_grid_summary_path, index=False)
-        common_bands.to_csv(common_band_table_path, index=False)
-
-        common_grid_fig = _common_grid_ppc_comparison_plot(common_grid)
-        common_grid_png_path = plots_dir / "core_model_common_grid_ppc.png"
-        common_grid_svg_path = plots_dir / "core_model_common_grid_ppc.svg"
-        common_grid_fig.savefig(common_grid_png_path, dpi=150, bbox_inches="tight")
-        common_grid_fig.savefig(common_grid_svg_path, bbox_inches="tight")
-        plt.close(common_grid_fig)
-
-        common_band_fig = _common_age_band_ppc_comparison_plot(common_bands)
-        common_band_png_path = plots_dir / "core_model_common_age_band_ppc.png"
-        common_band_svg_path = plots_dir / "core_model_common_age_band_ppc.svg"
-        common_band_fig.savefig(common_band_png_path, dpi=150, bbox_inches="tight")
-        common_band_fig.savefig(common_band_svg_path, bbox_inches="tight")
-        plt.close(common_band_fig)
-        common_grid_paths = {
-            "common_grid_ppc": common_grid_table_path,
-            "common_grid_ppc_summary": common_grid_summary_path,
-            "common_grid_ppc_plot_png": common_grid_png_path,
-            "common_grid_ppc_plot_svg": common_grid_svg_path,
-            "common_age_band_ppc": common_band_table_path,
-            "common_age_band_ppc_plot_png": common_band_png_path,
-            "common_age_band_ppc_plot_svg": common_band_svg_path,
-        }
+        table("common_grid_ppc", common_grid, "core_model_common_grid_ppc")
+        table(
+            "common_grid_ppc_summary",
+            common_grid_ppc_summary_table(common_grid),
+            "core_model_common_grid_ppc_summary",
+        )
+        table("common_age_band_ppc", common_bands, "core_model_common_age_band_ppc")
+        plot(
+            "common_grid_ppc_plot",
+            _difference_heatmap(
+                common_grid,
+                "extension_minus_baseline_absolute_standardized_residual",
+                label=(
+                    "extension minus baseline absolute standardized residual; "
+                    "negative favours extension"
+                ),
+                title="Common-grid posterior-predictive residual comparison",
+            ),
+            "core_model_common_grid_ppc",
+        )
+        plot(
+            "common_age_band_ppc_plot",
+            _common_age_band_ppc_comparison_plot(common_bands),
+            "core_model_common_age_band_ppc",
+        )
 
     config = {
         "baseline_dir": str(baseline_dir),
         "extension_dir": str(extension_dir),
         "baseline_model_id": _run_label(baseline_dir),
         "extension_model_id": _run_label(extension_dir),
-        "age_reduction_comparison": age_reduction is not None,
+        "fit_health": {
+            role: {
+                key: record[key]
+                for key in (
+                    "fit_healthy",
+                    "validation_status",
+                    "convergence_ok",
+                    "divergences",
+                )
+            }
+            for role, record in health.items()
+        },
+        "age_reduction_comparison": has_age_reduction,
         "common_grid_ppc_comparison": exact_grid is not None,
         "common_grid_revision_pooled": (
             exact_grid is not None and "revised" in exact_grid
@@ -1071,18 +948,13 @@ def compare_core_model_outputs(
             "predictive evidence."
         ),
     }
-    config_path = output_dir / "comparison_config.json"
-    config_path.write_text(json.dumps(config, indent=2), encoding="utf-8")
-
-    paths = {
-        "headline": headline_path,
-        "recording": recording_path,
-        "recording_plot_png": png_path,
-        "recording_plot_svg": svg_path,
-        "config": config_path,
-    }
-    paths.update(age_paths)
-    paths.update(common_grid_paths)
+    paths["config"] = write_json(config, output_dir / "comparison_config.json")
+    for role, record in health.items():
+        if not record["fit_healthy"]:
+            cli_output.warning(
+                f"The {role} fit is not healthy ({describe_health(record)}). "
+                "Do not cite this comparison."
+            )
     return paths
 
 
@@ -1098,8 +970,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         type=Path,
         default=None,
         help=(
-            "Output directory (default: output/selection_core_reduction/"
-            "comparisons/<baseline>-vs-<extension>/<timestamp>)."
+            "Output directory (default: selection_core_reduction/comparisons/"
+            "<baseline>-vs-<extension>/<timestamp> under DSPOP_OUTPUT_ROOT, or "
+            "under output/ when that is unset)."
         ),
     )
     ns = p.parse_args(argv)
@@ -1107,7 +980,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         baseline_id = _run_label(ns.baseline_dir)
         extension_id = _run_label(ns.extension_dir)
         ns.output_dir = (
-            Path("output")
+            resolve_output_root()
             / CORE_REDUCTION_MODEL_ID
             / "comparisons"
             / f"{baseline_id}-vs-{extension_id}"

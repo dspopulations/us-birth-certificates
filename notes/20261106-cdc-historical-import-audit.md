@@ -1,7 +1,12 @@
 > [!NOTE]
+> AI-assisted revision by Claude Code (Opus 5.6).
+
+> [!NOTE]
 > AI-assisted revision by Codex (GPT-6).
 
 # CDC historical layout and import audit
+
+Status, 23 December 2026: the combined candidate described here replaced the live database on 6 November 2026, after this audit. The SAS-derived baseline is kept in `data/backups/before-cdc-20261106T164938Z/`. Use it, not the live database, for comparisons with the old import.
 
 This audit extends the [2024 pilot](20261106-cdc-2024-import-audit.md) and [2025 review](20261106-cdc-2025-import-audit.md) to the remaining 35 years. The source review was performed on 6 November 2026. All work uses separate candidate databases. The saved `data/us_births.db` remains the comparison baseline.
 

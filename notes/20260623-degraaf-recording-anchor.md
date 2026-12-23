@@ -1,4 +1,7 @@
 > [!NOTE]
+> AI-assisted revision by Claude Code (Opus 5.6).
+
+> [!NOTE]
 > AI-assisted revision by Codex (GPT-6), 7 October 2026.
 
 > [!WARNING]
@@ -22,6 +25,8 @@ The generator reconstructed a true count from surveillance prevalence and the bi
 | NH AIAN | 0.71 (noisy) | 0.33 |
 | NH Asian/PI | 0.37 | 0.38 |
 | Hispanic | 0.38 | 0.35 |
+
+Totals and overall recording under each anchor:
 
 | | s-only anchor | full-margin | de Graaf target |
 |---|---|---|---|

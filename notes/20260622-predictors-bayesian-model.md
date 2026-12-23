@@ -1,4 +1,7 @@
 > [!NOTE]
+> AI-assisted revision by Claude Code (Opus 5.6).
+
+> [!NOTE]
 > AI-assisted revision by Codex (GPT-6), 7 October 2026.
 
 > [!WARNING]
@@ -34,6 +37,8 @@ The recorded counts constrain `p_recorded`. They cannot separate all of its fact
 | **Implied missed**            | **~25,000–33,000 (≈62–68%)**                                                        | true babies the certificates didn't record                       |
 | Recording rate `s`            | 0.38 (pinned) → 0.32 (data-preferred, variant B)                                    | fraction of true DS recorded                                     |
 | Termination reduction `1 − η` | ~34–45% overall; age-graded ~5% (under 20) → ~64% (45+)                             | share of DS pregnancies electively terminated                    |
+
+How each variant splits subgroup gaps between recording and termination:
 
 | variant                | recording demographics | termination demographics | gaps load onto | total |
 | ---------------------- | ---------------------- | ------------------------ | -------------- | ----- |

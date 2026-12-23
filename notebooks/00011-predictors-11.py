@@ -19,8 +19,8 @@
 # # Predictors 11 - Predictors of recorded DS live births
 #
 # Runs experiment `exp_0011` via the shared training/evaluation pipeline.
-# The referenced `experiments/exp_0011.py` configuration is no longer in the repository.
-# This notebook is historical; use `scripts/fit_model.py` for current fits.
+# This notebook cannot run: `experiment_runner` and `experiments/exp_0011.py` are no longer in the repository.
+# It is kept as a record. Use `scripts/fit_model.py` for current fits.
 
 # %%
 from experiment_runner import run_experiment
@@ -34,8 +34,7 @@ results = run_experiment(config)
 
 # %%
 for r in results:
-    print(f"
-Model {r.variant.index}: {r.variant.label}")
+    print(f"\nModel {r.variant.index}: {r.variant.label}")
     print(f"  Features: {len(r.features)}")
     print(f"  Best iteration: {r.best_iteration}")
     for metric, value in r.metrics.items():

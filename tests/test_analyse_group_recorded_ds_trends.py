@@ -8,9 +8,7 @@ AI-assisted by Claude Code (Opus 5.5).
 
 from __future__ import annotations
 
-import importlib.util
 import json
-import sys
 from pathlib import Path
 
 import duckdb
@@ -20,8 +18,9 @@ import pytest
 
 from dspopulations_us_birth_certificates.chance import get_ds_lb_nt_probability
 
+from .script_loading import load_script
+
 REPO_ROOT = Path(__file__).resolve().parents[1]
-SCRIPT_PATH = REPO_ROOT / "scripts" / "analyse_group_recorded_ds_trends.py"
 BIRTH_COLUMNS = [
     "year",
     "mhisp_c",
@@ -33,16 +32,7 @@ BIRTH_COLUMNS = [
 ]
 
 
-def _load():
-    spec = importlib.util.spec_from_file_location("group_trends", SCRIPT_PATH)
-    assert spec and spec.loader
-    module = importlib.util.module_from_spec(spec)
-    sys.modules["group_trends"] = module
-    spec.loader.exec_module(module)
-    return module
-
-
-trend = _load()
+trend = load_script("analyse_group_recorded_ds_trends")
 
 
 def _cells(factors=None, births=20_000, ages=range(19, 46), seed=7, unknown=0.002):
@@ -302,7 +292,8 @@ def test_validation_rejects_duplicate_cells():
         trend.validate_cells(cells)
 
 
-def test_complete_run_from_saved_counts(tmp_path):
+def test_complete_run_from_saved_counts(tmp_path, monkeypatch):
+    monkeypatch.setattr(Path, "home", lambda: tmp_path)
     counts = tmp_path / "counts.csv"
     _cells({1: 0.97}).drop(columns="group").to_csv(counts, index=False)
     out = tmp_path / "out"
@@ -318,11 +309,13 @@ def test_complete_run_from_saved_counts(tmp_path):
     ]:
         assert (out / name).exists(), name
     manifest = json.loads((out / "manifest.json").read_text())
+    assert manifest["source"] == "~/counts.csv"
     assert manifest["source_type"] == "aggregate_csv"
     assert manifest["source_checks"].startswith("Not run")
     assert "period_trends.csv" in manifest["artefact_sha256"]
     assert not (out / "year_group_age_counts.csv").exists()
     assert list(manifest["unpublished_sha256"]) == ["year_group_age_counts.csv"]
+    assert "year_group_age_counts.csv" not in " ".join(manifest["artefact_sha256"])
 
 
 def test_query_codes_groups_age_strata_and_statuses(tmp_path):

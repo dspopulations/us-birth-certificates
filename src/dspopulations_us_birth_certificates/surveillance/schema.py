@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Iterable, Mapping
+from pathlib import Path
 from typing import Any
 
 import pandas as pd
@@ -350,6 +351,19 @@ def coerce_estimates(frame: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
+def read_estimates_csv(path: Path) -> pd.DataFrame:
+    """Read a CSV with ``ESTIMATE_COLUMNS`` into the shared types."""
+    frame = pd.read_csv(path, dtype=str, keep_default_na=False, na_values=[""])
+    if tuple(frame.columns) != ESTIMATE_COLUMNS:
+        raise ValueError(f"{path} columns do not follow ESTIMATE_COLUMNS")
+    flags = {"True": True, "False": False}
+    unknown = set(frame["cases_suppressed"].dropna()) - set(flags)
+    if unknown:
+        raise ValueError(f"{path}: cases_suppressed must be True or False: {unknown}")
+    frame["cases_suppressed"] = frame["cases_suppressed"].map(flags)
+    return coerce_estimates(frame)
+
+
 def rows_to_estimates(rows: Iterable[Mapping[str, Any]]) -> pd.DataFrame:
     """Build a typed estimates frame from parser rows."""
     records = list(rows)
@@ -523,6 +537,7 @@ __all__ = [
     "geography_level",
     "geography_name",
     "prevalence_matches",
+    "read_estimates_csv",
     "rows_to_estimates",
     "validate_estimates",
 ]

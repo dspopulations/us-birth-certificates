@@ -17,13 +17,14 @@ true prevalence, recording completeness or prenatal reduction.
 ``revised`` marks births with the revised Down syndrome item. In 2003 the file
 gives only the 1989-style item, even for states already on the revised
 certificate, so those births have ``revised`` 0.
+
+Trend intervals span 1.96 standard errors of the Poisson fit on each side. A
+second pair is widened by the Pearson dispersion when that is above one.
 """
 
 from __future__ import annotations
 
 import argparse
-import json
-import platform
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -31,51 +32,56 @@ import duckdb
 import matplotlib
 import numpy as np
 import pandas as pd
-import statsmodels.api as sm
 from dse_research_utils.environment.setup import init_script
-from dse_research_utils.metadata.provenance import git_snapshot, package_versions
-from dse_research_utils.plot.io import save_styled_figure
+from dse_research_utils.metadata.provenance import sha256_file
 from dse_research_utils.plot.styles import (
-    DPI_FILE,
     FIGSIZE_XL,
     MUTED_TEXT_COLOUR,
     TEXT_COLOUR,
 )
 from scipy.stats import chi2
 
-from dspopulations_us_birth_certificates import chance, recorded_trends
+from dspopulations_us_birth_certificates import chance
 from dspopulations_us_birth_certificates.file_io import (
-    write_atomically,
+    write_csv,
+    write_json,
     write_text_atomically,
 )
-from dspopulations_us_birth_certificates.ingest.layouts import sha256
 from dspopulations_us_birth_certificates.plot_colours import (
     NATURAL_COLOUR,
     RECORDED_COLOUR,
     ordered_palette,
 )
-from dspopulations_us_birth_certificates.recorded_trends import gamma_interval
+from dspopulations_us_birth_certificates.provenance import (
+    artefact_hashes,
+    code_hashes,
+    file_hashes,
+    portable_path,
+    run_facts,
+)
+from dspopulations_us_birth_certificates.recorded_trends import (
+    BANDS,
+    STRATA,
+    Z95_ROUNDED,
+    age_adjusted_trend,
+    direct_rate,
+    poisson_fit,
+    save_figure,
+    standard_weights,
+    stratum_year_design,
+)
 from dspopulations_us_birth_certificates.small_counts import UNPUBLISHED
 
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
+import matplotlib.pyplot as plt
 
 ALL_YEARS = np.arange(1989, 2026)
 YEARS = np.arange(2018, 2026)
-STANDARD_YEAR = 2018
-STRATA = np.arange(19, 46)
 COUNTS = ["births", "confirmed", "pending", "unrevised_yes", "no", "unknown"]
 STATUSES = {
     "confirmed": ["confirmed"],
     "pending": ["pending"],
     "recorded": ["confirmed", "pending"],
-}
-BANDS = {
-    "Under 25": (0, 24),
-    "25–29": (25, 29),
-    "30–34": (30, 34),
-    "35–39": (35, 39),
-    "40 and over": (40, 99),
 }
 ERAS = {
     "1989–1995": (1989, 1995),
@@ -91,10 +97,11 @@ ERAS = {
 2016-2025: revised certificate in every state.
 """
 TRANSITION = (2004, 2015)
-REVISED_ONLY_FROM = ERAS["2016–2025"][0]
 """Years with both certificate items. The all-ages trend here is also fitted
 with a constant certificate-type term, and that constant gap is tested."""
+REVISED_ONLY_FROM = ERAS["2016–2025"][0]
 UNKNOWN_MULTIPLIERS = (1.0, 5.0, 10.0)
+CELLS_CSV = "year_age_certificate_counts.csv"
 NBDPN_CSV = Path("data/us-births-nbdpn-trisomy21-2018-2022.csv")
 WONDER_CSV = Path("data/us-births-wonder-national-year-2016-2024.csv")
 QUERY = """WITH s AS (
@@ -120,20 +127,6 @@ FROM s
 GROUP BY year, age, revised
 ORDER BY year, age, revised
 """
-
-
-def save_csv(frame, out, name):
-    write_atomically(out / name, lambda path: frame.to_csv(path, index=False))
-
-
-def save_figure(fig, out, stem):
-    save_styled_figure(
-        out, stem, fig=fig, dpi=DPI_FILE, bbox_inches="tight", svg=True, close=True
-    )
-
-
-def pct(value):
-    return 100 * (np.exp(value) - 1)
 
 
 def validate_cells(cells):
@@ -278,28 +271,6 @@ def long_summary(cells):
     return pd.DataFrame(rows)
 
 
-def standard_weights(strata):
-    """Share of 2018 births in each of the 27 maternal-age strata."""
-    births = strata.loc[strata.year == STANDARD_YEAR].set_index("stratum").births
-    births = births.reindex(STRATA)
-    if births.isna().any():
-        raise ValueError("Missing 2018 age stratum")
-    return births / births.sum()
-
-
-def direct_rate(part, weights, count, exposure):
-    """One direct standardised rate with a pointwise Fay-Feuer interval.
-
-    Returns NaN values when any standard stratum has no exposure.
-    """
-    part = part.set_index("stratum").reindex(weights.index)
-    if part[exposure].isna().any() or (part[exposure] <= 0).any():
-        return np.nan, np.nan, np.nan
-    return gamma_interval(
-        part[count].to_numpy(), part[exposure].to_numpy(), weights.to_numpy()
-    )
-
-
 def standardised_rates(strata, weights):
     """Direct age-standardised rates per status on all births."""
     rows = []
@@ -358,89 +329,15 @@ def long_standardised_rates(cells, weights):
     return pd.DataFrame(rows)
 
 
-def _design(strata, year_terms, extra=()):
-    """Stratum indicators, extra terms, and a centred year or year indicators."""
-    stratum = pd.get_dummies(strata.stratum, prefix="stratum", dtype=float)
-    parts = [stratum, strata[list(extra)].astype(float)]
-    if year_terms == "linear":
-        centre = (strata.year.min() + strata.year.max()) / 2
-        parts.append(pd.DataFrame({"year_centred": strata.year - centre}))
-    else:
-        parts.append(
-            pd.get_dummies(strata.year, prefix="year", dtype=float).iloc[:, 1:]
-        )
-    return pd.concat(parts, axis=1)
-
-
-def _poisson(counts, strata, year_terms, exposure, extra):
-    return sm.GLM(
-        np.asarray(counts, dtype=float),
-        _design(strata, year_terms, extra),
-        family=sm.families.Poisson(),
-        offset=np.log(strata[exposure].to_numpy(dtype=float)),
-    ).fit()
-
-
-def age_adjusted_trend(counts, strata, exposure="births", extra=()):
-    """Log-linear year trend with separate maternal-age-stratum intercepts.
-
-    Returns the annual percentage change with Wald and dispersion-scaled 95%
-    intervals, and a likelihood-ratio check of a straight line against one
-    level for each year. ``extra`` names further columns of ``strata`` to
-    include as covariates in both models; their rate ratios are returned.
-    """
-    linear = _poisson(counts, strata, "linear", exposure, extra)
-    yearly = _poisson(counts, strata, "yearly", exposure, extra)
-    slope = linear.params["year_centred"]
-    se = linear.bse["year_centred"]
-    dispersion = linear.pearson_chi2 / linear.df_resid
-    scaled = se * np.sqrt(max(dispersion, 1.0))
-    lr = linear.deviance - yearly.deviance
-    df = int(round(linear.df_resid - yearly.df_resid))
-    trend = dict(
-        first_year=int(strata.year.min()),
-        last_year=int(strata.year.max()),
-        cases=float(np.sum(counts)),
-        annual_pct=pct(slope),
-        lower_95=pct(slope - 1.96 * se),
-        upper_95=pct(slope + 1.96 * se),
-        pearson_dispersion=dispersion,
-        lower_95_scaled=pct(slope - 1.96 * scaled),
-        upper_95_scaled=pct(slope + 1.96 * scaled),
-        change_first_to_last_pct=pct(slope * (strata.year.max() - strata.year.min())),
-        yearly_vs_linear_lr=lr,
-        yearly_vs_linear_df=df,
-        yearly_vs_linear_p=float(chi2.sf(lr, df)),
-    )
-    for name in extra:
-        value, error = linear.params[name], linear.bse[name]
-        trend[f"{name}_rate_ratio"] = float(np.exp(value))
-        trend[f"{name}_lower_95"] = float(np.exp(value - 1.96 * error))
-        trend[f"{name}_upper_95"] = float(np.exp(value + 1.96 * error))
-    year_ratios = {
-        int(name.split("_")[1]): float(np.exp(value))
-        for name, value in yearly.params.items()
-        if name.startswith("year_")
-    }
-    return trend, year_ratios
-
-
 def band_slope_test(cells, exposure="births"):
     """Approximate LR test that recorded trends differ between age bands."""
     strata = strata_counts(cells, (exposure, "recorded"), keys=("band",))
-    base = _design(strata, "linear")
+    base = stratum_year_design(strata, "linear")
     bands = pd.get_dummies(strata.band.cat.remove_unused_categories(), dtype=float)
     interacted = bands.mul(base.year_centred, axis=0).iloc[:, 1:]
-    offset = np.log(strata[exposure].to_numpy(dtype=float))
-    common = sm.GLM(
-        strata.recorded, base, family=sm.families.Poisson(), offset=offset
-    ).fit()
-    separate = sm.GLM(
-        strata.recorded,
-        pd.concat([base, interacted.add_prefix("slope_")], axis=1),
-        family=sm.families.Poisson(),
-        offset=offset,
-    ).fit()
+    separate_slopes = pd.concat([base, interacted.add_prefix("slope_")], axis=1)
+    common = poisson_fit(strata.recorded, base, strata[exposure])
+    separate = poisson_fit(strata.recorded, separate_slopes, strata[exposure])
     lr = common.deviance - separate.deviance
     df = interacted.shape[1]
     return dict(lr=lr, df=df, p=float(chi2.sf(lr, df)))
@@ -505,26 +402,25 @@ def certificate_gap(cells):
     """
     part = cells.loc[cells.year.between(*TRANSITION)]
     strata = strata_counts(part, ("known", "recorded"), keys=("revised",))
-    offset = np.log(strata.known.to_numpy(dtype=float))
-    base = _design(strata, "yearly", ("revised",))
+    base = stratum_year_design(strata, "yearly", ("revised",))
     years = pd.get_dummies(strata.year, prefix="gap", dtype=float)
     varying = pd.concat(
         [base.drop(columns="revised"), years.mul(strata.revised, axis=0)], axis=1
     )
-    constant = sm.GLM(
-        strata.recorded, base, family=sm.families.Poisson(), offset=offset
-    ).fit()
-    yearly = sm.GLM(
-        strata.recorded, varying, family=sm.families.Poisson(), offset=offset
-    ).fit()
+    constant = poisson_fit(strata.recorded, base, strata.known)
+    yearly = poisson_fit(strata.recorded, varying, strata.known)
     lr = constant.deviance - yearly.deviance
     df = int(round(constant.df_resid - yearly.df_resid))
     rows = [
         dict(
             year=int(name.split("_")[1]),
             revised_rate_ratio=float(np.exp(yearly.params[name])),
-            lower_95=float(np.exp(yearly.params[name] - 1.96 * yearly.bse[name])),
-            upper_95=float(np.exp(yearly.params[name] + 1.96 * yearly.bse[name])),
+            lower_95=float(
+                np.exp(yearly.params[name] - Z95_ROUNDED * yearly.bse[name])
+            ),
+            upper_95=float(
+                np.exp(yearly.params[name] + Z95_ROUNDED * yearly.bse[name])
+            ),
         )
         for name in years.columns
     ]
@@ -960,7 +856,7 @@ def main(argv=None):
     out.mkdir(parents=True, exist_ok=False)
     source_path = args.counts_csv or args.duckdb_path
     before = source_path.stat()
-    source_hash = sha256(source_path)
+    source_hash = sha256_file(source_path)
     if args.counts_csv:
         cells = pd.read_csv(args.counts_csv)
     else:
@@ -984,27 +880,26 @@ def main(argv=None):
     long = long_analysis(cells, recent["weights"])
 
     # Many cells by age hold fewer than 10 births, so publish them without age.
-    (out / UNPUBLISHED).mkdir()
-    save_csv(cells[keys + COUNTS], out / UNPUBLISHED, "year_age_certificate_counts.csv")
+    write_csv(cells[keys + COUNTS], out / UNPUBLISHED / CELLS_CSV)
     by_certificate = cells.groupby(["year", "revised"], as_index=False)[COUNTS].sum()
-    save_csv(by_certificate, out, "year_certificate_counts.csv")
-    save_csv(recent["weights"].rename("weight").reset_index(), out, "age_weights.csv")
-    save_csv(recent["national"], out, "national_summary.csv")
-    save_csv(recent["standardised"], out, "standardised_rates_95ci.csv")
-    save_csv(recent["trends"], out, "age_adjusted_trends.csv")
-    save_csv(recent["year_ratios"], out, "age_adjusted_year_ratios.csv")
-    save_csv(recent["band_rates"], out, "age_band_rates.csv")
-    save_csv(pd.DataFrame([recent["band_test"]]), out, "age_band_slope_test.csv")
-    save_csv(recent["unknown"], out, "unknown_status_sensitivity.csv")
-    save_csv(recent["external"], out, "external_comparison.csv")
-    save_csv(long["summary"], out, "long_run_summary.csv")
-    save_csv(long["standardised"], out, "long_run_standardised_rates_95ci.csv")
-    save_csv(long["eras"], out, "long_run_period_trends.csv")
-    save_csv(long["era_band_tests"], out, "long_run_period_band_tests.csv")
+    write_csv(by_certificate, out / "year_certificate_counts.csv")
+    write_csv(recent["weights"].rename("weight").reset_index(), out / "age_weights.csv")
+    write_csv(recent["national"], out / "national_summary.csv")
+    write_csv(recent["standardised"], out / "standardised_rates_95ci.csv")
+    write_csv(recent["trends"], out / "age_adjusted_trends.csv")
+    write_csv(recent["year_ratios"], out / "age_adjusted_year_ratios.csv")
+    write_csv(recent["band_rates"], out / "age_band_rates.csv")
+    write_csv(pd.DataFrame([recent["band_test"]]), out / "age_band_slope_test.csv")
+    write_csv(recent["unknown"], out / "unknown_status_sensitivity.csv")
+    write_csv(recent["external"], out / "external_comparison.csv")
+    write_csv(long["summary"], out / "long_run_summary.csv")
+    write_csv(long["standardised"], out / "long_run_standardised_rates_95ci.csv")
+    write_csv(long["eras"], out / "long_run_period_trends.csv")
+    write_csv(long["era_band_tests"], out / "long_run_period_band_tests.csv")
     gap_years, gap_test = long["certificate_gap"]
-    save_csv(gap_years, out, "certificate_gap_by_year.csv")
-    save_csv(pd.DataFrame([gap_test]), out, "certificate_gap_test.csv")
-    save_csv(long["band_rates"], out, "long_run_age_band_rates.csv")
+    write_csv(gap_years, out / "certificate_gap_by_year.csv")
+    write_csv(pd.DataFrame([gap_test]), out / "certificate_gap_test.csv")
+    write_csv(long["band_rates"], out / "long_run_age_band_rates.csv")
     make_recent_figures(
         out,
         recent["national"],
@@ -1017,30 +912,18 @@ def main(argv=None):
     after = source_path.stat()
     if (before.st_size, before.st_mtime_ns) != (after.st_size, after.st_mtime_ns):
         raise RuntimeError("Input changed during analysis")
-    snapshot = git_snapshot(Path.cwd())
     manifest = dict(
         ai_assisted="Claude Code (Opus 5.5)",
         generated_at=datetime.now(UTC).isoformat(),
-        source=str(source_path.resolve()),
+        source=portable_path(source_path),
         source_sha256=source_hash,
         source_type="aggregate_csv" if args.counts_csv else "duckdb",
         source_stat_unchanged=True,
-        reference_sha256={str(p): sha256(p) for p in (NBDPN_CSV, WONDER_CSV)},
-        git_commit=snapshot.commit,
-        git_dirty=snapshot.dirty,
-        python=platform.python_version(),
-        packages=package_versions(
+        reference_sha256=file_hashes([NBDPN_CSV, WONDER_CSV]),
+        **run_facts(
             ["numpy", "pandas", "scipy", "statsmodels", "matplotlib", "duckdb"]
         ),
-        code_sha256={
-            str(Path(p).relative_to(Path.cwd())): sha256(Path(p))
-            for p in [
-                Path(__file__).resolve(),
-                Path(recorded_trends.__file__).resolve(),
-                Path(chance.__file__).resolve(),
-                Path(recorded_trends.__file__).with_name("plot_colours.py").resolve(),
-            ]
-        },
+        code_sha256=code_hashes(__file__),
         recorded_recent="2018-2025: confirmed or pending on the revised item (COALESCE(ca_down, ca_downs) in C or P).",
         recorded_long_run="1989-2025: revised item C or P, or 1989 item code 1 (COALESCE(uca_downs, downs) = 1) where the revised item is absent. Agrees with down_ind in every record. In 2003 revised-certificate births carry only the 1989-style item and count with it.",
         denominator_recent="All births occurring in the 50 states and DC in each year, including unknown status and foreign residents.",
@@ -1059,16 +942,10 @@ def main(argv=None):
             "No state identifier. Unknown-status shares fall sharply before 1996 and certificate type changes by state in 2004-2015; changes in which areas report or which states use each item can shift rates without any change in recording within a state.",
             "Maternal age top-coding differs by period (49 before 1997, 54 in 1997-2003, 50 from 2004); the pooled 45+ stratum absorbs this.",
         ],
-        unpublished_sha256={
-            p.name: sha256(p) for p in sorted((out / UNPUBLISHED).glob("*.csv"))
-        },
-        artefact_sha256={
-            p.name: sha256(p)
-            for p in sorted(out.iterdir())
-            if p.suffix in (".csv", ".png", ".svg")
-        },
+        unpublished_sha256=artefact_hashes(out / UNPUBLISHED),
+        artefact_sha256=artefact_hashes(out, exclude=("manifest.json", CELLS_CSV)),
     )
-    write_text_atomically(out / "manifest.json", json.dumps(manifest, indent=2) + "\n")
+    write_json(manifest, out / "manifest.json")
     write_text_atomically(out / "query.sql", QUERY)
     print(long["summary"].round(3).to_string(index=False), flush=True)
     columns = ["era", "scope", "certificate_term", "cases", "annual_pct"]

@@ -1,6 +1,4 @@
-"""AI-assisted documentation revision by Codex (GPT-6).
-
-PyMC implementation of the three-stage selection model.
+"""PyMC implementation of the three-stage selection model.
 
 The model factors observed birth-certificate DS recording as::
 
@@ -32,8 +30,11 @@ Staged builds
 
     ``"theta_only"``, Stage 1 only (eta=1, s=1)
     ``"theta_s"``   , Stage 1 + Stage 3 (eta=1)
-    ``"single_eta"``, Stage 1 + single combined eta + Stage 3
+    ``"single_eta"``, Stage 1 + one combined reduction, eta = 1 - reduction,
+                      + Stage 3
     ``"full"``      , Stage 1 + eta_detect × eta_term + Stage 3 (default)
+
+AI-assisted documentation revision by Codex (GPT-6).
 """
 
 from __future__ import annotations
@@ -53,6 +54,8 @@ from dspopulations_us_birth_certificates.selection.priors import (
     N_PAYER,
     N_RACE,
     ModelPriors,
+    inv_logit,
+    logit,
 )
 from dspopulations_us_birth_certificates.selection.recording_anchor import ANCHOR_YEARS
 
@@ -135,10 +138,9 @@ def build_model(
 
     with pm.Model(coords=coords) as model:
         # --- Stage 1: theta_LB ----------------------------------------- #
-        # Note: per-cell theta_lb is NOT saved as a Deterministic — a full
-        # idata for 60k cells × 6000 draws × 4 chains would exceed 30 GB.
-        # Downstream diagnostics that need theta_lb per cell reconstruct it
-        # from theta_lb_age[age_idx]; see selection.diagnostics.
+        # Per-cell theta_lb is not saved as a Deterministic. For 60k cells and
+        # 6,000 draws, each per-cell variable takes about 2.9 GB. Readers that
+        # need it use theta_lb_age[age_idx].
         theta_lb_age = pm.Normal(
             "theta_lb_age",
             mu=priors.theta_lb_logit,
@@ -153,24 +155,32 @@ def build_model(
         # tensors.
         if spec in ("single_eta", "full"):
             if spec == "single_eta":
-                eta_int = pm.Normal(
-                    "eta_int",
-                    mu=priors.eta_term_logit,
+                # The termination offsets describe reduction, so they enter its
+                # logit and not the logit of eta. The centre is the product of
+                # the reference detection and termination probabilities.
+                reduction_int = pm.Normal(
+                    "reduction_int",
+                    mu=logit(
+                        inv_logit(priors.eta_detect_logit)
+                        * inv_logit(priors.eta_term_logit)
+                    ),
                     sigma=priors.eta_term_sigma,
                 )
-                eta_race = pm.Normal(
-                    "eta_race",
+                reduction_race = pm.Normal(
+                    "reduction_race",
                     mu=priors.eta_term_race,
                     sigma=priors.eta_term_race_sigma,
                     dims="race",
                 )
-                eta_edu = pm.Normal(
-                    "eta_edu",
+                reduction_edu = pm.Normal(
+                    "reduction_edu",
                     mu=priors.eta_term_edu,
                     sigma=priors.eta_term_edu_sigma,
                     dims="edu",
                 )
-                eta = pm.math.invlogit(eta_int + eta_race[race_idx] + eta_edu[edu_idx])
+                eta = 1.0 - pm.math.invlogit(
+                    reduction_int + reduction_race[race_idx] + reduction_edu[edu_idx]
+                )
             else:
                 eta_det_int = pm.Normal(
                     "eta_detect_int",

@@ -3,16 +3,16 @@
 from __future__ import annotations
 
 import json
-import sys
+import os
 from pathlib import Path
 
+import pandas as pd
 import pytest
 
-SCRIPTS_DIR = Path(__file__).resolve().parent.parent / "scripts"
-if str(SCRIPTS_DIR) not in sys.path:
-    sys.path.insert(0, str(SCRIPTS_DIR))
+from .script_loading import load_script
 
-import compare_variants  # noqa: E402
+compare_variants = load_script("compare_variants")
+fit_model = load_script("fit_model")
 
 
 def _write_fake_run(
@@ -82,30 +82,44 @@ def test_compare_runs_tolerates_missing_manifest(tmp_path: Path) -> None:
     assert df.iloc[0]["average_precision"] == 0.5
 
 
-def test_latest_run_for_model_picks_newest(tmp_path: Path) -> None:
-    import os
+def test_by_model_id_finds_the_newest_finished_run_of_fit_model(
+    tmp_path: Path,
+) -> None:
+    """The run directories come from ``fit_model.py`` itself."""
 
-    root = tmp_path / "models"
-    dir_a = root / "usbc10_m0-dev" / "20260101-120000"
-    dir_b = root / "usbc10_m0-dev" / "20260101-130000"
-    dir_c = root / "usbc10_m0-reporting" / "20260101-110000"
-    # Set mtimes explicitly so the test is deterministic across filesystems
-    # whose timestamp resolution would otherwise collapse time.sleep(0.01)
-    # intervals into identical mtimes.
-    for d, mtime in ((dir_a, 1_000.0), (dir_b, 2_000.0), (dir_c, 3_000.0)):
-        d.mkdir(parents=True)
-        os.utime(d, (mtime, mtime))
+    def run_dir(name: str, *args: str) -> Path:
+        parsed = fit_model.parse_args(["--output-root", str(tmp_path), *args])
+        return parsed.output_dir.with_name(name)
 
-    picked = compare_variants._latest_run_for_model(root, "usbc10_m0")
-    # dir_c has the newest mtime, so it's picked regardless of the
-    # timestamp embedded in its path.
-    assert picked == dir_c
+    older = run_dir("20260101-120000", "--profile", "reporting")
+    newer = run_dir("20260101-110000", "--profile", "dev")
+    other_model = run_dir("20260101-130000")
+    unfinished = run_dir("20260101-140000")
+    for age, run in enumerate((unfinished, other_model, newer, older)):
+        _write_fake_run(run, "usbc10_m0" if run == other_model else "usbc10_m1", ap=0.3)
+        os.utime(run / "metrics.json", (10_000 - age, 10_000 - age))
+    (unfinished / "metrics.json").unlink()
+    output = tmp_path / "comparison.csv"
+
+    status = compare_variants.main(
+        ["--by-model-id", "usbc10_m1", "--output-root", str(tmp_path)]
+        + ["--output", str(output)]
+    )
+
+    assert status == 0
+    assert pd.read_csv(output)["run_dir"].tolist() == [str(newer)]
 
 
-def test_latest_run_for_model_returns_none_when_absent(tmp_path: Path) -> None:
-    root = tmp_path / "models"
-    root.mkdir()
-    assert compare_variants._latest_run_for_model(root, "missing") is None
+def test_run_without_metrics_gives_a_warning(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    run = tmp_path / "run"
+    _write_fake_run(run, "usbc10_m0", ap=0.3)
+    (run / "metrics.json").unlink()
+
+    assert compare_variants.main([str(run), "--output", str(tmp_path / "out.csv")]) == 0
+
+    assert f"no metrics.json in {run}" in capsys.readouterr().err
 
 
 def test_main_reads_run_dirs_and_writes_csv(tmp_path: Path) -> None:
@@ -124,14 +138,12 @@ def test_main_errors_on_empty_input(tmp_path: Path) -> None:
 
 
 def test_main_with_by_model_id_missing_raises(tmp_path: Path) -> None:
-    models_root = tmp_path / "models"
-    models_root.mkdir()
     rc = compare_variants.main(
         [
             "--by-model-id",
             "nonexistent",
-            "--models-root",
-            str(models_root),
+            "--output-root",
+            str(tmp_path),
             "--output",
             str(tmp_path / "out.csv"),
         ]

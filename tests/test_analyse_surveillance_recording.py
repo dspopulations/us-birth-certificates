@@ -8,9 +8,7 @@ AI-assisted by Claude Code (Opus 5.5).
 
 from __future__ import annotations
 
-import importlib.util
 import json
-import sys
 from pathlib import Path
 
 import numpy as np
@@ -19,20 +17,12 @@ import pytest
 
 from dspopulations_us_birth_certificates.small_counts import merge_race_groups
 
+from .script_loading import load_script
+
 REPO_ROOT = Path(__file__).resolve().parents[1]
-SCRIPT_PATH = REPO_ROOT / "scripts" / "analyse_surveillance_recording.py"
 
 
-def _load():
-    spec = importlib.util.spec_from_file_location("surveillance_recording", SCRIPT_PATH)
-    assert spec and spec.loader
-    module = importlib.util.module_from_spec(spec)
-    sys.modules["surveillance_recording"] = module
-    spec.loader.exec_module(module)
-    return module
-
-
-analysis = _load()
+analysis = load_script("analyse_surveillance_recording")
 
 # Noiseless synthetic counts fit exactly, which statsmodels reports as
 # perfect prediction. The tests rely on that exact fit.
@@ -279,7 +269,9 @@ def test_complete_run_on_tracked_data(tmp_path):
     ]:
         assert (out / name).exists(), name
     manifest = json.loads((out / "manifest.json").read_text())
-    assert set(manifest["input_sha256"]) == {str(p) for p in analysis.INPUTS.values()}
+    # The manifest uses forward slashes on every platform.
+    inputs = {path.as_posix() for path in analysis.INPUTS.values()}
+    assert set(manifest["input_sha256"]) == inputs
     assert "annual_trends.csv" in manifest["artefact_sha256"]
     states = pd.read_csv(out / "state_ratios.csv")
     assert set(states.release) == set(analysis.RELEASES)

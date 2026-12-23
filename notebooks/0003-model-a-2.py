@@ -60,7 +60,7 @@ plt.style.use("../notebook.mplstyle")
 print(f"\n--------------------\nOutput directory: {OUTPUT_DIR}\n--------------------\n")
 
 # %%
-con = duckdb.connect("../data/us_births.db")
+con = duckdb.connect("../data/us_births.db", read_only=True)
 
 # %%
 df = con.execute(

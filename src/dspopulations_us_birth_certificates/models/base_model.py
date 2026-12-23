@@ -32,11 +32,11 @@ class ModelDefinition:
         target_var: Column name of the binary target.
         numeric_features: Ordered tuple of numeric feature names.
         categorical_features: Ordered tuple of categorical feature names.
-        base_params: LightGBM parameters that are invariant across variants
-            (objective, metric, seed, threads).
+        base_params: LightGBM parameters shared by the variants, such as the
+            objective and metrics. The run supplies the seed and threads.
         params: Tuned hyperparameters (from ``scripts/tune_model.py``).
-        train_config: Training-loop parameters (num_boost_round,
-            early_stopping_rounds, validation split fraction).
+        train_config: Split fraction and logging. ``RunConfig`` sets the
+            number of boosting rounds.
         year_range: ``(from_year, to_year)`` inclusive.
         include_unknown: Whether to include rows where ``ca_down_c_p_n``
             is missing / unknown.

@@ -33,7 +33,7 @@ os.makedirs("./output", exist_ok=True)
 
 # %%
 # con.close()
-con = duckdb.connect("../data/us_births.db")  #, read_only=True)
+con = duckdb.connect("../data/us_births.db", read_only=True)
 
 
 # %%

@@ -8,41 +8,50 @@ Run from the repository root. A run keeps its counts by month and age in the
 ``unpublished`` folder, because many are below 10. It publishes counts by month
 for all ages together, and births alone by age. The 2025 row of the published table has conflicting
 month labels. Fit it as printed and keep its estimates separate from final files.
+
+Trend intervals span 1.96 standard errors of the Poisson fit on each side. Only
+``sensitivity_trends.csv`` also gives a pair widened for dispersion.
 """
 
 from __future__ import annotations
 
 import argparse
-import json
 from datetime import UTC, datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import duckdb
-import matplotlib.pyplot as plt
+import matplotlib
 import numpy as np
 import pandas as pd
 import statsmodels.api as sm
 import statsmodels.formula.api as smf
-from analyse_national_recorded_ds_trend import (
-    BANDS,
-    STRATA,
-    age_adjusted_trend,
-    direct_rate,
-    save_csv,
-    save_figure,
-    standard_weights,
-)
 from dse_research_utils.environment.setup import init_script
-from dse_research_utils.metadata.provenance import package_versions
+from dse_research_utils.metadata.provenance import sha256_file
 from dse_research_utils.plot.styles import FIGSIZE_LG, FIGSIZE_XL, MUTED_TEXT_COLOUR
 from scipy.stats import chi2
 
 from dspopulations_us_birth_certificates import recorded_trends
-from dspopulations_us_birth_certificates.file_io import write_text_atomically
-from dspopulations_us_birth_certificates.ingest.layouts import sha256
+from dspopulations_us_birth_certificates.file_io import write_csv, write_json
 from dspopulations_us_birth_certificates.plot_colours import RECORDED_COLOUR
+from dspopulations_us_birth_certificates.provenance import (
+    artefact_hashes,
+    code_hashes,
+    run_facts,
+)
+from dspopulations_us_birth_certificates.recorded_trends import (
+    BANDS,
+    STRATA,
+    Z95_ROUNDED,
+    age_adjusted_trend,
+    direct_rate,
+    save_figure,
+    standard_weights,
+)
 from dspopulations_us_birth_certificates.small_counts import UNPUBLISHED
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
 
 PUBLISHED = Path("data/us-births-santoro-2026-table-1.csv")
 COUNTS = ["births", "recorded", "unknown", "confirmed", "pending"]
@@ -108,7 +117,9 @@ def fit_trend(frame, terms):
         offset=np.log(frame.births),
     ).fit()
     slope, se = fit.params["time"], fit.bse["time"]
-    change, lower, upper = 100 * np.expm1(slope + np.array([0, -1.96, 1.96]) * se)
+    change, lower, upper = 100 * np.expm1(
+        slope + np.array([0, -Z95_ROUNDED, Z95_ROUNDED]) * se
+    )
     return dict(
         annual_pct=change,
         lower_95=lower,
@@ -349,13 +360,10 @@ def main():
         "input_sha256": input_path,
         "published_csv_sha256": PUBLISHED,
         "script_sha256": Path(__file__),
-        "national_helpers_sha256": Path(__file__).with_name(
-            "analyse_national_recorded_ds_trend.py"
-        ),
         "recorded_trends_sha256": Path(recorded_trends.__file__),
         "lock_sha256": Path("uv.lock"),
     }
-    source_hashes = {key: sha256(path) for key, path in sources.items()}
+    source_hashes = {key: sha256_file(path) for key, path in sources.items()}
     if args.counts_csv:
         cells = pd.read_csv(args.counts_csv)
     else:
@@ -406,8 +414,7 @@ def main():
     # Publish the whole run only after verifying the inputs used for the analysis.
     with TemporaryDirectory(dir=out.parent) as temporary:
         run = Path(temporary) / "run"
-        (run / UNPUBLISHED).mkdir(parents=True)
-        save_csv(cells, run / UNPUBLISHED, "resident_counts.csv")
+        write_csv(cells, run / UNPUBLISHED / "resident_counts.csv")
         by_month, by_age = published_counts(cells)
         for table, name in [
             (by_month, "resident_counts_by_month"),
@@ -419,29 +426,26 @@ def main():
             (tests, "age_trend_tests"),
             (weights.rename("weight").reset_index(), "age_weights"),
         ]:
-            save_csv(table, run, name + ".csv")
+            write_csv(table, run / f"{name}.csv")
         figures(history, trends, run)
         for key, path in sources.items():
-            if sha256(path) != source_hashes[key]:
+            if sha256_file(path) != source_hashes[key]:
                 raise RuntimeError(f"File changed during analysis: {path}")
         manifest = dict(
+            generated_at=datetime.now(UTC).isoformat(),
             input=input_path.name,
             published_table="https://doi.org/10.3390/children13050612",
             **source_hashes,
             table_sha256={
-                path.name: sha256(path) for path in sorted(run.glob("*.csv"))
+                path.name: sha256_file(path) for path in sorted(run.glob("*.csv"))
             },
-            unpublished_sha256={
-                path.name: sha256(path)
-                for path in sorted((run / UNPUBLISHED).glob("*.csv"))
-            },
-            packages=package_versions(
+            unpublished_sha256=artefact_hashes(run / UNPUBLISHED),
+            **run_facts(
                 ["numpy", "pandas", "statsmodels", "duckdb", "scipy", "matplotlib"]
             ),
+            code_sha256=code_hashes(__file__),
         )
-        write_text_atomically(
-            run / "manifest.json", json.dumps(manifest, indent=2) + "\n"
-        )
+        write_json(manifest, run / "manifest.json")
         run.rename(out)
     print(out)
 

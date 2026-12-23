@@ -20,6 +20,7 @@ import pandas as pd
 from dse_research_utils.environment.setup import init_script
 
 from dspopulations_us_birth_certificates.surveillance import export
+from dspopulations_us_birth_certificates.surveillance.schema import read_estimates_csv
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -30,7 +31,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     init_script()
 
-    estimates = export.read_estimates(args.estimates)
+    estimates = read_estimates_csv(args.estimates)
     sources = pd.read_csv(args.sources, dtype=str, keep_default_na=False)
     sheets = export.release_sheets(estimates, sources)
     export.write_workbook(sheets, args.output, built_on=date.today())

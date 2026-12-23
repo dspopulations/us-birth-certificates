@@ -1,22 +1,18 @@
 """Compare validation metrics across model runs.
 
-Reads ``metrics.json`` from each supplied run directory and prints a
-side-by-side comparison table. Also emits ``comparison.csv`` in the
-current working directory (or ``--output`` path) for downstream use.
-
-Currently compares single-split metrics only (matches step 4's
-pipeline). Paired per-fold comparison will arrive when cross_validate
-lands.
+Reads ``metrics.json`` from each run directory, prints one row per run and
+writes the table to ``comparison.csv`` in the current directory or to
+``--output``. Each run scores one validation split, so a small difference
+between two runs can be chance.
 
 Examples
 --------
-    # Compare three runs side-by-side
+    # Compare runs by directory
     python scripts/compare_variants.py \\
         output/fit_model_reporting/20260418-120000 \\
-        output/fit_model_reporting/20260418-130000 \\
-        output/fit_model_reporting/20260418-140000
+        output/fit_model_reporting/20260418-130000
 
-    # Or by model id, picking each variant's most recent run under output/models/
+    # Or by model id, taking each model's most recent run
     python scripts/compare_variants.py --by-model-id usbc10_m0 usbc10_m1 usbc10_m2
 """
 
@@ -29,6 +25,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from dspopulations_us_birth_certificates.file_io import write_csv
 from dspopulations_us_birth_certificates.paths import resolve_output_root
 
 METRIC_COLUMNS: tuple[str, ...] = (
@@ -43,23 +40,22 @@ METRIC_COLUMNS: tuple[str, ...] = (
 )
 
 
-def _latest_run_for_model(models_root: Path, model_id: str) -> Path | None:
-    """Pick the most recent run under ``models_root`` for ``model_id``.
+def _latest_run_for_model(output_root: Path, model_id: str) -> Path | None:
+    """Return the finished run of ``model_id`` with the newest metrics file.
 
-    Matches any subdirectory whose name starts with ``model_id-``
-    (e.g. ``usbc10_m0-dev``, ``usbc10_m0-reporting``). Within those,
-    picks the one with the most recent filesystem mtime; the timestamp
-    encoded in the directory name is not parsed.
+    Searches the timestamped directories that ``fit_model.py`` creates under
+    ``output_root``. A run saved elsewhere with ``--output-dir`` is not found.
     """
-    if not models_root.exists():
-        return None
-    candidates: list[Path] = []
-    for dir_ in models_root.iterdir():
-        if dir_.is_dir() and dir_.name.startswith(f"{model_id}-"):
-            candidates.extend(p for p in dir_.iterdir() if p.is_dir())
-    if not candidates:
-        return None
-    return max(candidates, key=lambda p: p.stat().st_mtime)
+    runs = [
+        config_path.parent
+        for config_path in output_root.glob("fit_model*/*/config.json")
+        if (config_path.parent / "metrics.json").is_file()
+        and json.loads(config_path.read_text(encoding="utf-8")).get("model_id")
+        == model_id
+    ]
+    return max(
+        runs, key=lambda run: (run / "metrics.json").stat().st_mtime, default=None
+    )
 
 
 def _read_run(run_dir: Path) -> dict:
@@ -69,6 +65,8 @@ def _read_run(run_dir: Path) -> dict:
     row: dict = {"run_dir": str(run_dir)}
     if metrics_path.is_file():
         row.update(json.loads(metrics_path.read_text()))
+    else:
+        print(f"Warning: no metrics.json in {run_dir}", file=sys.stderr)
     if config_path.is_file():
         cfg = json.loads(config_path.read_text())
         row["model_id"] = cfg.get("model_id")
@@ -111,21 +109,15 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         nargs="+",
         default=None,
         help=(
-            "Instead of explicit run dirs, pick the most recent run for each "
-            "model id under --models-root."
+            "Instead of explicit run dirs, pick the most recent fit_model.py "
+            "run for each model id under the output root."
         ),
-    )
-    p.add_argument(
-        "--models-root",
-        type=Path,
-        default=None,
-        help="Directory containing per-model runs; overrides --output-root for --by-model-id.",
     )
     p.add_argument(
         "--output-root",
         type=Path,
         default=None,
-        help="Root containing models/ (default: DSPOP_OUTPUT_ROOT or output/).",
+        help="Root of the fit_model runs (default: DSPOP_OUTPUT_ROOT or output/).",
     )
     p.add_argument(
         "--output",
@@ -134,8 +126,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="Destination CSV.",
     )
     ns = p.parse_args(argv)
-    if ns.models_root is None:
-        ns.models_root = resolve_output_root(ns.output_root) / "models"
+    ns.output_root = resolve_output_root(ns.output_root)
     return ns
 
 
@@ -143,13 +134,13 @@ def main(argv: list[str] | None = None) -> int:
     ns = parse_args(argv)
 
     if ns.by_model_id:
-        print(f"Discovering model runs under {ns.models_root}")
+        print(f"Discovering model runs under {ns.output_root}")
         run_dirs: list[Path] = []
         for model_id in ns.by_model_id:
-            run = _latest_run_for_model(ns.models_root, model_id)
+            run = _latest_run_for_model(ns.output_root, model_id)
             if run is None:
                 print(
-                    f"No runs found for model_id={model_id!r} under {ns.models_root}",
+                    f"No runs found for model_id={model_id!r} under {ns.output_root}",
                     file=sys.stderr,
                 )
                 return 1
@@ -165,10 +156,7 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     df = compare_runs(run_dirs)
-    output_parent = ns.output.parent
-    if output_parent != Path(".") and str(output_parent) != "":
-        output_parent.mkdir(parents=True, exist_ok=True)
-    df.to_csv(ns.output, index=False)
+    write_csv(df, ns.output)
     print(df.to_string(index=False))
     print(f"\nWritten to {ns.output}")
     return 0

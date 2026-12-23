@@ -656,7 +656,7 @@ df[["year", "p_ds_lb_pred_01", "ca_down_c_p_n"]].groupby("year").sum().reset_ind
 # %% [markdown]
 # ### Write predictions back to DuckDB
 #
-# Commented out by default — uncomment to persist predictions to `us_births.db`.
+# Commented out, because it replaces the current classifier's scores in `us_births.db`.
 #
 
 # %%

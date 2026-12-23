@@ -15,7 +15,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import re
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -27,20 +26,29 @@ import pandas as pd
 from dspopulations_us_birth_certificates.chance import (
     get_ds_lb_nt_probability_array,
 )
+from dspopulations_us_birth_certificates.cli_args import year_range
+from dspopulations_us_birth_certificates.data_utils import check_identifier
+from dspopulations_us_birth_certificates.file_io import (
+    write_csv,
+    write_text_atomically,
+)
+from dspopulations_us_birth_certificates.paths import resolve_output_root
+from dspopulations_us_birth_certificates.selection.core_reporting import json_records
+from dspopulations_us_birth_certificates.selection.data import (
+    maternal_age_band_index,
+    maternal_age_label,
+)
+from dspopulations_us_birth_certificates.selection.priors import AGE_LEVELS
 
 DEFAULT_DB_PATH = Path("data/us_births.db")
-DEFAULT_OUTPUT_ROOT = Path("output/core_reduction_assumption_audit")
 DEFAULT_YEAR_RANGE = (2016, 2024)
 DEFAULT_FALSE_POSITIVE_RATE = 7.8e-5
-AGE_LEVELS = ("<20", "20-24", "25-29", "30-34", "35-39", "40-44", "45+")
-AGE_BIN_EDGES = np.array([20, 25, 30, 35, 40, 45], dtype=int)
 # Explicit snapshot of the seven-band approximation under audit. A supplied fit
 # config overrides it, so the audit describes the fitted assumptions even if the
 # live model registry is being edited or has since changed.
 CURRENT_BAND_THETA = np.array(
     [0.00066, 0.00070, 0.00084, 0.00148, 0.00472, 0.01522, 0.03071]
 )
-_IDENTIFIER = re.compile(r"[A-Za-z_][A-Za-z0-9_]*\Z")
 
 
 def _validate_probability(value: float, *, name: str) -> float:
@@ -77,25 +85,6 @@ def calibrated_false_positive_rate(
     return calibrated
 
 
-def _parse_year_range(value: str) -> tuple[int, int]:
-    try:
-        start_text, end_text = value.split("-", maxsplit=1)
-        start, end = int(start_text), int(end_text)
-    except (TypeError, ValueError) as exc:
-        raise argparse.ArgumentTypeError("years must have the form YYYY-YYYY") from exc
-    if start > end:
-        raise argparse.ArgumentTypeError("the first year must not exceed the last")
-    return start, end
-
-
-def age_band_indices(ages: pd.Series | np.ndarray) -> np.ndarray:
-    """Map exact maternal ages to the core model's seven age bands."""
-    values = np.asarray(ages, dtype=float)
-    if not np.isfinite(values).all():
-        raise ValueError("maternal ages must be finite")
-    return np.searchsorted(AGE_BIN_EDGES, values, side="right").astype("int8")
-
-
 def load_exact_age_counts(
     db_path: Path | str,
     *,
@@ -103,8 +92,7 @@ def load_exact_age_counts(
     table: str = "us_births",
 ) -> pd.DataFrame:
     """Read exact-age birth and C/P counts from DuckDB without modifying it."""
-    if not _IDENTIFIER.fullmatch(table):
-        raise ValueError(f"invalid DuckDB table identifier: {table!r}")
+    check_identifier(table, "table")
     path = Path(db_path)
     if not path.is_file():
         raise FileNotFoundError(path)
@@ -250,7 +238,7 @@ def measurement_anchor_tables(
     if ((exact["confirmed"] + exact["pending"]) > exact["births"]).any():
         raise ValueError("confirmed + pending cannot exceed births")
 
-    exact["age_idx"] = age_band_indices(exact["age"])
+    exact["age_idx"] = maternal_age_band_index(exact["age"])
     exact["age_label"] = [AGE_LEVELS[idx] for idx in exact["age_idx"]]
     exact["exact_theta"] = get_ds_lb_nt_probability_array(
         exact["age"].to_numpy(dtype=float)
@@ -352,14 +340,6 @@ def resolve_band_theta(config: dict[str, Any]) -> np.ndarray:
     return theta
 
 
-def _maternal_age_label(age: int) -> str:
-    if age == 12:
-        return "10-12"
-    if age == 50:
-        return "50+"
-    return str(age)
-
-
 def _uses_single_year_age(cells: pd.DataFrame, age_model: str | None) -> bool:
     if age_model not in {None, "band", "single_year"}:
         raise ValueError("age_model must be 'band', 'single_year', or None")
@@ -419,7 +399,7 @@ def identified_product_age_table(
         maternal_ages = ages.astype(int)
         grouped["maternal_age"] = maternal_ages
         grouped["age_model"] = "single_year"
-        grouped["age_label"] = [_maternal_age_label(age) for age in maternal_ages]
+        grouped["age_label"] = [maternal_age_label(age) for age in maternal_ages]
         grouped["maternal_age_endpoint_capped"] = np.isin(maternal_ages, (12, 50))
         grouped["theta_age"] = get_ds_lb_nt_probability_array(maternal_ages)
     else:
@@ -545,12 +525,6 @@ def identified_product_age_table(
     return result
 
 
-def _json_records(frame: pd.DataFrame) -> list[dict[str, Any]]:
-    text = frame.to_json(orient="records")
-    assert text is not None  # to_json returns a string when no path is given.
-    return json.loads(text)
-
-
 def write_audit_outputs(
     output_dir: Path | str,
     *,
@@ -561,7 +535,6 @@ def write_audit_outputs(
 ) -> tuple[Path, Path]:
     """Write the audit as one combined CSV and one structured JSON file."""
     out_dir = Path(output_dir)
-    out_dir.mkdir(parents=True, exist_ok=True)
     sections: dict[str, list[dict[str, Any]]] = {}
     csv_frames: list[pd.DataFrame] = []
     for name, frame in (
@@ -571,7 +544,7 @@ def write_audit_outputs(
     ):
         if frame is None:
             continue
-        sections[name] = _json_records(frame)
+        sections[name] = json_records(frame)
         csv_frame = frame.copy()
         csv_frame.insert(0, "section", name)
         csv_frames.append(csv_frame)
@@ -579,13 +552,10 @@ def write_audit_outputs(
         raise ValueError("the audit contains no sections to write")
 
     combined = pd.concat(csv_frames, ignore_index=True, sort=False)
-    csv_path = out_dir / "audit.csv"
+    csv_path = write_csv(combined, out_dir / "audit.csv")
     json_path = out_dir / "audit.json"
-    combined.to_csv(csv_path, index=False)
     payload = {"metadata": metadata, "sections": sections}
-    json_path.write_text(
-        json.dumps(payload, indent=2, allow_nan=False), encoding="utf-8"
-    )
+    write_text_atomically(json_path, json.dumps(payload, indent=2, allow_nan=False))
     return csv_path, json_path
 
 
@@ -635,7 +605,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--cells", type=Path, default=None)
     parser.add_argument("--config", type=Path, default=None)
     parser.add_argument("--ppc-by-age", type=Path, default=None)
-    parser.add_argument("--years", type=_parse_year_range, default=None)
+    parser.add_argument("--years", type=year_range, default=None)
     parser.add_argument(
         "--false-positive-rate",
         type=float,
@@ -654,8 +624,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--output-dir",
         type=Path,
-        default=None,
-        help="Output directory for audit.csv and audit.json.",
+        help=(
+            "Output directory for audit.csv and audit.json (default: a new one in "
+            "core_reduction_assumption_audit under DSPOP_OUTPUT_ROOT, or under "
+            "output/ when that is unset)."
+        ),
     )
     return parser.parse_args(argv)
 
@@ -713,7 +686,9 @@ def main(argv: list[str] | None = None) -> int:
         )
 
     output_dir = ns.output_dir or (
-        DEFAULT_OUTPUT_ROOT / datetime.now().strftime("%Y%m%d-%H%M%S")
+        resolve_output_root()
+        / "core_reduction_assumption_audit"
+        / datetime.now().strftime("%Y%m%d-%H%M%S")
     )
     metadata = {
         "year_range": list(year_range),

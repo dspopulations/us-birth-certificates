@@ -1,7 +1,7 @@
 # Copyright (c) 2026 Down Syndrome Education International and contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-"""Read saved core-model fits for scenario tables.
+"""Read saved fits for scenario tables, comparisons and fit discovery.
 
 AI-assisted by Claude Code (Opus 5.5).
 
@@ -46,14 +46,23 @@ def first_fitted_year(run_dir: Path) -> int:
     return int(config["year_range"][0])
 
 
+def read_json_object(path: Path) -> dict[str, Any]:
+    """The JSON object in ``path``, or an empty one if it cannot be read."""
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except OSError, ValueError:
+        return {}
+    return payload if isinstance(payload, dict) else {}
+
+
 def read_validation(run_dir: Path) -> dict[str, Any]:
-    """The run's ``validation.json``, or a record marked missing."""
+    """The run's ``validation.json``, or a record marked missing or unreadable."""
     path = run_dir / "validation.json"
     if not path.exists():
         return {"status": "missing"}
-    return json.loads(path.read_text())
+    return read_json_object(path) or {"status": "unreadable"}
 
 
 def validation_status(run_dir: Path) -> str:
-    """The validation status of a fitted run, or ``missing``."""
-    return str(read_validation(run_dir).get("status", "missing"))
+    """The validation status of a run, or ``missing`` or ``unreadable``."""
+    return str(read_validation(run_dir).get("status", "unreadable"))

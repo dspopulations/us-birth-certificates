@@ -10,6 +10,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 from dse_research_utils.statistics.diagnostics import bfmi_per_chain
 
 from dspopulations_us_birth_certificates.file_io import write_text_atomically
@@ -169,6 +170,28 @@ def validate_fit(
         else [],
         "max_margin_error": margin_error,
     }
+
+
+def validate_or_record_failure(
+    idata,
+    model,
+    *,
+    focal_names: Sequence[str] = DSP_FOCAL_NAMES,
+) -> tuple[pd.DataFrame | None, dict]:
+    """Run :func:`validate_fit`, or return a failed status if it raises.
+
+    A finished fit can take hours, so no fault in the checks may lose it. The
+    summary is ``None`` when the checks did not finish. Callers save the
+    artefacts before the status, so an interrupted save is never marked passed.
+    """
+    try:
+        return validate_fit(idata, model, focal_names=focal_names)
+    except Exception as exc:
+        return None, {
+            "status": "failed",
+            "scope": "diagnostics_unavailable",
+            "failures": [f"{type(exc).__name__}: {exc}"],
+        }
 
 
 def write_validation(directory: Path, result: dict) -> None:

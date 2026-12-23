@@ -31,7 +31,7 @@ plt.style.use("../notebook.mplstyle")
 os.makedirs("./output", exist_ok=True)
 
 # %%
-con = duckdb.connect("../data/us_births.db")  # , read_only=True)
+con = duckdb.connect("../data/us_births.db", read_only=True)
 
 # %%
 prev_est_df = pd.read_csv(
@@ -40,10 +40,9 @@ prev_est_df = pd.read_csv(
 prev_est_df
 
 # %%
-con.execute("DROP TABLE IF EXISTS us_births_est_prevalence_ethnicity;")
 con.execute(
     """
-CREATE TABLE us_births_est_prevalence_ethnicity AS
+CREATE OR REPLACE TEMP TABLE us_births_est_prevalence_ethnicity AS
 SELECT * FROM prev_est_df
 """
 )

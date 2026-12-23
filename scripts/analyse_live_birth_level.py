@@ -22,13 +22,14 @@ without the birth certificate models. It does five things:
 The rates count cases that programmes found. They are not corrected for missed
 cases or wrong entries. The ratio of recorded entries to expected live births
 is not recording sensitivity.
+
+Intervals are bootstrap percentiles that resample programmes. The
+random-effects totals use 1.96 standard errors on each side.
 """
 
 from __future__ import annotations
 
 import argparse
-import json
-import platform
 from collections.abc import Sequence
 from datetime import UTC, datetime
 from pathlib import Path
@@ -36,13 +37,14 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from dse_research_utils.environment.setup import init_script
-from dse_research_utils.metadata.provenance import git_snapshot, package_versions
 
-from dspopulations_us_birth_certificates.file_io import (
-    write_atomically,
-    write_text_atomically,
+from dspopulations_us_birth_certificates.file_io import write_csv, write_json
+from dspopulations_us_birth_certificates.provenance import (
+    artefact_hashes,
+    code_hashes,
+    file_hashes,
+    run_facts,
 )
-from dspopulations_us_birth_certificates.ingest.layouts import sha256
 
 NOTE_DATA = Path("notes/data")
 REFITS = NOTE_DATA / "20261219-dsp-refits/main_fits"
@@ -122,10 +124,6 @@ RANGE_GROUPS = (
 )
 BOOTSTRAP_DRAWS = 5_000
 SEED = 47
-
-
-def save_csv(frame: pd.DataFrame, out: Path, name: str) -> None:
-    write_atomically(out / name, lambda path: frame.to_csv(path, index=False))
 
 
 def births_by_band(births: pd.DataFrame, rates: pd.DataFrame) -> pd.DataFrame:
@@ -542,7 +540,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         UTC
     ).strftime("%Y%m%dT%H%M%SZ")
     out.mkdir(parents=True, exist_ok=False)
-    hashes = {str(path): sha256(path) for path in INPUTS.values()}
+    hashes = file_hashes(INPUTS.values())
     frames = {name: pd.read_csv(p, low_memory=False) for name, p in INPUTS.items()}
     rates, births = frames["rates"], frames["births"]
     models = {name: frames[name] for name in ("DSP008", "DSP010")}
@@ -575,25 +573,19 @@ def main(argv: Sequence[str] | None = None) -> int:
     paths = paths[paths["year"] >= min(YEARS)]
     total = expected.loc[list(YEARS)].sum()
 
-    save_csv(paths, out, "yearly_paths.csv")
-    save_csv(windows, out, "window_levels.csv")
-    save_csv(level, out, "programme_level.csv")
-    save_csv(changes, out, "prevalence_changes.csv")
-    save_csv(within, out, "within_programme_changes.csv")
-    save_csv(adjusted, out, "surveillance_path_totals.csv")
-    save_csv(scenarios, out, "case_finding_scenarios.csv")
+    write_csv(paths, out / "yearly_paths.csv")
+    write_csv(windows, out / "window_levels.csv")
+    write_csv(level, out / "programme_level.csv")
+    write_csv(changes, out / "prevalence_changes.csv")
+    write_csv(within, out / "within_programme_changes.csv")
+    write_csv(adjusted, out / "surveillance_path_totals.csv")
+    write_csv(scenarios, out / "case_finding_scenarios.csv")
 
-    snapshot = git_snapshot(Path.cwd())
     manifest = {
         "ai_assisted": "Claude Code (Opus 5.6)",
         "generated_at": datetime.now(UTC).isoformat(),
-        "git_commit": snapshot.commit,
-        "git_dirty": snapshot.dirty,
-        "python": platform.python_version(),
-        "packages": package_versions(["numpy", "pandas"]),
-        "code_sha256": {
-            "scripts/analyse_live_birth_level.py": sha256(Path(__file__).resolve())
-        },
+        **run_facts(["numpy", "pandas"]),
+        "code_sha256": code_hashes(__file__),
         "input_sha256": hashes,
         "published_rates": "Table 1, live births from all programmes: Prevalence of structural birth defects among infants with Down syndrome, 2013-2017, doi:10.1002/bdr2.1854. Read from the PubMed Central manuscript, PMC7978493.",
         "births": "US resident births by single year of maternal age. Recorded: confirmed or pending Down syndrome checkbox, by year for all ages.",
@@ -615,9 +607,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         },
         "bootstrap": {"draws": BOOTSTRAP_DRAWS, "seed": SEED, "unit": "programme"},
         "small_cells": "Outputs hold national totals and rates pooled over at least seven programmes. Changes within programmes are pooled over the programme groups shown. No cell is based on fewer than 10 recorded cases.",
+        "artefact_sha256": artefact_hashes(out),
     }
-    manifest["artefact_sha256"] = {p.name: sha256(p) for p in sorted(out.glob("*.csv"))}
-    write_text_atomically(out / "manifest.json", json.dumps(manifest, indent=2) + "\n")
+    write_json(manifest, out / "manifest.json")
 
     with pd.option_context("display.width", 220, "display.max_columns", 30):
         for frame in (paths, windows, level.T, changes, within, adjusted.T, scenarios):

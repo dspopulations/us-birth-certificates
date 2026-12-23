@@ -18,7 +18,6 @@ from dse_research_utils.statistics.array_intervals import (
 
 DEFAULT_INTERVAL_PROB = 0.89
 DEFAULT_HPDI_PROB = DEFAULT_INTERVAL_PROB
-DEFAULT_HDI_PROB = DEFAULT_INTERVAL_PROB
 DEFAULT_ETI_PROB = DEFAULT_INTERVAL_PROB
 
 
@@ -106,7 +105,6 @@ def normal_interval_z(prob: float = DEFAULT_ETI_PROB) -> float:
 
 __all__ = [
     "DEFAULT_ETI_PROB",
-    "DEFAULT_HDI_PROB",
     "DEFAULT_HPDI_PROB",
     "DEFAULT_INTERVAL_PROB",
     "equal_tail_interval",

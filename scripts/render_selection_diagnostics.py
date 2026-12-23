@@ -37,10 +37,14 @@ from dspopulations_us_birth_certificates.intervals import (
     interval_percent,
 )
 from dspopulations_us_birth_certificates.selection import diagnostics
+from dspopulations_us_birth_certificates.selection.io import save_summary
 from dspopulations_us_birth_certificates.selection.render import (
     DEFAULT_STRATA,
     RenderOptions,
     render_all,
+)
+from dspopulations_us_birth_certificates.selection.run_summaries import (
+    validation_status,
 )
 
 
@@ -79,6 +83,30 @@ def _summary_has_interval(summary: pd.DataFrame, hdi_prob: float) -> bool:
     lo_pct = f"{lo_q * 100:g}"
     hi_pct = f"{hi_q * 100:g}"
     return {f"hdi_{lo_pct}%", f"hdi_{hi_pct}%"}.issubset(summary.columns)
+
+
+def _fit_summary(cli: RenderCliConfig, idata) -> pd.DataFrame:
+    """The fit's own summary, or a new one written to ``out_dir``.
+
+    A summary in ``out_dir`` may describe other draws, so only the file beside
+    ``idata.nc`` is read. A new summary leaves out the per-cell variables, which
+    are slow to summarise and follow from the parameters.
+    """
+    saved = cli.idata_path.with_name("summary.csv")
+    if saved.is_file():
+        summary = pd.read_csv(saved, index_col=0)
+        if _summary_has_interval(summary, cli.hdi_prob):
+            cli_output.info(f"Loaded the fit's summary from {saved}")
+            return summary
+    cli_output.info("Computing the posterior summary...")
+    names = tuple(
+        str(name)
+        for name, values in idata.posterior.data_vars.items()
+        if "cell" not in values.dims
+    )
+    summary = diagnostics.summary_table(idata, var_names=names, hdi_prob=cli.hdi_prob)
+    save_summary(summary, cli.out_dir)
+    return summary
 
 
 def _parse_args(argv: list[str] | None) -> RenderCliConfig:
@@ -182,6 +210,7 @@ def main(argv: list[str] | None = None) -> int:
             ("cells", cli.cells_path),
             ("out_dir", cli.out_dir),
             ("config", cli.config_path or "(none)"),
+            ("validation", validation_status(cli.idata_path.parent)),
             ("n_cells", len(cells)),
             ("cchd_target", cli.cchd_target),
             ("hdi_prob", cli.hdi_prob),
@@ -203,24 +232,8 @@ def main(argv: list[str] | None = None) -> int:
         ),
     )
 
-    # Read summary.csv if the fit CLI saved one; otherwise compute afresh.
-    # az.summary on per-cell deterministics is slow, so we prefer the cache.
     cli_output.section("Convergence")
-    summary_path = cli.out_dir / "summary.csv"
-    if summary_path.exists():
-        summary = pd.read_csv(summary_path, index_col=0)
-        if _summary_has_interval(summary, cli.hdi_prob):
-            cli_output.info(f"Loaded cached summary from {summary_path}")
-        else:
-            cli_output.info(
-                "Cached summary uses a different HPDI width; recomputing..."
-            )
-            summary = diagnostics.summary_table(idata, hdi_prob=cli.hdi_prob)
-            summary.to_csv(summary_path)
-    else:
-        cli_output.info("Computing posterior summary (no cached summary.csv)...")
-        summary = diagnostics.summary_table(idata, hdi_prob=cli.hdi_prob)
-        summary.to_csv(summary_path)
+    summary = _fit_summary(cli, idata)
     health = diagnostics.convergence_health(summary)
     cli_output.info(
         f"max Rhat=[bold]{health['max_rhat']:.4f}[/bold] "

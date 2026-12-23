@@ -1,4 +1,7 @@
 > [!NOTE]
+> AI-assisted revision by Claude Code (Opus 5.6).
+
+> [!NOTE]
 > AI-assisted revision by Codex (GPT-6), 7 October 2026.
 
 > [!NOTE]
@@ -10,7 +13,9 @@
 
 Fit results below predate the [September model fixes](20260905-dsp-code-review-fixes.md). They have not been regenerated for this review. Use them to trace decisions, and refit before citing estimates or intervals.
 
-`DSP003` adds an age term to combined prenatal reduction. It centres that term so the birth-weighted annual reduction matches the intended annual margin. This tests the age pattern that the constant-within-year reduction model cannot express.
+Status, 23 December 2026: the [December refits](20261219-dsp-refits.md) repeat the `DSP001` and base `DSP003` fits, but not the other scenarios. No person has reviewed them.
+
+`DSP003` adds an age term to combined prenatal reduction. It centres that term so the annual reduction, weighted by expected Down syndrome births before reduction, matches the intended annual margin. This tests the age pattern that the constant-within-year reduction model cannot express.
 
 ## Original scenarios
 

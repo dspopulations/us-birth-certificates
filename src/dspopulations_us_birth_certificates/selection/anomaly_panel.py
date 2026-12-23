@@ -1,6 +1,4 @@
-"""AI-assisted documentation revision by Codex (GPT-6).
-
-Control-condition panel from the shared congenital-anomaly certificate item.
+"""Control-condition panel from the shared congenital-anomaly certificate item.
 
 Recorded control trends can inform a shared recording factor only under
 restrictions on their true prevalence, prenatal reduction and coding. Fixed
@@ -12,6 +10,8 @@ The controls differ in their recorded trends. panel_heterogeneity describes that
 disagreement; it does not independently validate or refute a causal recording
 interpretation. The DS loading is estimated under the panel and anchor assumptions.
 See notes/20260804-dsp010-anomaly-panel-recording-factor.md.
+
+AI-assisted documentation revision by Codex (GPT-6).
 """
 
 from __future__ import annotations
@@ -29,6 +29,7 @@ from dspopulations_us_birth_certificates.selection.core_validation import (
     integer_array,
     probability_array,
 )
+from dspopulations_us_birth_certificates.selection.data import clamped_age_case
 
 DEFAULT_ANOMALY_CONDITIONS_CSV = Path("data/us-births-anomaly-panel-conditions.csv")
 
@@ -53,9 +54,9 @@ DEFAULT_PANEL_PREVALENCE_TREND_SIGMA = 0.004
 # Prior SD on the Down syndrome loading, centred on 1. A loading of 1 is the
 # shared log-odds restriction: DS sensitivity odds move with the panel factor. The
 # anchored panel years inform it, so this is a starting point rather than the
-# answer, but it must be wide enough not to force the restriction -- the note's
-# CCHD counter-example shows a single item-wide factor is refuted for at least one
-# checkbox, and the controls disagree among themselves too.
+# answer. It must be wide enough not to force the restriction: the recorded rate of
+# cyanotic heart disease rose while every control fell (see its reason in the
+# condition table), and the controls disagree among themselves too.
 DEFAULT_PANEL_LOADING_SIGMA = 0.5
 
 # Half-normal prior scale for the SD of the per-condition trend deviations. This
@@ -65,9 +66,8 @@ DEFAULT_PANEL_LOADING_SIGMA = 0.5
 # is generous around what the data show rather than a constraint on it.
 #
 # The deviations are deliberately not centred to sum to zero. Centring would
-# assert the controls' trends average exactly to the item-wide recording factor,
-# which given the observed heterogeneity is the fixed-effect fallacy; see the
-# rationale in ``build_core_reduction_model``.
+# assert that the controls' trends average exactly to the item-wide recording
+# factor. The controls disagree, so that would understate the factor's uncertainty.
 DEFAULT_PANEL_CONDITION_TREND_SIGMA = 0.02
 # Half-normal prior scale for the year-by-condition idiosyncratic term. The
 # controls' disagreement is mostly trend-like rather than year-to-year noise, so
@@ -217,12 +217,8 @@ class AnomalyPanel:
             raise ValueError("true_trend_log_per_year must align with the conditions")
         if n_condition < 2:
             raise ValueError("the panel needs at least two control conditions")
-        if n_year < 2:
-            raise ValueError("the panel needs at least two years")
-        if np.any(self.flags < 0) or np.any(self.flags > self.births[:, np.newaxis]):
+        if np.any(self.flags > self.births[:, np.newaxis]):
             raise ValueError("panel flags must lie between zero and the denominator")
-        if np.any(self.expected_share <= 0.0):
-            raise ValueError("expected_share values must be positive")
         if not 0 <= self.reference_year_idx < n_year:
             raise ValueError("reference_year_idx must index a panel year")
         if not np.array_equal(self.year_idx, np.sort(self.year_idx)):
@@ -394,9 +390,10 @@ def prepare_anomaly_panel(
     checks that.
 
     Hypospadias is male-only, so its denominator is nominally wrong.  The male
-    share of US births is stable to within 0.08% across 2016-2024, against
-    double-digit changes in the recorded rates, so the mis-scaling is absorbed by
-    the condition's own level and contributes no trend.
+    share of US births varied by only 0.08 percentage points over 2016-2024, from
+    51.09% to 51.17%, while the recorded hypospadias rate fell by about 18%.  The
+    condition's own level absorbs the wrong scale, and the trend it adds is
+    negligible.
     """
     from_year, to_year = year_range
     if panel_from_year < from_year or panel_from_year > to_year:
@@ -427,11 +424,7 @@ def prepare_anomaly_panel(
         WITH coded AS (
             SELECT
                 CAST({year_column} AS INTEGER) AS year,
-                CASE
-                    WHEN CAST({age_column} AS INTEGER) <= 12 THEN 12
-                    WHEN CAST({age_column} AS INTEGER) >= 50 THEN 50
-                    ELSE CAST({age_column} AS INTEGER)
-                END AS maternal_age,
+                {clamped_age_case(age_column)} AS maternal_age,
                 {", ".join(names)}
             FROM {table}
             WHERE {year_column} BETWEEN {panel_from_year} AND {to_year}

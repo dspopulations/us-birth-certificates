@@ -20,6 +20,7 @@ edition. The workbook is read with the standard library (see ``xlsx.py``).
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pandas as pd
@@ -55,25 +56,31 @@ def read_table_2a(path: Path) -> dict[str, dict[int, Row]]:
     Suppressed cases and absent intervals are ``None``.
 
     Labels repeat when a block breaks across a printed page, so the last
-    label is carried forward and repeated blocks merge. A label without a
-    year beside it is a body-system heading.
+    label is carried forward and repeated blocks merge. A label alone on its
+    row is a title, a body-system heading or a footnote. Any other row must
+    give a year, a count and a rate, or the file is rejected.
     """
     rows = read_sheet_cells(path)
     series: dict[str, dict[int, Row]] = {}
     label: str | None = None
     for index in sorted(rows):
         cells = rows[index]
-        if 0 in cells and 1 not in cells:
+        if cells.keys() == {0} or cells.get(1) == "Year":
             label = None
             continue
-        if 0 in cells and 1 in cells:
+        if 0 in cells:
             label = " ".join(cells[0].split())
-        if label is None or not {1, 2, 3} <= cells.keys():
-            continue
-        try:
-            year = int(cells[1])
-        except ValueError:
-            continue
+        # Four digits only: a raised footnote mark can read as a fifth.
+        if (
+            label is None
+            or not {1, 2, 3} <= cells.keys()
+            or not re.fullmatch(r"\d{4}", cells[1])
+        ):
+            raise ValueError(
+                f"{path}: row {index} under {label!r} is not a year, count and "
+                f"rate: {list(cells.values())}"
+            )
+        year = int(cells[1])
         if year in series.get(label, {}):
             raise ValueError(f"{path}: {label} repeats year {year}")
         cases = _value(cells.get(2), int)

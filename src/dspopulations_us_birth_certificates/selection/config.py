@@ -128,7 +128,7 @@ class SelectionModelConfig:
     """Serialisable snapshot of a selection-model fit.
 
     ``model_id`` is always ``"selection"`` so
-    :func:`selection.io.copy_docs_template` resolves to
+    :func:`reporting.model_template` resolves to
     ``docs/models/selection/index.qmd`` regardless of variant. ``variant``
     and ``spec`` are separate fields the Quarto template branches on.
     """

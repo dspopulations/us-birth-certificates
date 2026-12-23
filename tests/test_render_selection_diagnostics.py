@@ -1,84 +1,32 @@
 """End-to-end test for ``scripts/render_selection_diagnostics.py``.
 
-Reuses the fitted tiny-sample InferenceData from ``test_selection_diagnostics``
-would be ideal, but keeping these modules independent is simpler (pytest
-module-scoped fixtures don't cross files). We fit a smaller model here
-and invoke the CLI through its ``main`` function.
+Saves the shared tiny fit as a run directory and calls the script's ``main``.
 """
 
 from __future__ import annotations
 
-import importlib.util
-import sys
 from pathlib import Path
 
 import matplotlib
 import pandas as pd
 import pytest
 
+from .script_loading import load_script
+
 matplotlib.use("Agg")
-
-pytest.importorskip("pymc")
-
-
-REPO_ROOT = Path(__file__).resolve().parents[1]
-SCRIPT_PATH = REPO_ROOT / "scripts" / "render_selection_diagnostics.py"
-
-
-def _load_cli_module():
-    spec = importlib.util.spec_from_file_location(
-        "render_selection_diagnostics_cli", SCRIPT_PATH
-    )
-    assert spec and spec.loader
-    mod = importlib.util.module_from_spec(spec)
-    sys.modules["render_selection_diagnostics_cli"] = mod
-    spec.loader.exec_module(mod)
-    return mod
 
 
 @pytest.fixture(scope="module")
-def fit_dir(tmp_path_factory) -> Path:
-    import pymc as pm
-
-    from dspopulations_us_birth_certificates.selection import (
-        TrueParams,
-        build_model,
-        simulate_cells,
-        variant_C_default,
-    )
-
+def fit_dir(tiny_selection_fit, tmp_path_factory) -> Path:
+    cells, idata = tiny_selection_fit
     out = tmp_path_factory.mktemp("selection_fit")
-    truth = TrueParams.from_priors(variant_C_default(), n_year=9, seed=0)
-    cells = simulate_cells(
-        truth,
-        n_cells_per_month=2,
-        n_year=9,
-        n_cells_mean=1000,
-        seed=0,
-    )
-    cells.attrs["n_year"] = 9
-
-    model = build_model(cells, variant_C_default(), spec="full", n_year=9)
-    with model:
-        idata = pm.sample(
-            draws=60,
-            tune=60,
-            chains=2,
-            target_accept=0.9,
-            random_seed=0,
-            progressbar=False,
-            nuts_sampler="pymc",
-        )
-        idata.update(pm.sample_posterior_predictive(idata, random_seed=0))
-
     idata.to_netcdf(str(out / "idata.nc"))
-    # Parquet drops attrs; write them into a sidecar so the CLI can still read them.
     cells.to_parquet(out / "cells.parquet", index=False)
     return out
 
 
 def test_cli_renders_all_figures(fit_dir: Path, tmp_path: Path) -> None:
-    mod = _load_cli_module()
+    mod = load_script("render_selection_diagnostics")
     out_dir = tmp_path / "out"
     exit_code = mod.main(
         [
@@ -103,7 +51,6 @@ def test_cli_renders_all_figures(fit_dir: Path, tmp_path: Path) -> None:
         "eta_term_year_trajectory",
         "cchd_consistency",
         "age_curve",
-        "decomposition_by_race",
         "ppc_year_idx",
         "ppc_race_idx",
     }
@@ -118,20 +65,43 @@ def test_cli_renders_all_figures(fit_dir: Path, tmp_path: Path) -> None:
         "eta_term_year_trajectory",
         "cchd_consistency",
         "age_curve",
-        "decomposition_by_race",
     ):
         csv = tables / f"{stem}.csv"
         assert csv.is_file(), f"missing {stem}.csv"
         assert len(pd.read_csv(csv)) >= 1
 
-    # CLI computes summary.csv on the fly when one isn't already present.
-    assert (out_dir / "summary.csv").is_file()
-    summary = pd.read_csv(out_dir / "summary.csv", nrows=0)
+    # The fit has no summary, so the script writes one, without per-cell rows.
+    summary = pd.read_csv(out_dir / "summary.csv", index_col=0)
     assert {"hdi89_lb", "hdi89_ub"}.issubset(summary.columns)
+    assert "eta_term_int" in summary.index
+    assert not summary.index.str.startswith("p_recorded").any()
+
+
+def test_convergence_comes_from_the_rendered_fit(fit_dir: Path, tmp_path: Path) -> None:
+    """A summary left in the output directory by another fit is not used."""
+    mod = load_script("render_selection_diagnostics")
+    out_dir = tmp_path / "shared"
+    out_dir.mkdir()
+    stale = pd.DataFrame(
+        {
+            "hdi89_lb": [0.0],
+            "hdi89_ub": [1.0],
+            "r_hat": [1.0],
+            "ess_bulk": [9999.0],
+            "ess_tail": [9999.0],
+        },
+        index=["another_fit"],
+    )
+    stale.to_csv(out_dir / "summary.csv")
+    arguments = ["--fit-dir", str(fit_dir), "--out-dir", str(out_dir)]
+    assert mod.main([*arguments, "--strata", "year_idx"]) == 0
+    summary = pd.read_csv(out_dir / "summary.csv", index_col=0)
+    assert "another_fit" not in summary.index
+    assert "eta_term_int" in summary.index
 
 
 def test_summary_interval_cache_check() -> None:
-    mod = _load_cli_module()
+    mod = load_script("render_selection_diagnostics")
     assert mod._summary_has_interval(
         pd.DataFrame(columns=["mean", "hdi89_lb", "hdi89_ub"]),
         0.89,
@@ -143,7 +113,7 @@ def test_summary_interval_cache_check() -> None:
 
 
 def test_cli_rejects_missing_paths(tmp_path: Path) -> None:
-    mod = _load_cli_module()
+    mod = load_script("render_selection_diagnostics")
     with pytest.raises(SystemExit):
         mod.main(
             [
@@ -158,7 +128,7 @@ def test_cli_rejects_missing_paths(tmp_path: Path) -> None:
 
 
 def test_cli_ignores_malformed_config(tmp_path: Path) -> None:
-    mod = _load_cli_module()
+    mod = load_script("render_selection_diagnostics")
     config_path = tmp_path / "config.json"
     config_path.write_text("{not valid json", encoding="utf-8")
 
@@ -166,7 +136,7 @@ def test_cli_ignores_malformed_config(tmp_path: Path) -> None:
 
 
 def test_cli_fit_dir_discovery(fit_dir: Path, tmp_path: Path) -> None:
-    mod = _load_cli_module()
+    mod = load_script("render_selection_diagnostics")
     exit_code = mod.main(
         [
             "--fit-dir",

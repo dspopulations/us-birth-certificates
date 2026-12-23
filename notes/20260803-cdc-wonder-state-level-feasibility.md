@@ -24,6 +24,8 @@ This was an August audit of available aggregate queries, suppression and the rep
 | State x year x race6 | 4,131 | 436 | 1,064 | 2,631 | 83.5% |
 | State x year x race6 x Hispanic | 12,393 | 516 | 1,697 | 10,180 | 74.5% |
 
+A second round of queries added maternal age and education:
+
 | Design | By-vars | Enumerated | Observed | Suppressed | Zero | Captured |
 | --- | --- | --- | --- | --- | --- | --- |
 | State x age band | 2 | 459 | 252 | 100 | 107 | 97.3% |
@@ -62,7 +64,7 @@ WONDER hides state counts from 1 to 9, and its [terms](https://wonder.cdc.gov/da
 
 - The state by year by race extract is removed. No code read it.
 - The state by race by Hispanic origin extract is replaced by five merged groups, the ones the analyses use. Each row gives the sum of the visible cells and the number of hidden cells.
-- State totals over all years are withheld for every state with a hidden year. Their status is `withheld`.
+- State totals over all years are withheld for every state with a hidden year. Their status is `withheld`, or `suppressed` where the total is itself from 1 to 9.
 - The national and state by year tables are unchanged.
 
 The [build script](../scripts/protect_wonder_tables.py) makes these tables from the raw extracts, which stay out of Git. It tests all the published tables together, along with national counts by maternal group. Each hidden count can still take at least five of the nine possible values, and most can take all nine. A test in the default suite repeats the check.

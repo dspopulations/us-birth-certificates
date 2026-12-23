@@ -1,37 +1,34 @@
-"""DS livebirths by year (1989-2024) from the previous prevalence/reduction model.
+"""DS livebirths by year from the previous prevalence/reduction model.
 
 Longer-term context for the 2016-2024 selection model. Reads the project's earlier
 ``prevalence_year`` (estimated true DS livebirth rate) and ``reduction_rate_year``
 tables plus per-year birth/recorded counts from ``us_births``, and plots estimated-true
-vs recorded DS livebirths by year. That earlier model is prevalence-based and spans
-1989-2024; its prevalence is held flat from 2018 (extrapolated), so 2019-2024 estimated
-counts move only with the declining birth total. Writes
-``notes/figures/previous_model_ds_by_year`` (png/svg/csv).
+vs recorded DS livebirths by year. That earlier model is prevalence-based and starts in
+1989. Its prevalence is held flat from 2018 (extrapolated), so later estimated counts
+move only with the birth total. Writes ``previous_model_ds_by_year`` (png/svg/csv).
 
 Usage:
-    python scripts/previous_model_yearly.py
+    uv run python scripts/previous_model_yearly.py [--output-dir DIR]
 """
 
-from __future__ import annotations  # noqa: I001
+from __future__ import annotations
 
-import dspopulations_us_birth_certificates.env_guard  # noqa: F401
+import argparse
+from pathlib import Path
 
-import os  # noqa: E402
+import duckdb
+import matplotlib.pyplot as plt
+from dse_research_utils.environment import setup
+from dse_research_utils.plot import styles
 
-import duckdb  # noqa: E402
-import matplotlib.pyplot as plt  # noqa: E402
-from dse_research_utils.environment import setup  # noqa: E402
-from dse_research_utils.plot import styles  # noqa: E402
-
-from dspopulations_us_birth_certificates.plot_colours import (  # noqa: E402
+from dspopulations_us_birth_certificates.paths import resolve_output_root
+from dspopulations_us_birth_certificates.plot_colours import (
     ESTIMATED_COLOUR,
     RECORDED_COLOUR,
     REDUCTION_COLOUR,
 )
-from dspopulations_us_birth_certificates.plot_utils import save_fig  # noqa: E402
+from dspopulations_us_birth_certificates.plot_utils import save_fig
 
-OUTPUT_DIR = "notes/figures"
-DB = "data/us_births.db"
 EXTRAP_FROM = 2018  # prevalence held flat from here in the previous model
 
 QUERY = """
@@ -49,10 +46,19 @@ ORDER BY t.year
 """
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--duckdb-path", type=Path, default=Path("data/us_births.db"))
+    ap.add_argument(
+        "--output-dir",
+        type=Path,
+        default=None,
+        help="Figure directory (default: figures/ under DSPOP_OUTPUT_ROOT or output/).",
+    )
+    ns = ap.parse_args(argv)
     setup.init_script()
-    os.makedirs(OUTPUT_DIR, exist_ok=True)
-    con = duckdb.connect(DB, read_only=True)
+    output_dir = ns.output_dir or resolve_output_root() / "figures"
+    con = duckdb.connect(str(ns.duckdb_path), read_only=True)
     df = con.execute(QUERY).fetchdf()
     con.close()
 
@@ -79,7 +85,8 @@ def main() -> int:
     ax1.set_ylabel("DS livebirths")
     ax1.set_ylim(0, None)
     ax1.set_title(
-        "DS livebirths and termination by year, 1989–2024 (previous prevalence model)"
+        f"DS livebirths and termination by year, {yr.min()}\N{EN DASH}{yr.max()} "
+        "(previous prevalence model)"
     )
     ax1.legend(fontsize=8, loc="lower right")
 
@@ -107,7 +114,7 @@ def main() -> int:
         fontsize=7,
         color=styles.TEXT_COLOUR,
     )
-    save_fig(fig, OUTPUT_DIR, "previous_model_ds_by_year", data=df)
+    save_fig(fig, str(output_dir), "previous_model_ds_by_year", data=df)
     plt.close(fig)
 
     peak = df.loc[df["est_ds_livebirths"].idxmax()]
@@ -121,7 +128,7 @@ def main() -> int:
     )
     sel = df[(df.year >= 2016) & (df.year <= 2024)]
     print(f"2016-2024 estimated-true total: {sel['est_ds_livebirths'].sum():,.0f}")
-    print(f"wrote previous_model_ds_by_year to {OUTPUT_DIR}/")
+    print(f"wrote previous_model_ds_by_year to {output_dir}/")
     return 0
 
 

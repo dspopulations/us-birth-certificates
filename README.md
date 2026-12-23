@@ -9,7 +9,7 @@
 
 # Down syndrome births in US birth certificate data
 
-This repository studies the numbers and characteristics of babies recorded with Down syndrome in US birth certificates from 1989 to 2024. It also estimates expected population counts under explicit assumptions about prenatal reduction and certificate recording.
+This repository studies the numbers and characteristics of babies recorded with Down syndrome in US birth certificates from 1989 to 2025. It also estimates expected population counts up to 2024, under explicit assumptions about prenatal reduction and certificate recording.
 
 > [!WARNING]
 > This study is in progress. Models and estimates are preliminary.

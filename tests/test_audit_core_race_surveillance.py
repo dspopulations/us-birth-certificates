@@ -2,10 +2,9 @@
 
 from __future__ import annotations
 
-import importlib.util
 import json
-import sys
 from pathlib import Path
+from typing import Any
 
 import duckdb
 import matplotlib
@@ -16,24 +15,15 @@ import xarray as xr
 
 from dspopulations_us_birth_certificates.data_utils import iter_rows
 
+from .script_loading import load_script
+
 matplotlib.use("Agg")
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SCRIPT_PATH = REPO_ROOT / "scripts" / "audit_core_race_surveillance.py"
 
 
-def _load_audit_module():
-    spec = importlib.util.spec_from_file_location(
-        "audit_core_race_surveillance_cli", SCRIPT_PATH
-    )
-    assert spec and spec.loader
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[spec.name] = module
-    spec.loader.exec_module(module)
-    return module
-
-
-AUDIT = _load_audit_module()
+AUDIT = load_script("audit_core_race_surveillance")
 
 YEARS = tuple(range(2016, 2025))
 SOURCE_YEARS = tuple(range(2014, 2025))
@@ -350,6 +340,38 @@ def test_load_fit_input_rejects_cached_summary_drift(tmp_path: Path) -> None:
         AUDIT.load_fit_input(run_dir)
 
 
+def test_a_later_fit_is_told_that_the_audit_is_frozen(tmp_path: Path) -> None:
+    """Fits saved since September name their expected counts differently."""
+    run_dir = tmp_path / "fit"
+    _write_fit(run_dir)
+    summary_path = run_dir / "summary.csv"
+    summary = pd.read_csv(summary_path, index_col=0)
+    renamed = {"true_count_total": "expected_ds_count_total"}
+    summary.rename(index=renamed).to_csv(summary_path)
+
+    with pytest.raises(ValueError, match="frozen to the August 2026") as error:
+        AUDIT.load_fit_input(run_dir)
+    assert AUDIT.PROTOCOL_PATH.name in str(error.value)
+    assert AUDIT.PROTOCOL_PATH.is_file()
+
+
+def test_default_output_follows_the_output_root(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    chosen: list[Path] = []
+
+    def fake_audit(**options: Any) -> tuple[dict[str, Path], dict[str, Any]]:
+        chosen.append(options["output_dir"])
+        return {}, {"decision_status": "", "calibration_eligible": False}
+
+    monkeypatch.setattr(AUDIT, "run_audit", fake_audit)
+    monkeypatch.setenv("DSPOP_OUTPUT_ROOT", str(tmp_path))
+    assert AUDIT.main(["--fit-dir", "fit"]) == 0
+    assert chosen[0].parent == (
+        tmp_path / "selection_core_reduction/audits/DSP004-race-surveillance"
+    )
+
+
 def test_race_cohort_query_preserves_endpoints_filters_and_mapping(
     tmp_path: Path,
 ) -> None:
@@ -377,7 +399,7 @@ def test_race_cohort_query_preserves_endpoints_filters_and_mapping(
     assert cells.loc[cells["maternal_age"] == 12, "N_cell"].sum() == 3
     assert cells.loc[cells["maternal_age"] == 50, "N_cell"].sum() == 2
 
-    with pytest.raises(ValueError, match="table identifier"):
+    with pytest.raises(ValueError, match="Invalid table name"):
         AUDIT.load_race_age_year_cells(
             db_path,
             year_range=(2016, 2016),

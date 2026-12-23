@@ -15,9 +15,8 @@ and should be run end-to-end before starting Phase 4 on real data.
 Why this test is marked ``slow``
 --------------------------------
 Meaningful coverage assessment needs at least a few hundred draws per
-chain to get stable quantile estimates. Locally this test takes a few
-minutes; CI does not install pymc (see plan §3.2) so running it there
-would add no value. Invoke with ``pytest -m slow`` to opt in.
+chain to get stable quantile estimates. The test takes a few minutes, so
+the default run leaves it out. Use ``pytest -m slow`` to run it.
 """
 
 from __future__ import annotations
@@ -25,21 +24,18 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-pytest.importorskip("pymc")
-pytest.importorskip("arviz")
-
-from dspopulations_us_birth_certificates.intervals import (  # noqa: E402
+from dspopulations_us_birth_certificates.intervals import (
     DEFAULT_HPDI_PROB,
     eti_quantiles,
     interval_label,
 )
-from dspopulations_us_birth_certificates.selection import (  # noqa: E402
+from dspopulations_us_birth_certificates.selection import (
     TrueParams,
     build_model,
     simulate_cells,
     variant_C_default,
 )
-from dspopulations_us_birth_certificates.selection.config import (  # noqa: E402
+from dspopulations_us_birth_certificates.selection.config import (
     NutsSampler,
 )
 

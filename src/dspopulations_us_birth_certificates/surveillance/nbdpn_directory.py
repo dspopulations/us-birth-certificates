@@ -475,13 +475,6 @@ def shared_page_profiles(
     return profiles
 
 
-def read_profile_page(path: Path, page: int) -> ProfilePage | None:
-    """Read one profile page (1-based) from a directory PDF."""
-    with pdfplumber.open(path) as pdf:
-        pdf_page = pdf.pages[page - 1]
-        return profile_from_words(page_words(pdf_page), page, float(pdf_page.width))
-
-
 _GEOGRAPHY_BY_KEY = {re.sub(r"\W", "", k.lower()): k for k in GEOGRAPHY_CODES}
 
 
@@ -1063,7 +1056,6 @@ __all__ = [
     "pregnancy_outcome_parts",
     "profile_from_words",
     "profile_row",
-    "read_profile_page",
     "rows_to_programmes",
     "shared_page_profiles",
     "shared_page_rows",

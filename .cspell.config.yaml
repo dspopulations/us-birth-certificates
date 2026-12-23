@@ -10,7 +10,7 @@ dictionaries:
     - en
 ignorePaths:
     - 'node_modules'
-    - 'config/**'
+    - 'config/spellcheck/**'
 patterns:
   - name: qmd_frontmatter
     pattern: |
@@ -46,12 +46,14 @@ patterns:
           [\s\S]*?
           ^\s*\$\$
       /gmx
+  # The group holds the fence alone. If it also held the line break or indent
+  # before the fence, the match could run past the end of the block.
   - name: markdown_code_block
     pattern: |
       /
-          ^(\s*`{3,}).*
+          ^[ \t]*(`{3,}).*
           [\s\S]*?
-          ^\1
+          ^[ \t]*\1
       /gmx
   - name: qmd_curly_braces
     pattern: |

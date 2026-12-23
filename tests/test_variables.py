@@ -1,125 +1,67 @@
-"""Tests for NVSS variable harmonisation across coding-boundary years.
-
-Targets the ``mrace_c`` (race) and ``mhisp_c`` (Hispanic origin) merge
-rules documented in ``previous/us-birth-certificates/data-preparation.md``.
-Cross-coding boundaries to pin down: 2002→2003 (ORRACEM → UMHISP),
-2013→2014 (MRACEREC → MBRACE / MRACE15 / MRACE6).
-"""
+"""The variable reference agrees with the reviewed CDC layouts."""
 
 from __future__ import annotations
 
-import numpy as np
-import pandas as pd
+import ast
+import inspect
+import re
 
-from dspopulations_us_birth_certificates.data_utils import map_mhisp, map_mrace
-from dspopulations_us_birth_certificates.variables import Variables as vars
+import pytest
 
-
-def _row(**kwargs) -> pd.Series:
-    """Build a row with NaN defaults and overrides from kwargs."""
-    all_cols = {
-        vars.MRACE: np.nan,
-        vars.MRACEREC: np.nan,
-        vars.MBRACE: np.nan,
-        vars.MRACE15: np.nan,
-        vars.ORRACEM: np.nan,
-        vars.UMHISP: np.nan,
-        vars.MHISP_R: np.nan,
-        vars.MHISPX: np.nan,
-    }
-    all_cols.update(kwargs)
-    return pd.Series(all_cols)
+from dspopulations_us_birth_certificates import variables
+from dspopulations_us_birth_certificates.ingest.layouts import load_layout
+from dspopulations_us_birth_certificates.ingest.years import FIRST_YEAR, LAST_YEAR
+from dspopulations_us_birth_certificates.variables import IMPORTED_VARS
 
 
-# ---- map_mrace -----------------------------------------------------------
+def _descriptions() -> dict[str, str]:
+    """The string below each column name, which Python does not keep at run time."""
+    tree = ast.parse(inspect.getsource(variables))
+    members = next(node for node in tree.body if isinstance(node, ast.ClassDef)).body
+    found = {}
+    for member, following in zip(members, members[1:], strict=False):
+        if (
+            isinstance(member, ast.Assign)
+            and isinstance(member.value, ast.Constant)
+            and isinstance(member.value.value, str)
+            and isinstance(following, ast.Expr)
+            and isinstance(following.value, ast.Constant)
+        ):
+            found[member.value.value] = " ".join(str(following.value.value).split())
+    return found
 
 
-def test_map_mrace_prefers_mrace15_when_available() -> None:
-    row = _row(**{vars.MRACE15: 2, vars.MRACEREC: 3, vars.MBRACE: 4, vars.MRACE: 1})
-    assert map_mrace(row) == 2
-
-
-def test_map_mrace_mrace15_high_codes_collapse_to_4() -> None:
-    # MRACE15 values 4..14 all map to the "Other" category (4).
-    for v in (4, 7, 10, 14):
-        assert map_mrace(_row(**{vars.MRACE15: v})) == 4
-
-
-def test_map_mrace_mrace15_multi_race_maps_to_5() -> None:
-    assert map_mrace(_row(**{vars.MRACE15: 15})) == 5
-
-
-def test_map_mrace_falls_back_to_mracerec() -> None:
-    # No MRACE15 → use MRACEREC.
-    row = _row(**{vars.MRACEREC: 3, vars.MBRACE: 2, vars.MRACE: 1})
-    assert map_mrace(row) == 3
-
-
-def test_map_mrace_falls_back_to_mbrace() -> None:
-    row = _row(**{vars.MBRACE: 2, vars.MRACE: 1})
-    assert map_mrace(row) == 2
-
-
-def test_map_mrace_mbrace_bridged_multi_race_maps_to_5() -> None:
-    for v in (21, 22, 23, 24):
-        assert map_mrace(_row(**{vars.MBRACE: v})) == 5
-
-
-def test_map_mrace_legacy_mrace_high_codes_collapse_to_4() -> None:
-    # MRACE values 4..78 all map to 4 in the legacy coding.
-    for v in (4, 20, 77, 78):
-        assert map_mrace(_row(**{vars.MRACE: v})) == 4
-
-
-def test_map_mrace_returns_nan_when_all_missing() -> None:
-    assert pd.isna(map_mrace(_row()))
-
-
-# ---- map_mhisp -----------------------------------------------------------
-
-
-def test_map_mhisp_prefers_mhispx_when_available() -> None:
-    # MHISPX is the newest column; it wins the fallback chain.
-    row = _row(
-        **{
-            vars.MHISPX: 2,
-            vars.MHISP_R: 3,
-            vars.UMHISP: 1,
-            vars.ORRACEM: 9,
-        }
+def _ranges(years: list[int]) -> str:
+    """Write 2004, 2006, 2007, 2008 as ``2004, 2006-2008``."""
+    groups: list[list[int]] = []
+    for year in years:
+        if groups and year == groups[-1][-1] + 1:
+            groups[-1].append(year)
+        else:
+            groups.append([year])
+    return (
+        ", ".join(
+            str(group[0]) if len(group) == 1 else f"{group[0]}-{group[-1]}"
+            for group in groups
+        )
+        or "none"
     )
-    assert map_mhisp(row) == 2
 
 
-def test_map_mhisp_mhispx_high_codes_collapse_to_4() -> None:
-    for v in (4, 5, 6):
-        assert map_mhisp(_row(**{vars.MHISPX: v})) == 4
+@pytest.fixture(scope="module")
+def imported_years() -> dict[str, str]:
+    years: dict[str, list[int]] = {name: [] for name in IMPORTED_VARS}
+    for year in range(FIRST_YEAR, LAST_YEAR + 1):
+        for field in load_layout(year).fields:
+            if field["status"] == "present" and field["name"] in years:
+                years[field["name"]].append(year)
+    return {name: _ranges(present) for name, present in years.items()}
 
 
-def test_map_mhisp_unknown_code_9_maps_to_5() -> None:
-    assert map_mhisp(_row(**{vars.MHISPX: 9})) == 5
-
-
-def test_map_mhisp_falls_back_to_mhisp_r() -> None:
-    row = _row(**{vars.MHISP_R: 1, vars.UMHISP: 2, vars.ORRACEM: 3})
-    assert map_mhisp(row) == 1
-
-
-def test_map_mhisp_falls_back_to_umhisp() -> None:
-    row = _row(**{vars.UMHISP: 3, vars.ORRACEM: 1})
-    assert map_mhisp(row) == 3
-
-
-def test_map_mhisp_orracem_non_hispanic_codes_become_zero() -> None:
-    # ORRACEM values 6-8 indicate "non-Hispanic" and should map to 0.
-    for v in (6, 7, 8):
-        assert map_mhisp(_row(**{vars.ORRACEM: v})) == 0
-
-
-def test_map_mhisp_orracem_hispanic_codes_preserved() -> None:
-    for v in (1, 2, 3):
-        assert map_mhisp(_row(**{vars.ORRACEM: v})) == v
-
-
-def test_map_mhisp_returns_nan_when_all_missing() -> None:
-    assert pd.isna(map_mhisp(_row()))
+def test_described_years_match_the_layouts(imported_years):
+    descriptions = _descriptions()
+    described = {}
+    for name in IMPORTED_VARS:
+        match = re.search(r" Years: ([^.]+)\.$", descriptions[name])
+        described[name] = match[1] if match else "not stated"
+    assert described == imported_years

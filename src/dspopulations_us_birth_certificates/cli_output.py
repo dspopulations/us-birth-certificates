@@ -1,29 +1,22 @@
-"""Pretty CLI output helpers for the us-birth-certificates pipelines.
+"""Console output for the project's commands.
 
-Historically this module implemented its own rich-based primitives
-(banner, section, kv_table, ...). Those primitives now live in
-:mod:`dse_research_utils.console` and are shared across DSE research
-projects. This module is now a shim over the shared implementation with
-US-BC-specific composers (fit/model/run config tables, LightGBM
-importance tables, Optuna study summary, artefact walker) kept local but
-built on the shared primitives.
+The primitives come from :mod:`dse_research_utils.console`. This module adds
+the tables that are specific to this project: run and model configuration,
+feature importance, Optuna studies and artefact lists.
 
-Public API is preserved — every name that callers in ``scripts/`` and
-``src/`` reach for still exists with the same signature.
-
-All helpers write to the shared console from
-``dse_research_utils.console.console.get_console()``; callers that want
-to capture output for tests should use
+All helpers write to the shared console. A test can capture their output with
 ``dse_research_utils.console.console.set_console``.
 """
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable, Mapping
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 from dse_research_utils.console.console import get_console, print_panel, print_table
 from dse_research_utils.console.format import format_value as _format_value
 from dse_research_utils.console.sections import (
@@ -37,15 +30,12 @@ from dse_research_utils.console.sections import (
 )
 from dse_research_utils.console.tables import key_value_table as _key_value_table
 from rich.box import SIMPLE_HEAVY
-from rich.console import Console
+from rich.markup import escape
 from rich.panel import Panel
 from rich.table import Table
 
-# Backwards-compatible module-level console handle. Anything that previously
-# did ``from dspopulations_us_birth_certificates.cli_output import console``
-# (or ``cli_output.console.print(...)``) continues to work and writes to the
-# shared singleton.
-console: Console = get_console()
+# The style tags that messages may use. Add a tag here before using it.
+_STYLE_TAG = re.compile(r"(\[/?(?:bold|blue|cyan)\])")
 
 
 # ---------------------------------------------------------------------------
@@ -68,26 +58,32 @@ def subsection(title: str) -> None:
     _subsection(title)
 
 
+def _styled(message: str) -> str:
+    """Keep the known style tags in ``message`` and escape other brackets.
+
+    Rich reads ``[usbc10]`` in a label or a path as a style tag and drops it,
+    and it raises an error for ``[/x]``.
+    """
+    parts = _STYLE_TAG.split(message)
+    parts[::2] = [escape(text) for text in parts[::2]]
+    return "".join(parts)
+
+
 def success(message: str) -> None:
-    get_console().print(f"[bold green][OK][/bold green] {message}")
+    get_console().print(f"[bold green][OK][/bold green] {_styled(message)}")
 
 
 def warning(message: str) -> None:
-    get_console().print(f"[bold yellow][!][/bold yellow] {message}")
+    get_console().print(f"[bold yellow][!][/bold yellow] {_styled(message)}")
 
 
 def info(message: str) -> None:
-    get_console().print(f"[dim]*[/dim] {message}")
+    get_console().print(f"[dim]*[/dim] {_styled(message)}")
 
 
 # ---------------------------------------------------------------------------
 # Table helpers
 # ---------------------------------------------------------------------------
-
-
-def _fmt(value: Any) -> str:
-    """Shared renderer for mixed config/metric values (delegates to shared format_value)."""
-    return _format_value(value)
 
 
 def kv_table(
@@ -96,14 +92,11 @@ def kv_table(
     *,
     key_header: str = "Setting",
     value_header: str = "Value",
-    key_style: str = "cyan",  # retained for API compatibility; unused
-    value_style: str = "white",  # retained for API compatibility; unused
 ) -> Table:
-    """Build a two-column key/value table suitable for config summaries."""
-    del key_style, value_style  # styling is centralised in the shared module
+    """Build a two-column key/value table. Keys, values and title are plain text."""
     return _key_value_table(
-        list(items),
-        title=title,
+        [(escape(str(key)), escape(_format_value(value))) for key, value in items],
+        title=escape(title),
         key_header=key_header,
         value_header=value_header,
     )
@@ -183,8 +176,6 @@ def print_run_config(run_config: Any) -> None:
         ("n_trials", getattr(run_config, "n_trials", None)),
         ("num_boost_round", getattr(run_config, "num_boost_round", None)),
         ("early_stopping_rounds", getattr(run_config, "early_stopping_rounds", None)),
-        ("cv_splits (reserved)", getattr(run_config, "cv_splits", None)),
-        ("cross_validation", "not implemented; single stratified split"),
         ("shap_mode", getattr(run_config, "shap_mode", None)),
         ("shap_subsample_size", getattr(run_config, "shap_subsample_size", None)),
         ("random_seed", getattr(run_config, "random_seed", None)),
@@ -192,11 +183,10 @@ def print_run_config(run_config: Any) -> None:
     print_table(kv_table("Run configuration", rows))
 
 
-def print_params(title: str, params: Mapping[str, Any], *, style: str = "cyan") -> None:
+def print_params(title: str, params: Mapping[str, Any]) -> None:
     """Pretty-print a parameter dict (e.g. best Optuna params)."""
-    del style  # styling centralised in the shared module; kept for API compatibility
     if not params:
-        get_console().print(f"[dim]{title}: (none)[/dim]")
+        get_console().print(f"[dim]{escape(title)}: (none)[/dim]")
         return
     print_table(kv_table(title, sorted(params.items())))
 
@@ -235,11 +225,6 @@ def print_split_summary(
     y_valid,
 ) -> None:
     """Single table showing train/valid row counts, positives, and rates."""
-
-    def _rate(y) -> float:
-        n = len(y)
-        return float(sum(y)) / n if n else 0.0
-
     table = Table(
         title="Train / valid split",
         title_style="bold",
@@ -251,10 +236,9 @@ def print_split_summary(
     table.add_column("Positives", justify="right")
     table.add_column("Rate", justify="right")
     for label, X, y in (("train", X_train, y_train), ("valid", X_valid, y_valid)):
-        n = len(X)
-        pos = int(sum(y))
-        rate = _rate(y)
-        table.add_row(label, f"{n:,}", f"{pos:,}", f"{rate * 100:.3f}%")
+        positives = int(np.asarray(y).sum())
+        rate = positives / len(y) if len(y) else 0.0
+        table.add_row(label, f"{len(X):,}", f"{positives:,}", f"{rate * 100:.3f}%")
     print_table(table)
 
 
@@ -384,12 +368,6 @@ def print_shap_importance(df, *, n: int = 15) -> None:
 # ---------------------------------------------------------------------------
 
 
-def print_optuna_search_space(space: Mapping[str, Any]) -> None:
-    """Best-effort summary of a hyperparameter search space dict."""
-    rows = list(sorted(space.items()))
-    print_table(kv_table("LightGBM search space", rows, key_header="Param"))
-
-
 def print_optuna_summary(study: Any, *, n_top: int = 10) -> None:
     """Summarise a completed Optuna study: best value, best params, top trials."""
     try:
@@ -439,11 +417,11 @@ def print_optuna_summary(study: Any, *, n_top: int = 10) -> None:
             table.add_row(
                 str(t.number),
                 f"{t.value:.6f}" if t.value is not None else "-",
-                _fmt(p.get("learning_rate")),
-                _fmt(p.get("num_leaves")),
-                _fmt(p.get("min_data_in_leaf")),
-                _fmt(p.get("feature_fraction")),
-                _fmt(p.get("bagging_fraction")),
+                _format_value(p.get("learning_rate")),
+                _format_value(p.get("num_leaves")),
+                _format_value(p.get("min_data_in_leaf")),
+                _format_value(p.get("feature_fraction")),
+                _format_value(p.get("bagging_fraction")),
             )
         print_table(table)
 
@@ -470,7 +448,7 @@ def print_artefact_summary(output_dir: Path) -> None:
         by_suffix.setdefault(suffix, []).append(path)
 
     table = Table(
-        title=f"Artefacts in {output_dir}",
+        title=escape(f"Artefacts in {output_dir}"),
         title_style="bold",
         box=SIMPLE_HEAVY,
         header_style="bold magenta",
@@ -481,13 +459,12 @@ def print_artefact_summary(output_dir: Path) -> None:
     for suffix in sorted(by_suffix):
         paths = by_suffix[suffix]
         rels = [str(p.relative_to(output_dir)) for p in paths]
-        table.add_row(suffix, str(len(paths)), ", ".join(rels))
+        table.add_row(suffix, str(len(paths)), escape(", ".join(rels)))
     print_table(table)
 
 
 __all__ = [
     "banner",
-    "console",
     "info",
     "kv_table",
     "print_artefact_summary",
@@ -497,7 +474,6 @@ __all__ = [
     "print_kv",
     "print_metrics_table",
     "print_model_config",
-    "print_optuna_search_space",
     "print_optuna_summary",
     "print_params",
     "print_grouped_permutation_importance",

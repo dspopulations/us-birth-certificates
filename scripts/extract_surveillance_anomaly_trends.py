@@ -1,6 +1,6 @@
-"""AI-assisted documentation revision by Codex (GPT-6).
+"""Fit Texas surveillance trends for the DSP010 control-condition table.
 
-Fit Texas surveillance trends for the DSP010 control-condition table.
+AI-assisted documentation revision by Codex (GPT-6).
 
 Extracts annual counts and rates from Texas Birth Defects Registry Table 2A and
 fits quasi-Poisson log-linear trends. Breakpoint and dispersion diagnostics decide
@@ -21,10 +21,7 @@ trend research note for the window choices and limitations.
 from __future__ import annotations
 
 import argparse
-import re
 import sys
-import xml.etree.ElementTree as ET
-import zipfile
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -33,7 +30,8 @@ import numpy as np
 import pandas as pd
 from dse_research_utils.environment.setup import init_script
 
-NS = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
+from dspopulations_us_birth_certificates.file_io import write_csv
+from dspopulations_us_birth_certificates.surveillance.tx_tbdr import read_table_2a
 
 DEFAULT_WORKBOOK = Path("data/1999-2022-tbdr-2-prevbyyear.xlsx")
 WORKBOOK_URL = (
@@ -147,17 +145,6 @@ DEFAULT_WONDER_STATE = "Texas"
 MAX_DENOMINATOR_DRIFT = 0.01
 
 
-def _column_index(ref: str) -> int:
-    """Translate a spreadsheet cell reference's column letters to a 0-based index."""
-    letters = re.match(r"[A-Z]+", ref)
-    if letters is None:
-        raise ValueError(f"unparseable cell reference: {ref!r}")
-    index = 0
-    for char in letters.group(0):
-        index = index * 26 + (ord(char) - 64)
-    return index - 1
-
-
 @dataclass
 class Findings:
     """Everything the run wants to tell the reader rather than fix behind their back."""
@@ -179,53 +166,19 @@ class Findings:
 
 
 def read_single_year_sheet(path: Path) -> dict[str, dict[int, tuple[int, float]]]:
-    """Parse Table 2A into ``{defect label: {year: (cases, rate per 10,000)}}``.
+    """Return ``{defect label: {year: (cases, rate per 10,000)}}`` from Table 2A.
 
-    Read with the standard library only, so the canonical environment needs no Excel
-    dependency.  Long defect blocks repeat their label when the printed table
-    breaks across a page, so the label is carried forward and repeated blocks merge.
+    Leaves out years with a suppressed count or no rate. ``build_series_frame``
+    reports those that affect a condition.
     """
-    with zipfile.ZipFile(path) as archive:
-        shared = [
-            "".join(node.text or "" for node in item.iter(f"{NS}t"))
-            for item in ET.fromstring(archive.read("xl/sharedStrings.xml")).iter(
-                f"{NS}si"
-            )
-        ]
-        sheet = ET.fromstring(archive.read("xl/worksheets/sheet1.xml"))
-
-    rows: dict[int, dict[int, str]] = {}
-    for row in sheet.iter(f"{NS}row"):
-        cells: dict[int, str] = {}
-        for cell in row.iter(f"{NS}c"):
-            value = cell.find(f"{NS}v")
-            if value is None or value.text is None:
-                continue
-            text = (
-                shared[int(value.text)] if cell.attrib.get("t") == "s" else value.text
-            )
-            cells[_column_index(cell.attrib["r"])] = text.strip()
-        if cells:
-            rows[int(row.attrib["r"])] = cells
-
-    series: dict[str, dict[int, tuple[int, float]]] = {}
-    label: str | None = None
-    for index in sorted(rows):
-        cells = rows[index]
-        # A label with no year beside it is a body-system heading, not a defect.
-        if 0 in cells and 1 not in cells:
-            label = None
-            continue
-        if 0 in cells and 1 in cells:
-            label = " ".join(cells[0].split())
-        if label is None or not {1, 2, 3} <= cells.keys():
-            continue
-        try:
-            year = int(cells[1])
-        except ValueError:
-            continue
-        series.setdefault(label, {})[year] = (int(cells[2]), float(cells[3]))
-    return series
+    return {
+        label: {
+            year: (cases, rate)
+            for year, (cases, rate, _, _) in block.items()
+            if cases is not None and rate is not None
+        }
+        for label, block in read_table_2a(path).items()
+    }
 
 
 def derive_denominators(
@@ -408,16 +361,22 @@ def build_series_frame(
     male_births: dict[int, float],
     findings: Findings,
 ) -> pd.DataFrame:
-    """Collapse the TBDR blocks onto our condition codes, one row per condition-year."""
+    """Collapse the TBDR blocks onto our condition codes, one row per condition-year.
+
+    A year of the table is reported as missing for a condition when one of its
+    labels, or the denominator, has no value.
+    """
+    all_years = sorted({year for block in series.values() for year in block})
     records: list[dict[str, Any]] = []
     for condition, labels in {**CONDITION_LABELS, **REFERENCE_LABELS}.items():
         missing = [label for label in labels if label not in series]
         if missing:
             raise ValueError(f"{condition}: workbook has no block for {missing}")
-        years = sorted(set.intersection(*(set(series[label]) for label in labels)))
         denominators = male_births if condition in MALE_DENOMINATOR else live_births
-        for year in years:
-            if year not in denominators:
+        for year in all_years:
+            if year not in denominators or any(
+                year not in series[label] for label in labels
+            ):
                 findings.missing_years.append({"condition": condition, "year": year})
                 continue
             cases = sum(series[label][year][0] for label in labels)
@@ -671,7 +630,7 @@ def report(
             print(f"  {note}")
     if findings.missing_years:
         print(
-            f"\n== {len(findings.missing_years)} condition-years dropped for a missing denominator =="
+            f"\n== {len(findings.missing_years)} condition-years dropped for a missing count or denominator =="
         )
 
 
@@ -767,7 +726,6 @@ def main(argv: list[str] | None = None) -> int:
     pinned = build_pinned_conditions(args.conditions_csv, trends, "primary")
     report(trends, cross_check, findings, "primary")
 
-    args.output_root.mkdir(parents=True, exist_ok=True)
     outputs = {
         "us-births-anomaly-surveillance-trends.csv": trends,
         "us-births-anomaly-panel-conditions-pinned.csv": pinned,
@@ -776,16 +734,15 @@ def main(argv: list[str] | None = None) -> int:
         "denominator_cross_check.csv": denominator_check,
     }
     for name, table in outputs.items():
-        table.to_csv(args.output_root / name, index=False)
+        write_csv(table, args.output_root / name)
     print(f"\nwrote {len(outputs)} files to {args.output_root}")
 
     if not args.no_install:
-        args.data_root.mkdir(parents=True, exist_ok=True)
         for name in (
             "us-births-anomaly-surveillance-trends.csv",
             "us-births-anomaly-panel-conditions-pinned.csv",
         ):
-            outputs[name].to_csv(args.data_root / name, index=False)
+            write_csv(outputs[name], args.data_root / name)
         print(f"installed the two model-facing files into {args.data_root}")
 
     if args.strict and findings.has_discrepancies:

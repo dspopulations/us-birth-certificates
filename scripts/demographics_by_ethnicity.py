@@ -25,6 +25,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import xarray as xr
+from dse_research_utils.environment.setup import init_script
 
 from dspopulations_us_birth_certificates.intervals import equal_tail_interval
 from dspopulations_us_birth_certificates.selection import (
@@ -59,6 +60,7 @@ def main(argv: list[str] | None = None) -> int:
         "--variant", default="C", help="variant to auto-pick latest of (default C)"
     )
     ns = ap.parse_args(argv)
+    init_script()
 
     fit_dir = Path(ns.fit_dir) if ns.fit_dir else latest_fit_dir(ns.variant)
     print(f"fit: {fit_dir}\n")
@@ -142,9 +144,10 @@ def main(argv: list[str] | None = None) -> int:
     print("=== DS by ethnicity ===")
     print(df.to_string(index=False, float_format=fmt))
     print(
-        "\nreduction_crude reflects each group's own age mix; reduction_agestd "
-        "re-weights every\ngroup to the national maternal-age distribution, so it "
-        "isolates the race effect net of age."
+        "\nreduction_crude reflects each group's own age mix. reduction_agestd "
+        "gives every group\nthe national maternal-age distribution, so differences "
+        "in age mix drop out. What remains\ndepends on the fitted model and its "
+        "priors. It is not a causal effect of race."
     )
 
     print("\n=== Maternal-age distribution by ethnicity (fraction of births) ===")

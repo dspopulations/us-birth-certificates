@@ -21,6 +21,7 @@ AI-assisted module by Claude Code (Opus 5.6).
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -66,10 +67,13 @@ BIRTH_COUNT_COLUMNS: frozenset[str] = frozenset(
         "missing",
         "n",
         "n_positive",
+        "n_training",
         "no",
         "observed",
         "occurrence",
         "pending",
+        "pm_absent",
+        "pm_present",
         "r",
         "rec_absent",
         "rec_present",
@@ -85,8 +89,137 @@ BIRTH_COUNT_COLUMNS: frozenset[str] = frozenset(
         "wonder_resident_recorded",
     }
 )
-# A count and a part of it. Their difference is a count too.
-COUNT_PARTS: tuple[tuple[str, str], ...] = (
+# Columns of whole numbers in tracked tables that count no births, by reason. Add
+# a name only when it can mean nothing else. If a name could be a count in some
+# other table, exempt it for one table through ``small_cells(not_counts=...)``.
+NOT_BIRTH_COUNTS: dict[str, frozenset[str]] = {
+    "years, months and ages": frozenset(
+        {
+            "age_band",
+            "age_from",
+            "age_stratum",
+            "age_to",
+            "break_year",
+            "end_month",
+            "first_year",
+            "last_year",
+            "maternal_age",
+            "month",
+            "months",
+            "n_year",
+            "period_end",
+            "period_start",
+            "period_years",
+            "shared_years",
+            "state_years",
+            "stratum",
+            "year",
+            "years",
+        }
+    ),
+    "codes, positions and flags": frozenset(
+        {
+            "age_band_idx",
+            "age_idx",
+            "group_1_code",
+            "group_2_code",
+            "mracehisp_c",
+            "pdf_page",
+            "race_code",
+            "race_idx",
+            "revised",
+            "scenario_order",
+            "state_code",
+            "state_idx",
+            "year_idx",
+        }
+    ),
+    "numbers of strata, table cells, states, programmes or their periods": frozenset(
+        {
+            "age_band_cells",
+            "age_band_coverage_count",
+            "age_year_cells",
+            "age_year_coverage_count",
+            "certificate_cells_hidden",
+            "certificate_cells_zero",
+            "fitted_windows",
+            "hidden_cells",
+            "main_windows",
+            "programmes",
+            "programmes_with_two_windows",
+            "states",
+            "states_with_certificate_count",
+            "strata_weight_used",
+            "suppressed_cells",
+            "visible_cells",
+            "windows",
+            "windows_sharing_years",
+            "with_terminations",
+            "zero_case_strata",
+        }
+    ),
+    "settings and results of tests, samplers and classifiers": frozenset(
+        {
+            "bin",
+            "bins",
+            "chain",
+            "chains",
+            "data_seed",
+            "df",
+            "divergences",
+            "draws",
+            "exceedances",
+            "exit_code",
+            "fold",
+            "max_treedepth_hits",
+            "min_ess_bulk",
+            "multiplier",
+            "params_bagging_freq",
+            "params_min_data_in_leaf",
+            "params_num_leaves",
+            "prior_global_sigma_logit",
+            "prior_seed",
+            "prior_sigma_logit",
+            "random_seed",
+            "reduction_calibration_shift_odds_multiplier",
+            "repetitions",
+            "residual_df",
+            "sampler_seed",
+            "seconds",
+            "seed",
+            "selected_rounds",
+            "simulation",
+            "simulations",
+            "tune",
+            "yearly_vs_linear_df",
+        }
+    ),
+    "file records and bytes in checks of the import": frozenset(
+        {
+            "baseline_rows",
+            "candidate_only",
+            "comparison_peak_rss_bytes",
+            "database_bytes",
+            "import_peak_rss_bytes",
+            "source_columns_checked",
+        }
+    ),
+    "model estimates": frozenset({"predicted_hi", "predicted_lo"}),
+    "counts from other sources, which have their own terms": frozenset(
+        {
+            "cases_ci95_lower",
+            "cases_ci95_upper",
+            "estimated_us_annual_cases",
+            "late_cases",
+            "registry_hi95",
+            "surveillance_cases",
+            "surveillance_live_births",
+        }
+    ),
+}
+_NOT_COUNTS = frozenset().union(*NOT_BIRTH_COUNTS.values())
+# A count and one or more parts of it. What the parts leave is a count too.
+COUNT_PARTS: tuple[tuple[str, ...], ...] = (
     ("births", "known"),
     ("births", "known_births"),
     ("births", "unknown"),
@@ -121,7 +254,21 @@ COUNT_PARTS: tuple[tuple[str, str], ...] = (
     ("certificate_births", "certificate_cases"),
     ("certificate_live_births", "certificate_cases"),
     ("wonder_resident_births", "wonder_resident_recorded"),
+    ("births", "known", "unknown"),
+    ("births", "denominator", "unknown"),
+    ("births", "recorded", "no"),
+    ("births", "recorded", "unknown"),
+    ("births", "recorded", "no", "unknown"),
+    ("births", "confirmed", "pending"),
+    ("births", "confirmed", "pending", "no"),
+    ("births", "confirmed", "pending", "unknown"),
+    ("births", "confirmed", "pending", "no", "unknown"),
+    ("known", "confirmed", "pending"),
+    ("denominator", "confirmed", "pending"),
 )
+# A whole number as a table may print it, such as ``1,234``, ``<10`` or ``7*``.
+_NUMBER_START = r"[-<≤~]?\s*\d"
+_WHOLE_NUMBER = r"[-<≤~]?\s*\d[\d,]*(?:\.0*)?\s*[*†]?(?:\s*\(.*\))?"
 
 NATIONAL_YEAR = Path("data/us-births-wonder-national-year-2016-2024.csv")
 STATE_YEAR = Path("data/us-births-wonder-state-year-2016-2024.csv")
@@ -165,27 +312,55 @@ RACE_GROUP_COLUMNS: tuple[str, ...] = (
 )
 
 
-def small_cells(frame: pd.DataFrame) -> dict[str, int]:
+def _holds_whole_numbers(values: pd.Series) -> bool:
+    """Whether the numbers in a column are all whole, and not all 0."""
+    if pd.api.types.is_bool_dtype(values):
+        return False
+    text = values.dropna().astype(str).str.strip()
+    numbers = text[text.str.match(_NUMBER_START)]
+    whole = numbers.str.fullmatch(_WHOLE_NUMBER)
+    return bool(whole.all() and numbers.str.contains("[1-9]").any())
+
+
+def small_cells(
+    frame: pd.DataFrame, *, not_counts: Collection[str] = ()
+) -> dict[str, int]:
     """Number of cells that break the rule in each count column of a table.
 
     A cell breaks it when it holds a count from 1 to 9. A column that gives a
     small count when taken from another is named by both, such as ``recorded -
     confirmed``. Text with a digit, such as ``<10``, cannot be checked, so it
-    counts too, under a name such as ``births (text)``. The result is empty
-    when the table meets the rule by itself. A column with any other name is
-    not read, and the table is not compared with any other.
+    counts too, under a name such as ``births (text)``.
+
+    A column of whole numbers must be in ``BIRTH_COUNT_COLUMNS`` or in
+    ``NOT_BIRTH_COUNTS``. Any other is reported, such as ``n_births (not
+    recognised)``. So are two columns whose names differ only in case or in
+    outer spaces. ``not_counts`` names columns, in lower case, that count no
+    births in this table.
+
+    The result is empty when the table meets the rule by itself. The function
+    does not see a column that mixes whole numbers with decimals, a count that a
+    rate and its denominator give back, a total row less its parts, or what
+    another table reveals.
     """
+    names = [str(name).strip("\ufeff \t\r\n").lower() for name in frame.columns]
     counts: dict[str, pd.Series] = {}
     found: dict[str, int] = {}
-    for name in frame.columns:
-        key = str(name).lower()
-        if key in BIRTH_COUNT_COLUMNS:
-            counts[key] = pd.to_numeric(frame[name], errors="coerce")
-            unread = frame.loc[counts[key].isna(), name].dropna().astype(str)
+    for position, key in enumerate(names):
+        column = frame.iloc[:, position]
+        if names.count(key) > 1:
+            found[f"{key} (repeated name)"] = names.count(key)
+        elif key in BIRTH_COUNT_COLUMNS:
+            counts[key] = pd.to_numeric(column, errors="coerce")
+            unread = column[counts[key].isna()].dropna().astype(str)
             found[f"{key} (text)"] = int(unread.str.contains(r"\d").sum())
-    for whole, part in COUNT_PARTS:
-        if whole in counts and part in counts:
-            counts[f"{whole} - {part}"] = counts[whole] - counts[part]
+        elif key not in _NOT_COUNTS and key not in not_counts:
+            if _holds_whole_numbers(column):
+                found[f"{key} (not recognised)"] = int(column.notna().sum())
+    for whole, *parts in COUNT_PARTS:
+        if counts.keys() >= {whole, *parts}:
+            left = counts[whole] - sum(counts[part] for part in parts)
+            counts[" - ".join((whole, *parts))] = left.abs()
     for name, values in counts.items():
         found[name] = int(values.between(HIDDEN_LOW, HIDDEN_HIGH).sum())
     return {name: number for name, number in found.items() if number}

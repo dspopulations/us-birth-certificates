@@ -18,6 +18,10 @@ format:
 ---
 
 ::: {.callout-note title="AI-assisted"}
+AI-assisted revision by Claude Code (Opus 5.6).
+:::
+
+::: {.callout-note title="AI-assisted"}
 AI-assisted revision by Codex (GPT-6).
 :::
 
@@ -47,7 +51,7 @@ Drafted by a LLM-based AI tool (Codex/GPT-5).
 
 This report summarises a fit of the three-stage Bayesian selection
 model for recorded Down-syndrome livebirth ascertainment in U.S. birth
-certificate data (2016–2024). The model decomposes observed recording
+certificate data. The model decomposes observed recording
 into:
 
 $$
@@ -78,10 +82,23 @@ from pathlib import Path
 
 import pandas as pd
 from dspopulations_us_birth_certificates.report_readers import read_csv_artefact, read_json_artefact
-from IPython.display import Image, Markdown
+from IPython.display import Image, Markdown, display
 
 config = read_json_artefact(Path("config.json"))
 run_config = read_json_artefact(Path("run_config.json"))
+validation_path = Path("validation.json")
+validation = (
+    read_json_artefact(validation_path)
+    if validation_path.is_file()
+    else {"status": "unvalidated_legacy", "failures": ["No saved validation"]}
+)
+status = validation.get("status", "unvalidated")
+display(Markdown({
+    "passed": "**Numerical validation passed. Scientific interpretation remains conditional.**",
+    "prior_only": "**PRIOR-ONLY RUN. It holds no posterior estimates.**",
+}.get(status, "**UNVALIDATED FIT. Do not cite these estimates as validated results.**")))
+if validation.get("failures"):
+    display(Markdown("\n".join("- " + value for value in validation["failures"])))
 ```
 
 ```{python}
@@ -110,9 +127,9 @@ Births within the year range with known `down_ind`, `mage_c`, and the
 required covariates are aggregated into cells keyed on year × age band
 × race × education × payer × preterm × CCHD × NICU × assisted-
 ventilation. A state/region column is not available in the project
-DuckDB, so year effects on termination are modelled as a single
-national trend term (`eta_term_year`) rather than a state-level
-contrast.
+DuckDB, so year effects on termination are national: one offset for
+each year (`eta_term_year`), with no trend between years and no
+state-level contrast.
 
 ```{python}
 # | echo: false
@@ -143,22 +160,29 @@ pd.DataFrame(
 
 ```{python}
 # | echo: false
+convergence = validation.get("convergence")
 summary_path = Path("summary.csv")
-convergence_path = Path("convergence_summary.csv")
-if summary_path.exists():
+if convergence is not None:
+    max_rhat, min_ess = convergence["max_rhat"], convergence["min_ess"]
+elif summary_path.exists():
     summary = read_csv_artefact(summary_path, index_col=0)
-    rhat_col = "r_hat" if "r_hat" in summary.columns else "rhat"
-    max_rhat = summary[rhat_col].max() if rhat_col in summary.columns else float("nan")
-    ess_cols = [c for c in ("ess_bulk", "ess_tail") if c in summary.columns]
-    min_ess = summary[ess_cols].min().min() if ess_cols else float("nan")
-    Markdown(
-        f"- **max R̂**: {max_rhat:.4f} (target < 1.01)\n"
-        f"- **min ESS**: {min_ess:.0f} (target ≥ 400)"
-    )
-elif convergence_path.exists():
-    Markdown("*(see `convergence_summary.csv`)*")
+    max_rhat = summary["r_hat"].max()
+    min_ess = summary[["ess_bulk", "ess_tail"]].min().min()
+if convergence is not None or summary_path.exists():
+    # validation.json holds null for a diagnostic that is not finite.
+    rhat_text = "undefined" if max_rhat is None else f"{max_rhat:.4f}"
+    ess_text = "undefined" if min_ess is None else f"{min_ess:.0f}"
+    lines = [
+        f"- **max R̂**: {rhat_text} (target < 1.01)",
+        f"- **min ESS**: {ess_text} (target ≥ 400)",
+    ]
+    if "divergences" in validation:
+        lines.append(f"- **divergences**: {validation['divergences']} (target 0)")
+    display(Markdown("\n".join(lines)))
+elif status == "prior_only":
+    display(Markdown("*Prior-only run. There is no posterior to check.*"))
 else:
-    Markdown("*(prior-only run, no posterior convergence summary available)*")
+    display(Markdown("*No convergence summary was saved.*"))
 ```
 
 ## Age curve, pinned Stage 1 anchor
@@ -261,10 +285,9 @@ Their true-case weights therefore do not supply a validated estimate of co-occur
 conditions among missed DS births. An external all-heart-defect prevalence also
 does not match the narrower cyanotic-heart-disease checkbox.
 
-The older race-decomposition output subtracts expected recorded flags from expected
-true cases. With false-positive flags, that is not the expected number of missed
-true cases, which is `sum(N * p_true * (1 - s))`. The old plot and subgroup shares
-are omitted here until their accounting and clinical interpretation are corrected.
+This report gives no count of unrecorded cases by race. The expected number of true
+cases without a flag is `sum(N * p_true * (1 - s))`. Expected true cases less expected
+flags is not that number, because some flags are false positives.
 
 The [co-occurrence note](https://github.com/dspopulations/us-birth-certificates/blob/main/notes/20260622-predictors-bayesian-model.md)
 describes a sensitivity formula that needs a supplied within-DS recording ratio.
@@ -272,9 +295,11 @@ It does not provide an independently validated population rate.
 
 ## Posterior predictive checks
 
-Observed vs predicted recorded DS counts aggregated by stratum. The
-posterior predictive bars should bracket the observed points (round
-markers); systematic misses in any stratum indicate missing structure.
+Observed and replicated recorded DS counts, by stratum. The replicated
+counts are posterior predictive draws, so their intervals include binomial
+noise as well as parameter uncertainty. About 89% of the observed points
+(round markers) should fall inside the 89% intervals. A run of misses in
+one stratum indicates missing structure.
 
 ```{python}
 # | echo: false
@@ -297,17 +322,18 @@ import arviz as az
 from dspopulations_us_birth_certificates.intervals import equal_tail_interval
 
 idata = az.from_netcdf("idata.nc")
-cells_full = pd.read_parquet("cells.parquet")
-N = cells_full["N_cell"].to_numpy(dtype=float)
-p_ds_lb = np.asarray(idata.posterior["p_ds_lb"].values)
-true_counts_draws = (p_ds_lb * N[None, None, :]).sum(axis=-1)
-total_true_lo, total_true_hi = equal_tail_interval(true_counts_draws)
-pd.DataFrame({
-    "quantity": ["Expected true DS livebirth total"],
-    "mean": [float(true_counts_draws.mean())],
-    "lo89": [float(total_true_lo)],
-    "hi89": [float(total_true_hi)],
-}).set_index("quantity")
+if "posterior" in idata.children:
+    N = cells["N_cell"].to_numpy(dtype=float)
+    true_counts_draws = np.asarray(idata.posterior["p_ds_lb"].values) @ N
+    total_true_lo, total_true_hi = equal_tail_interval(true_counts_draws)
+    display(pd.DataFrame({
+        "quantity": ["Expected true DS livebirth total"],
+        "mean": [float(true_counts_draws.mean())],
+        "lo89": [float(total_true_lo)],
+        "hi89": [float(total_true_hi)],
+    }).set_index("quantity"))
+else:
+    display(Markdown("*Prior-only run. There is no posterior total.*"))
 ```
 
 ## Classifier comparison and remaining limits

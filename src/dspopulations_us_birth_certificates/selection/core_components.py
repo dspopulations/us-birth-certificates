@@ -272,8 +272,9 @@ def build_panel_offset(
 
     # Uncentred condition trends allow their mean to differ from zero. That
     # mean remains confounded with the common trajectory, so their priors affect
-    # its interpretation and uncertainty. A sum-to-zero alternative would define
-    # a different common estimand. Historical comparisons are in the DSP010 note.
+    # its interpretation and uncertainty. A sum-to-zero alternative would assert
+    # that the trends average exactly to the shared factor. The controls disagree,
+    # so that would understate the uncertainty of the common change.
     condition_trend_scale = pm.HalfNormal(
         "panel_condition_trend_scale", sigma=panel_condition_trend_sigma
     )
@@ -431,8 +432,8 @@ def build_recording(
     s_logit_year = (
         s_logit if s_year_logit_offset is None else s_logit + s_year_logit_offset
     )
-    # Keep the undrifted, unpanelled graph byte-identical to what it was before
-    # either existed, so a zero drift sigma reproduces the parent model exactly.
+    # Without an offset, build the parent model's graph rather than adding zeros,
+    # so a zero drift sigma reproduces the parent exactly.
     recording_s_year_value = (
         pt.ones((n_year,)) * recording_s
         if s_year_logit_offset is None

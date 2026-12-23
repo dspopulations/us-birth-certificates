@@ -19,34 +19,33 @@ The published table content is unchanged.
 
 from __future__ import annotations
 
-import hashlib
 import json
 import re
-import ssl
-import time
-import urllib.error
-import urllib.request
 from dataclasses import dataclass
-from datetime import UTC, datetime
 from pathlib import Path
 
-import truststore
-
-from dspopulations_us_birth_certificates.file_io import write_atomically
-from dspopulations_us_birth_certificates.ingest.layouts import sha256
-from dspopulations_us_birth_certificates.ingest.sources import download, save_json
+from dspopulations_us_birth_certificates.ingest.sources import download
 
 DEFAULT_MANIFEST_DIR = Path("config/surveillance/sources")
 DEFAULT_RAW_ROOT = Path("data/raw/surveillance")
 # Some publishers refuse urllib's default user agent. This generic name
 # identifies no person or project.
 REQUEST_HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; research-data-client)"}
-NORMALISERS = frozenset({"none", "strip_cdn_script"})
+# The largest reviewed file is about 7 MB.
+MAX_SOURCE_BYTES = 64 * 1024**2
 # Cloudflare appends a script carrying a per-request token to HTML responses.
 _CDN_SCRIPT = re.compile(
     rb"<script>(?:(?!</script>).)*?/cdn-cgi/challenge-platform/(?:(?!</script>).)*?</script>",
     re.S,
 )
+
+
+def strip_cdn_script(data: bytes) -> bytes:
+    """Remove the per-request CDN script from an HTML response."""
+    return _CDN_SCRIPT.sub(b"", data)
+
+
+NORMALISERS = {"none": None, "strip_cdn_script": strip_cdn_script}
 
 
 @dataclass(frozen=True)
@@ -136,63 +135,18 @@ def sources_by_family(
     return [s for s in load_sources(manifest_dir) if s.family == family]
 
 
-def strip_cdn_script(data: bytes) -> bytes:
-    """Remove the per-request CDN script from an HTML response."""
-    return _CDN_SCRIPT.sub(b"", data)
-
-
 def fetch(source: Source, raw_root: Path = DEFAULT_RAW_ROOT) -> Path:
     """Download a source if it is not cached; verify its hash either way."""
     destination = source.path(raw_root)
-    if source.normalise == "none":
-        download(source.url, destination, source.sha256, headers=REQUEST_HEADERS)
-    else:
-        _download_normalised(source, destination)
+    download(
+        source.url,
+        destination,
+        source.sha256,
+        headers=REQUEST_HEADERS,
+        normalise=NORMALISERS[source.normalise],
+        max_bytes=MAX_SOURCE_BYTES,
+    )
     return destination
-
-
-def _download_normalised(source: Source, destination: Path, attempts: int = 3) -> None:
-    """Download, normalise and hash a page that varies between requests."""
-    if not source.url.startswith("https://"):
-        raise ValueError("Source downloads require HTTPS")
-    if destination.exists():
-        if sha256(destination) != source.sha256:
-            raise ValueError(f"Cached source hash differs: {destination}")
-        return
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    context = truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
-    request = urllib.request.Request(source.url, headers=REQUEST_HEADERS)
-    for attempt in range(attempts):
-        try:
-            with urllib.request.urlopen(request, timeout=60, context=context) as r:
-                if not r.url.startswith("https://"):
-                    raise ValueError("Source redirected away from HTTPS")
-                raw = r.read()
-                metadata = {
-                    "url": source.url,
-                    "final_url": r.url,
-                    "retrieved_at": datetime.now(UTC).isoformat(),
-                    "etag": r.headers.get("ETag"),
-                    "last_modified": r.headers.get("Last-Modified"),
-                    "normalise": source.normalise,
-                }
-            break
-        except OSError, urllib.error.URLError:
-            if attempt + 1 == attempts:
-                raise
-            time.sleep(min(2**attempt, 8))
-    else:
-        raise ValueError("attempts must be positive")
-    data = strip_cdn_script(raw)
-    digest = hashlib.sha256(data).hexdigest()
-    if digest != source.sha256:
-        raise ValueError(
-            f"Normalised bytes differ from the reviewed hash for {source.source_id}; "
-            "review the new release"
-        )
-    write_atomically(destination, lambda temporary: temporary.write_bytes(data))
-    metadata.update(sha256=digest, bytes=len(data), cached=False)
-    save_json(destination.with_suffix(destination.suffix + ".json"), metadata)
 
 
 __all__ = [

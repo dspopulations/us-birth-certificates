@@ -1,16 +1,17 @@
-"""Core age-reduction-recording Bayesian model.
+"""Inputs, priors and builder for the core models DSP001 to DSP010.
 
-This is the deliberately simple baseline for the selection-model family:
+Every model uses the same accounting equation:
 
     maternal-age expected DS livebirths
-    × combined survival after prenatal selection
+    × fraction remaining after prenatal reduction
     × certificate recording sensitivity
+    + false positives
     = recorded DS births.
 
-The model estimates the combined reduction before livebirth (``rho_year``)
-instead of decomposing it into prenatal detection and termination. That
-decomposition can be layered on later after the central accounting model is
-stable.
+The models estimate the combined reduction before livebirth (``rho_year``). They
+do not separate prenatal detection from termination. DSP001 to DSP006 give the
+reduction a prior. DSP007 to DSP010 derive it from annual prevalence, which
+surveillance windows anchor. ``core_models`` lists how the ten models differ.
 """
 
 from __future__ import annotations
@@ -59,6 +60,9 @@ from dspopulations_us_birth_certificates.selection.core_validation import (
 from dspopulations_us_birth_certificates.selection.data import (
     DEFAULT_COLUMNS,
     DEFAULT_YEAR_RANGE,
+    age_band_case,
+    clamped_age_case,
+    maternal_age_label,
 )
 from dspopulations_us_birth_certificates.selection.priors import (
     FALSE_POSITIVE_RATE,
@@ -69,6 +73,9 @@ from dspopulations_us_birth_certificates.selection.priors import (
 
 CORE_REDUCTION_MODEL_ID = CORE_REDUCTION_FAMILY_ID
 DEFAULT_REDUCTION_CSV = Path("data/us-births-reduction-rates-1989-2024.csv")
+# The CSV value for 2019 also lies on the line fitted to 2008-2018, so it is
+# extrapolated too, but it keeps the narrower width. Changing the start year would
+# change every DSP001 to DSP006 fit; see docs/models/README.md.
 DEFAULT_EXTRAPOLATED_REDUCTION_START = 2020
 DEFAULT_REDUCTION_AGE_STEP_SIGMA = 0.10
 DEFAULT_REDUCTION_ERROR_CORRELATION = 0.0
@@ -77,14 +84,13 @@ RecordedDefinition = Literal["confirmed_or_pending", "confirmed_only"]
 
 DEFAULT_ANCHOR_CSV = Path("output/degraaf_surveillance/expected_births_anchor.csv")
 DEFAULT_ANCHOR_WINDOW_HALF_WIDTH = 2
-# Year-to-year SD of log surveillance prevalence measured at 1.5-1.8% in the
-# model-family review, so a half-normal at 0.02 is weakly informative around it
-# rather than an invention.
+# In the extracted anchor for 2000-2018, one-year changes in log window prevalence
+# have an SD of 1.7%. A half-normal with this scale has a mean of 1.6%.
 DEFAULT_ANCHOR_LEVEL_SIGMA = 0.02
 DEFAULT_ANCHOR_TREND_SIGMA = 0.01
 # The workbook attaches no uncertainty to the surveillance prevalences at all.
-# This is the prior scale used only when the observation SD is estimated, which is
-# no longer the default; see DEFAULT_ANCHOR_OBS_SIGMA_FIXED.
+# This prior scale applies only when the observation SD is estimated. By default it
+# is fixed; see DEFAULT_ANCHOR_OBS_SIGMA_FIXED.
 DEFAULT_ANCHOR_OBS_SIGMA = 0.05
 
 # Fixed observation uncertainty is a sensitivity assumption, not a measured
@@ -100,8 +106,10 @@ ANCHOR_OVERSHOOT_SHARPNESS = 200.0
 ANCHOR_OVERSHOOT_PENALTY = 1.0e3
 
 # Per-year logit SD for post-anchor recording drift. This is an assumption
-# about allocation, not an identified recording trend. Compare zero drift and
-# flat-prevalence forecasts; see the DSP009 note for the original rationale.
+# about allocation, not an identified recording trend. It gives a cumulative SD of
+# 0.12 over 2021-2024, the four years that no window covers. For scale, the derived
+# NH White recording anchor falls by about 0.16 per four years over 2016-2024.
+# Compare zero drift and flat-prevalence forecasts.
 DEFAULT_RECORDING_S_DRIFT_SIGMA = 0.06
 
 
@@ -144,8 +152,6 @@ class SurveillanceAnchor:
             raise ValueError("anchor index and prevalence arrays must align")
         if len(self.mid_year_idx) == 0:
             raise ValueError("surveillance anchor requires at least one window")
-        if self.half_width < 0:
-            raise ValueError("anchor half_width must be non-negative")
         if not np.all(np.isfinite(self.log_prevalence)):
             raise ValueError("anchor log prevalences must be finite")
         if np.any(np.asarray(self.log_prevalence) >= 0):
@@ -297,9 +303,10 @@ class CoreReductionPriors:
     ) -> CoreReductionPriors:
         """Build priors from the tracked year-level reduction-rate CSV.
 
-        ``observed_logit_sigma`` applies before ``extrapolated_start``;
-        ``extrapolated_logit_sigma`` applies from that year onward because the
-        current CSV linearly extrapolates the lagged surveillance series.
+        ``observed_logit_sigma`` applies before ``extrapolated_start``.
+        ``extrapolated_logit_sigma`` applies from that year onward, where the CSV
+        extends the lagged surveillance series along a straight line. The CSV's
+        2019 value is on the same line but keeps the observed width by default.
         """
         if not 0.0 < recording_s_mean < 1.0:
             raise ValueError("recording_s_mean must lie in (0, 1)")
@@ -553,20 +560,6 @@ class CoreReductionModelConfig:
         }
 
 
-def _age_case(column: str) -> str:
-    """Return the shared seven-band maternal-age SQL CASE expression."""
-    return (
-        f"CASE "
-        f"WHEN {column} < 20 THEN 0 "
-        f"WHEN {column} < 25 THEN 1 "
-        f"WHEN {column} < 30 THEN 2 "
-        f"WHEN {column} < 35 THEN 3 "
-        f"WHEN {column} < 40 THEN 4 "
-        f"WHEN {column} < 45 THEN 5 "
-        f"ELSE 6 END"
-    )
-
-
 def prepare_core_age_year_cells(
     con: duckdb.DuckDBPyConnection,
     *,
@@ -607,19 +600,10 @@ def prepare_core_age_year_cells(
     }
     from_year, to_year = year_range
     if age_model == "band":
-        age_select = f"{_age_case(cols['mage_c'])} AS age_idx"
+        age_select = f"{age_band_case(cols['mage_c'])} AS age_idx"
         age_columns = "age_idx"
     else:
-        # ``mage_c`` is era-dependent: recent NCHS data already use capped
-        # endpoint codes, while earlier years can contain literal ages 10-54.
-        # Normalise first so the declared 10-12 and 50+ cells remain true for
-        # every accepted year range.
-        age_select = (
-            "CASE "
-            f"WHEN CAST({cols['mage_c']} AS INTEGER) <= 12 THEN 12 "
-            f"WHEN CAST({cols['mage_c']} AS INTEGER) >= 50 THEN 50 "
-            f"ELSE CAST({cols['mage_c']} AS INTEGER) END AS maternal_age"
-        )
+        age_select = f"{clamped_age_case(cols['mage_c'])} AS maternal_age"
         age_columns = "maternal_age"
     if recorded_definition == "confirmed_or_pending":
         recorded_expr = f"CAST({cols['down_ind']} AS INTEGER)"
@@ -675,9 +659,7 @@ def prepare_core_age_year_cells(
         cells.insert(
             3,
             "maternal_age_label",
-            cells["maternal_age"].map(
-                lambda age: "10-12" if age == 12 else "50+" if age == 50 else str(age)
-            ),
+            cells["maternal_age"].map(maternal_age_label),
         )
     cells["N_cell"] = cells["N_cell"].astype("int64")
     cells["R_cell"] = cells["R_cell"].astype("int64")
@@ -692,23 +674,15 @@ def prepare_core_age_year_cells(
             "age_model": age_model,
             "age_values": age_values,
             "split_revision": split_revision,
-            "age_labels": [
-                "10-12" if age == 12 else "50+" if age == 50 else str(age)
-                for age in age_values
-            ],
+            "age_labels": [maternal_age_label(age) for age in age_values],
             "recorded_definition": recorded_definition,
             "year_range": year_range,
             "N_total": int(cells["N_cell"].sum()),
             "R_total": int(cells["R_cell"].sum()),
         }
     )
-    _check_core_cells(cells, n_year=n_year, n_age=n_age)
-    return cells
-
-
-def _check_core_cells(cells: pd.DataFrame, *, n_year: int, n_age: int) -> None:
-    """Validate age-year cell bounds before model construction."""
     validate_cells(cells, n_year=n_year, n_age=n_age)
+    return cells
 
 
 def build_core_reduction_model(
@@ -970,13 +944,11 @@ def build_core_reduction_model(
             raise ValueError(f"theta_lb_age must have length {N_AGE}")
         age_values = np.arange(N_AGE)
     n_age = len(theta)
-    _check_core_cells(cells, n_year=n_year, n_age=n_age)
+    validate_cells(cells, n_year=n_year, n_age=n_age)
     if reduction_model == "year_age" and n_age < 2:
         raise ValueError(
             "reduction_model='year_age' requires at least two maternal ages"
         )
-    if age_idx.min() < 0 or age_idx.max() >= n_age:
-        raise ValueError("age_idx values do not match the model age coordinate")
 
     coords = {
         "year": np.arange(n_year),

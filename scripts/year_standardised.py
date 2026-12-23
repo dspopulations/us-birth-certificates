@@ -11,121 +11,124 @@ termination), so the resulting trend is the year effect *net of who is giving bi
 
 For variant C it reports and plots both the standardised trend (solid) and the
 as-observed population-weighted trend (dashed); the gap between them is the
-compositional contribution. The screening, termination and recording decomposition remains conditional
-on the model and external priors. Standardisation does not identify that split. Figure ->
-notes/figures/year_standardised (png/svg/csv).
+compositional contribution. The probabilities are averaged over the posterior draws, so
+the as-observed series are the ones that ``year_trends.py`` reports.
+
+The screening, termination and recording decomposition remains conditional on the model
+and external priors. Standardisation does not identify that split. Writes
+year_standardised (png/svg/csv).
 
 Usage:
-    python scripts/year_standardised.py [--variant C]
+    uv run python scripts/year_standardised.py [--variant C] [--output-dir DIR]
 """
 
-from __future__ import annotations  # noqa: I001
+from __future__ import annotations
 
-import dspopulations_us_birth_certificates.env_guard  # noqa: F401
+import argparse
+import json
+from pathlib import Path
 
-import argparse  # noqa: E402
-import json  # noqa: E402
-import os  # noqa: E402
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+import xarray as xr
+from dse_research_utils.environment import setup
+from dse_research_utils.plot import styles
 
-import matplotlib.pyplot as plt  # noqa: E402
-import numpy as np  # noqa: E402
-import pandas as pd  # noqa: E402
-import xarray as xr  # noqa: E402
-from dse_research_utils.environment import setup  # noqa: E402
-from dse_research_utils.plot import styles  # noqa: E402
-
-from dspopulations_us_birth_certificates.plot_colours import (  # noqa: E402
+from dspopulations_us_birth_certificates.paths import resolve_output_root
+from dspopulations_us_birth_certificates.plot_colours import (
     DETECTION_COLOUR,
     REDUCTION_COLOUR,
     TERMINATION_COLOUR,
 )
-from dspopulations_us_birth_certificates.plot_utils import save_fig  # noqa: E402
-from dspopulations_us_birth_certificates.selection import inv_logit, latest_fit_dir  # noqa: E402
+from dspopulations_us_birth_certificates.plot_utils import save_fig
+from dspopulations_us_birth_certificates.selection import inv_logit, latest_fit_dir
 
-OUTPUT_DIR = "notes/figures"
+COMPOSITION = ["age_idx", "race_idx", "edu_idx", "payer_idx"]
+
+
+def standardised_by_year(
+    cells: pd.DataFrame, post: xr.Dataset, first_year: int
+) -> pd.DataFrame:
+    """Screening, termination and reduction by year, standardised and as observed.
+
+    Each group of age, race, education and payer is weighted by its expected DS
+    pregnancies without reduction (posterior mean theta times births): births in
+    all years for the standardised series, births in that year for the other.
+    """
+    n_draw = post.sizes["chain"] * post.sizes["draw"]
+    n_year = post.sizes["year"]
+
+    def draws(name: str) -> np.ndarray:
+        values = post[name].values
+        return values.reshape(n_draw, *values.shape[2:])
+
+    births = cells.pivot_table(
+        index=COMPOSITION,
+        columns="year_idx",
+        values="N_cell",
+        aggfunc="sum",
+        fill_value=0,
+    )
+    age, race, edu, payer = (
+        births.index.get_level_values(name).to_numpy() for name in COMPOSITION
+    )
+    theta = inv_logit(draws("theta_lb_age"))[:, age]  # (draws, groups)
+    # The terms of each linear predictor that do not depend on the year.
+    detect_base = (
+        draws("eta_detect_int")[:, None]
+        + draws("eta_detect_age")[:, age]
+        + draws("eta_detect_race")[:, race]
+        + draws("eta_detect_edu")[:, edu]
+        + draws("eta_detect_payer")[:, payer]
+    )
+    term_base = (
+        draws("eta_term_int")[:, None]
+        + draws("eta_term_age")[:, age]
+        + draws("eta_term_race")[:, race]
+        + draws("eta_term_edu")[:, edu]
+    )
+    detect_year = draws("eta_detect_year")
+    detect_year_age = draws("eta_detect_year_age")
+    term_year = draws("eta_term_year")
+
+    all_births = births.sum(axis=1).to_numpy(float)
+    rows = []
+    for y in range(n_year):
+        detect = inv_logit(
+            detect_base + detect_year[:, [y]] + detect_year_age[:, y][:, age]
+        )
+        term = inv_logit(term_base + term_year[:, [y]])
+        row = {"year": first_year + y}
+        for suffix, n in (("std", all_births), ("obs", births[y].to_numpy(float))):
+            weight = theta.mean(0) * n
+            row[f"screen_{suffix}"] = np.average(detect.mean(0), weights=weight)
+            row[f"term_{suffix}"] = np.average(term.mean(0), weights=weight)
+            removed = (theta * detect * term).mean(0) * n
+            row[f"reduc_{suffix}"] = removed.sum() / weight.sum()
+        rows.append(row)
+    return pd.DataFrame(rows)
 
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--variant", default="C")
+    ap.add_argument(
+        "--output-dir",
+        type=Path,
+        default=None,
+        help="Figure directory (default: figures/ under DSPOP_OUTPUT_ROOT or output/).",
+    )
     ns = ap.parse_args(argv)
     setup.init_script()
-    os.makedirs(OUTPUT_DIR, exist_ok=True)
+    output_dir = ns.output_dir or resolve_output_root() / "figures"
 
     fit = latest_fit_dir(ns.variant)
     cells = pd.read_parquet(fit / "cells.parquet")
     with open(fit / "config.json") as fh:
         y0 = int(json.load(fh)["year_range"][0])
-    n = cells["N_cell"].to_numpy(float)
-    idx = {
-        k: cells[f"{k}_idx"].to_numpy() for k in ("year", "age", "race", "edu", "payer")
-    }
-
     with xr.open_dataset(fit / "idata.nc", group="posterior") as post:
-        n_year = post.sizes["year"]
-
-        def cm(name: str) -> np.ndarray:
-            return post[name].values.reshape(-1, post[name].shape[-1]).mean(0)
-
-        def cs(name: str) -> float:
-            return float(post[name].values.mean())
-
-        theta = inv_logit(
-            post["theta_lb_age"].values.reshape(-1, post.sizes["age"]).mean(0)
-        )
-        edi, edy, eda = (
-            cs("eta_detect_int"),
-            cm("eta_detect_year"),
-            cm("eta_detect_age"),
-        )
-        edya = (
-            post["eta_detect_year_age"]
-            .values.reshape(-1, n_year, post.sizes["age"])
-            .mean(0)
-        )
-        edr, ede, edp = (
-            cm("eta_detect_race"),
-            cm("eta_detect_edu"),
-            cm("eta_detect_payer"),
-        )
-        eti, ety, eta_age = cs("eta_term_int"), cm("eta_term_year"), cm("eta_term_age")
-        etr, ete = cm("eta_term_race"), cm("eta_term_edu")
-
-    a, r, e, p, yc = idx["age"], idx["race"], idx["edu"], idx["payer"], idx["year"]
-    w = theta[a] * n  # DS-pregnancy weight per cell (fixed reference composition)
-
-    # Covariate part of each linear predictor (year terms excluded).
-    base_d = edi + eda[a] + edr[r] + ede[e] + edp[p]
-    base_t = eti + eta_age[a] + etr[r] + ete[e]
-
-    def avg(values: np.ndarray, mask: np.ndarray | None = None) -> float:
-        ww = w if mask is None else w[mask]
-        vv = values if mask is None else values[mask]
-        return float((vv * ww).sum() / ww.sum())
-
-    # As-observed: each cell at its OWN year (full arrays), averaged within year below.
-    det_obs = inv_logit(base_d + edy[yc] + edya[yc, a])
-    term_obs = inv_logit(base_t + ety[yc])
-    reduc_obs = det_obs * term_obs
-
-    rows = []
-    for y in range(n_year):
-        # Standardised: every cell evaluated at year y, pooled composition held fixed.
-        det_s = inv_logit(base_d + edy[y] + edya[y, a])
-        term_s = inv_logit(base_t + ety[y])
-        m = yc == y
-        rows.append(
-            {
-                "year": y0 + y,
-                "screen_std": avg(det_s),
-                "screen_obs": avg(det_obs, m),
-                "term_std": avg(term_s),
-                "term_obs": avg(term_obs, m),
-                "reduc_std": avg(det_s * term_s),
-                "reduc_obs": avg(reduc_obs, m),
-            }
-        )
-    df = pd.DataFrame(rows)
+        df = standardised_by_year(cells, post, y0)
     yr = df["year"].to_numpy()
 
     fig, ax = plt.subplots(figsize=styles.FIGSIZE_LG)
@@ -153,7 +156,7 @@ def main(argv: list[str] | None = None) -> int:
         f"Screening & termination by year, composition-standardised (variant {ns.variant})"
     )
     ax.legend(fontsize=6, ncol=2, loc="center left")
-    save_fig(fig, OUTPUT_DIR, "year_standardised", data=df)
+    save_fig(fig, str(output_dir), "year_standardised", data=df)
     plt.close(fig)
 
     pd.set_option("display.width", 160)
@@ -162,7 +165,7 @@ def main(argv: list[str] | None = None) -> int:
     for key, label, _ in series:
         d = (df[f"{key}_std"] - df[f"{key}_obs"]).abs().max()
         print(f"max |standardised - observed| for {label}: {d:.3f}")
-    print(f"\nwrote year_standardised to {OUTPUT_DIR}/")
+    print(f"\nwrote year_standardised to {output_dir}/")
     return 0
 
 
