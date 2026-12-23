@@ -1,9 +1,14 @@
 > [!NOTE]
 > AI-assisted draft by Claude Code (Opus 5.5).
 
+> [!NOTE]
+> AI-assisted revision by Claude Code (Opus 5.6).
+
 # Design for using surveillance counts to sharpen the national estimates and to study race and economic status
 
 Design dated 20 December 2026. It asks two questions. Can the surveillance database narrow the uncertainty in the national estimates of live births with Down syndrome? Can it show how maternal race and economic status affect prevalence, recording, termination and so live births? Nothing proposed here is built. The figures come from tracked files, the [refit tables](data/20261219-dsp-refits/) and new aggregate tables in [`data/20261220-surveillance-cross-reference/`](data/20261220-surveillance-cross-reference/). None has been reviewed.
+
+The [live-birth level note](20261222-live-birth-level.md) of 22 December 2026 changes two conclusions here. The published national estimates count stillbirths and terminations, so the gap of 15% to 30% is not evidence that the anchor is too low for live births. The national total can also be estimated without stages 2 and 3 of the state model.
 
 ## Summary
 
@@ -132,7 +137,7 @@ Comparisons within a state would be stronger:
 
 - **Programmes that changed method.** The profiles record a change in outcomes or case finding between releases for nine programmes. Colorado moved to passive case finding in 2021.
 - **Two sources for one state.** Wisconsin's tracking data and its NBDPN counts draw on different records and give different ratios, about 0.64 against 0.86 ([recording evidence note](20261211-surveillance-recording-evidence.md#states-differ-more-in-recording-than-in-prevalence)). Such pairs show how much the choice of sources moves a count.
-- **Published completeness studies.** Capture–recapture studies, which estimate missed cases from the overlap between two sources, or audits of registry completeness. The repository holds none yet.
+- **Published completeness studies.** Capture–recapture studies, which estimate missed cases from the overlap between two sources, or audits of registry completeness. The [completeness note](20261222-surveillance-completeness.md) reviews the ones found.
 
 Case finding is the term that moves every state together, so this is where narrowing the level would come from.
 
@@ -247,8 +252,8 @@ A group-specific DSP model for payment source would rest on priors for both redu
 ## Order of work
 
 1. **Race analysis 2.** Extract births by state, race, Hispanic origin and maternal age from CDC WONDER. Compute live births against expectation by race within states. It uses tracked aggregates and bears on paper 2.
-2. **The age split in the DSP models.** Test whether the age misfit comes from reduction or from recording. This bears on step 4 of paper 3 in the [paper plan](../plans/2026-12-20-papers.md#paper-3-national-live-births-with-down-syndrome).
-3. **A national level from state counts, with case-finding calibration.** This needs stage 2 of the state model, priors for case finding and fetal deaths, and the anchor interface change. It bears on step 2 of paper 3 and is the largest piece of work.
+2. **The age split in the DSP models.** Test whether the age misfit comes from reduction or from recording. Neither paper in the [paper plan](../plans/2026-12-20-papers.md) needs this. It matters for estimates of prenatal reduction.
+3. **A national level from state counts, with case-finding calibration.** This needs stage 2 of the state model, priors for case finding and fetal deaths, and the anchor interface change. It is the largest piece of work. The [live-birth level note](20261222-live-birth-level.md) gives a simpler route to a national total, so this is on hold.
 4. **Registries and false-positive priors.** Add them as checks once the above exist.
 5. **Economic status.** Describe it from the certificates now. Decide whether to apply for the restricted files.
 

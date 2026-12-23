@@ -1,4 +1,7 @@
 > [!NOTE]
+> AI-assisted revision by Claude Code (Opus 5.6).
+
+> [!NOTE]
 > AI-assisted revision by Claude Code (Opus 5.5).
 
 > [!NOTE]
@@ -35,6 +38,6 @@ Use the [model inventory](../docs/models/README.md) for model roles and the [wor
 
 The [surveillance database](../notes/20261210-surveillance-database.md) and the [recording evidence note](../notes/20261211-surveillance-recording-evidence.md) compare certificate and surveillance counts by state. The stage 1 [state ratio model](../notes/20261218-state-ratio-heldout-checks.md) fits those counts. Its results are unreviewed.
 
-The [paper plan](2026-12-20-papers.md) takes stock of these results and proposes three papers: recorded trends, how completely certificates record Down syndrome, and national estimates. The first has a drafted manuscript.
+The [paper plan](2026-12-20-papers.md) takes stock of these results and proposes two papers. The first covers recorded trends and has a drafted manuscript that needs an independent review. The second estimates live births with Down syndrome from surveillance and compares birth certificate entries with them. The [live-birth level note](../notes/20261222-live-birth-level.md) shows that published data support this estimate without the DSP models. A [review of studies](../notes/20261222-surveillance-completeness.md) finds thin and old evidence on how many cases surveillance programmes miss or wrongly include. The plan puts a check of data terms and small counts before any release.
 
 The [research-note index](../notes/readme.md) identifies the supporting source checks and historical fits. Earlier proposed aims and completed implementation tasks are not the current work plan.

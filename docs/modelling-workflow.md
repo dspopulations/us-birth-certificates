@@ -1,4 +1,7 @@
 > [!NOTE]
+> AI-assisted revision by Claude Code (Opus 5.6).
+
+> [!NOTE]
 > AI-assisted revision by Claude Code (Fable 5.2).
 
 > [!NOTE]
@@ -219,6 +222,18 @@ and Michigan registries and compares maternal race and Hispanic-origin groups
 within states. Read the
 [research note](../notes/20261211-surveillance-recording-evidence.md) for the
 findings and limits. The ratio is not recording sensitivity.
+
+To estimate national live births from surveillance rates by maternal age, run:
+
+```bash
+uv run python scripts/analyse_live_birth_level.py
+```
+
+The command reads tracked aggregate CSVs and writes a new run under
+`output/live_birth_level/`. It also compares each programme with itself over
+time, and sets the results beside DSP008 and DSP010. Read
+the [level note](../notes/20261222-live-birth-level.md) for the findings and
+limits.
 
 ```bash
 uv run python scripts/analyse_descriptive.py --render
