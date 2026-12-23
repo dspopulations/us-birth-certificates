@@ -28,11 +28,6 @@ from dspopulations_us_birth_certificates.selection.config import (
 )
 from dspopulations_us_birth_certificates.selection.core_models import (
     CORE_MODEL_REGISTRY,
-    DSP001,
-    DSP002,
-    DSP003,
-    DSP004,
-    DSP005,
     AgeModel,
     CoreModelDefinition,
     RecordingModel,
@@ -100,11 +95,6 @@ __all__ = [
     "CORE_REDUCTION_MODEL_ID",
     "DEFAULT_DB_PATH",
     "DEFAULT_YEAR_RANGE",
-    "DSP001",
-    "DSP002",
-    "DSP003",
-    "DSP004",
-    "DSP005",
     "EDU_LEVELS",
     "MODEL_ID",
     "FitContext",

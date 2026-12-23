@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import replace
+from functools import partial
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, get_args
 
 import duckdb
 import numpy as np
@@ -33,6 +35,7 @@ from dspopulations_us_birth_certificates.selection.core_models import (
     RecordingDrift,
     RecordingModel,
     RecordingPanel,
+    ReductionModel,
     core_model_names,
     get_core_model_definition,
     validate_core_model_definition,
@@ -363,7 +366,7 @@ def test_revision_recording_model_requires_split_cells() -> None:
 
 
 def test_revision_split_leaves_true_counts_unchanged() -> None:
-    """The split changes only recording, so true counts must be invariant."""
+    """The split changes only recording, so expected true counts must not move."""
     priors = CoreReductionPriors(
         reduction_mean=np.array([0.35, 0.40]),
         reduction_logit=logit(np.array([0.35, 0.40])),
@@ -377,8 +380,20 @@ def test_revision_split_leaves_true_counts_unchanged() -> None:
     )
     pooled.attrs.update(split.attrs)
 
-    theta = np.array([0.0007, 0.0008, 0.0009, 0.0015, 0.0047, 0.0152, 0.0307])
-    totals = []
+    # Away from the prior centre, with a large gap between certificate versions.
+    point = {
+        "rho_logit_year": logit(np.array([0.30, 0.45])),
+        "recording_s_logit": np.array(-0.4),
+        "recording_s_unrevised_offset": np.array(-1.5),
+    }
+    age, year = pooled["age_idx"].to_numpy(), pooled["year_idx"].to_numpy()
+    expected = np.bincount(
+        year,
+        weights=pooled["N_cell"]
+        * priors.theta_lb_age[age]
+        * np.array([0.70, 0.55])[year],
+    )
+    recorded = []
     for frame, recording_model in ((pooled, "constant"), (split, "revision")):
         model = build_core_reduction_model(
             frame,
@@ -386,12 +401,16 @@ def test_revision_split_leaves_true_counts_unchanged() -> None:
             n_year=2,
             recording_model=recording_model,
         )
-        n_cell = frame["N_cell"].to_numpy(dtype=float)
-        eta = 1.0 - priors.reduction_mean
-        p = theta[frame["age_idx"].to_numpy()] * eta[frame["year_idx"].to_numpy()]
-        totals.append(float(np.dot(n_cell, p)))
-        assert "true_count_total" in model.named_vars
-    assert np.isclose(totals[0], totals[1])
+        by_year, total, recorded_by_year = _evaluate(
+            model,
+            ["true_count_year", "true_count_total", "recorded_count_year_mu"],
+            point,
+        )
+        assert by_year == pytest.approx(expected, rel=1e-12)
+        assert float(total) == pytest.approx(expected.sum(), rel=1e-12)
+        recorded.append(recorded_by_year)
+    # The gap is live: fewer recorded births are expected once it applies.
+    assert np.all(recorded[1] < 0.9 * recorded[0])
 
 
 def _anchor_csv(tmp_path: Path, mid_years: list[int], prevalences: list[float]) -> Path:
@@ -787,22 +806,24 @@ def test_zero_drift_sigma_reproduces_the_undrifted_model(tmp_path: Path) -> None
 
 def test_drift_moves_both_certificate_versions_together(tmp_path: Path) -> None:
     """The drift is a recording-behaviour trend, not a change in the version gap."""
-    import pymc as pm
-
     model, _ = _drift_model(tmp_path)
-    with model:
-        prior = pm.sample_prior_predictive(draws=6, random_seed=3)
+    innovations = np.array([-1.0, -2.0, 0.5, -1.0, -3.0, 1.0])
+    point = dict(model.initial_point())
+    point["recording_s_drift_innovation_raw"] = innovations
+    point["recording_s_unrevised_offset"] = np.array(-0.7)
+    p_ds_lb, p_recorded, recording_s = _evaluate(
+        model, ["p_ds_lb", "p_recorded", "recording_s"], point
+    )
 
-    # Cells are ordered (year, age, revised), so within a year each unrevised
-    # cell is immediately followed by its revised counterpart.
-    p_recorded = np.asarray(prior.prior["p_recorded"].values)
-    assert p_recorded.shape[-1] == 4 * 13
-    drawn = np.asarray(prior.prior["recording_s_drift_logit"].values)
-    assert drawn.shape[-1] == 13
-    assert np.allclose(drawn[..., :7], 0.0)
-    for name in ("recording_s", "recording_s_unrevised", "recording_s_year"):
-        values = np.asarray(prior.prior[name].values)
-        assert ((0.0 < values) & (values < 1.0)).all()
+    false_positive_rate = CoreReductionPriors().false_positive_rate
+    s_cell = (p_recorded - (1 - p_ds_lb) * false_positive_rate) / p_ds_lb
+    # Cells are ordered by year, age and certificate version, unrevised first.
+    s_logit = logit(s_cell).reshape(13, 2, 2)
+    unrevised, revised = s_logit[..., 0], s_logit[..., 1]
+    drift = np.concatenate([np.zeros(7), 0.06 * np.cumsum(innovations)])
+    level = np.full((13, 2), logit(float(recording_s)))
+    assert revised - drift[:, None] == pytest.approx(level, abs=1e-9)
+    assert unrevised - revised == pytest.approx(np.full((13, 2), -0.7), abs=1e-9)
 
 
 def test_anchor_forecast_flat_holds_prevalence_past_the_last_window(
@@ -1295,6 +1316,53 @@ def test_build_rejects_incoherent_panel_configurations(tmp_path: Path) -> None:
         _panel_model(tmp_path, panel_prevalence_trend_sigma=-0.1)
 
 
+def _rejects(call: Callable[[], object]) -> bool:
+    try:
+        call()
+    except ValueError:
+        return True
+    return False
+
+
+@pytest.mark.parametrize("recording_drift", get_args(RecordingDrift))
+@pytest.mark.parametrize("recording_panel", get_args(RecordingPanel))
+def test_registry_and_builder_reject_the_same_combinations(
+    tmp_path: Path, recording_drift: RecordingDrift, recording_panel: RecordingPanel
+) -> None:
+    """Each states the compatibility rules, so a rule must not change in one only."""
+    anchor = SurveillanceAnchor.from_csv(
+        year_range=(2004, 2016),
+        path=_anchor_csv(tmp_path, [2006, 2008], [12.5, 13.0]),
+    )
+    priors = CoreReductionPriors(
+        reduction_logit=np.zeros(13), reduction_sigma=np.ones(13)
+    )
+    panel = _panel() if recording_panel == "anomaly" else None
+    for recording_model in get_args(RecordingModel):
+        for reduction_model in get_args(ReductionModel):
+            definition = replace(
+                DSP008,
+                recording_model=recording_model,
+                reduction_model=reduction_model,
+                recording_drift=recording_drift,
+                recording_panel=recording_panel,
+            )
+            build = partial(
+                build_core_reduction_model,
+                _panel_cells(13),
+                priors,
+                recording_model=recording_model,
+                reduction_model=reduction_model,
+                recording_drift=recording_drift,
+                recording_panel=recording_panel,
+                anchor=anchor if reduction_model == "anchor" else None,
+                panel=panel,
+            )
+            assert _rejects(build) == _rejects(
+                partial(validate_core_model_definition, definition)
+            ), definition
+
+
 def test_panel_config_records_what_stays_prior_driven(tmp_path: Path) -> None:
     """A reader must not have to infer the allocation's provenance."""
     priors = CoreReductionPriors()
@@ -1363,7 +1431,7 @@ def test_panelled_config_requires_a_panel(tmp_path: Path) -> None:
 
 
 def test_panel_leaves_the_unpanelled_models_untouched(tmp_path: Path) -> None:
-    """DSP008 and DSP009 must be byte-identical to before the panel existed."""
+    """Without a panel, the graph must hold no panel variable or observation."""
     unpanelled, _ = _panel_model(tmp_path, recording_panel="none")
     assert not [name for name in unpanelled.named_vars if "panel" in name]
     assert {rv.name for rv in unpanelled.observed_RVs} == {"anchor_obs", "R_obs"}

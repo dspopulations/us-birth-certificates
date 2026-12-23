@@ -1,9 +1,7 @@
 # Copyright (c) 2026 Down Syndrome Education International and contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-"""AI-assisted documentation revision by Codex (GPT-6).
-
-Prior inputs for the three-stage selection model.
+"""Prior inputs for the three-stage selection model.
 
 The model uses a Morris counterfactual live-birth rate, separate screening and
 termination priors, a surveillance-derived recording surface, and a fixed
@@ -22,6 +20,8 @@ Literature context:
 
 These studies describe different populations and periods. Their estimates are
 not interchangeable national rates for 2016 to 2024.
+
+AI-assisted documentation revision by Codex (GPT-6).
 """
 
 from __future__ import annotations
@@ -56,16 +56,11 @@ AGE_LEVELS = ["<20", "20-24", "25-29", "30-34", "35-39", "40-44", "45+"]
 # Race vocabulary, aligned to the mracehisp_c coding produced by
 # preparation.py and consumed by selection.data.RACE_MAP. The codes
 # are: 1=NH White (idx 0), 2=NH Black (1), 3=NH AIAN only (2), 4=NH
-# Asian/Pacific Islander (broad bucket — Asian + NHOPI + Other; 3),
-# 5=Hispanic (4), NULL=Unknown (5), 6=NH more than one race (idx 6).
-# Unknown stays at idx 5; multi-race is appended at idx 6 (de Graaf has
-# no multi-race anchor, so its s(race, year) is the same weak fallback
-# as Unknown). The prior arrays below are indexed in this order —
-# re-derive ETA_TERM_RACE / S_RACE etc. against the published literature
-# if any single demographic's prior magnitude looks off; an earlier
-# version of this label list swapped positions 2 and 3 and the values
-# may need a second look. The NH Multi-race offsets are unpinned
-# placeholders (no external evidence; neutral, like Unknown).
+# Asian/Pacific Islander (Asian, NHOPI and Other; 3), 5=Hispanic (4),
+# NULL=Unknown (5), 6=NH more than one race (idx 6). De Graaf has no
+# multi-race anchor, so multi-race and Unknown share a weak recording
+# fallback. The prior arrays below use this order. The NH Multi-race
+# offsets are neutral placeholders without external evidence.
 RACE_LEVELS = [
     "NH White",
     "NH Black",
@@ -109,9 +104,9 @@ MORRIS_THETA_LB_PER_1000 = np.array(
 
 MORRIS_THETA_LB = MORRIS_THETA_LB_PER_1000 / 1000.0
 MORRIS_LOGIT = logit(MORRIS_THETA_LB)
-# Tightened in June after a natural-rate prior conflict. This holds the rate
-# near the benchmark and transfers the age pattern to other model terms.
-# It does not validate that allocation. See the dated age-gradient note.
+# Tight because wider priors let the rate move far from the benchmark. This holds
+# the rate near it and transfers the age pattern to other model terms. It does not
+# validate that allocation. See notes/20260621-theta-lb-escape-age-gradient.md.
 MORRIS_SIGMA = 0.001
 
 
@@ -123,15 +118,13 @@ ETA_DETECT_BASELINE = 0.70
 ETA_DETECT_LOGIT = logit(ETA_DETECT_BASELINE)
 ETA_DETECT_SIGMA = 0.30
 
-# Year effects covering 2016-2024 — re-anchored (2026-06-21) to the
-# serum->NIPS transition (cfDNA average-risk validation ~2014-15; ACOG
-# "for all patients" Sept 2020). Shape is a logistic adoption S-curve:
-# reference-level effective detection ~62% in the serum-dominant era
-# rising to ~81% in the NIPS-dominant years, steepest 2019-2021. This is
-# the externally-anchored time structure that identifies eta vs s (s has
-# no reason to track NIPS penetration), so the *shape* is kept informative
-# while the overall level is loose. Implied reference-level detection shown
-# inline. See notes/20260621-screening-cascade-eta-reanchoring.md.
+# Year effects for 2016-2024, set to follow the change from serum screening to
+# NIPS (cfDNA validated at average risk about 2014-15; ACOG recommended it for all
+# patients in September 2020). The shape is an adoption S-curve. Effective
+# detection at the reference level rises from about 62% to about 81%, fastest over
+# 2019-2021. The shape is informative because it helps to separate eta from s, on
+# the assumption that recording does not follow NIPS uptake. The overall level is
+# loose. The implied detection at the reference level is shown inline.
 ETA_DETECT_YEAR_OFFSETS = np.array(
     [
         -0.35,  # 2016  ~62%
@@ -185,11 +178,10 @@ ETA_DETECT_PAYER = np.array(
 )
 ETA_DETECT_PAYER_SIGMA = 0.20
 
-# Age effects on detection/access (2026-06-21): older mothers reach screening and
-# diagnostic testing far more (the AMA trigger), so detection rises steeply with
-# maternal age. Informative INCREASING prior (was a zero-mean wiggle, mu=0 / sigma
-# 0.20); eta_detect now carries the dominant age gradient. Offsets on the logit,
-# added to the eta_detect baseline. See
+# Age effects on detection and access. Older mothers reach screening and diagnostic
+# testing far more (the AMA trigger), so this informative prior rises steeply with
+# maternal age. eta_detect carries the dominant age gradient. The offsets are on
+# the logit scale and add to the eta_detect baseline. See
 # notes/20260621-theta-lb-escape-age-gradient.md.
 ETA_DETECT_AGE = np.array(
     [
@@ -202,21 +194,17 @@ ETA_DETECT_AGE = np.array(
         1.9,  # 45+
     ]
 )
-# Tightened in June to restrict the screening/termination age trade-off.
-# This constrains the allocation; it does not independently measure either stage.
-# See notes/20260621-theta-lb-escape-age-gradient.md.
+# Tight, to restrict the screening/termination age trade-off. This constrains the
+# allocation; it does not independently measure either stage.
 ETA_DETECT_AGE_SIGMA = 0.1
 
-# Year-by-age interaction on detection (2026-06-22): lets the NIPT-era screening
-# rollout differ by maternal age — the "did screening reach older mothers first?"
-# question that the additive year+age structure could not express. Modelled as a
-# ZERO-SUM interaction (orthogonal to the pinned year and age main effects), so it
-# captures only the differential, not a shift in either margin. Sigma 0.35 is
-# weakly-informative: wide enough for the ~0.1-0.3 logit age-differentials the raw
-# recorded-rate trend suggests, tight enough to regularise the 9x7 cells with little
-# data. The recording surface also has a year dimension. This interaction's
-# interpretation is conditional on that surface and the other stage priors.
-# See notes/20260622-predictors-bayesian-model.md.
+# Year-by-age interaction on detection. It lets the NIPT-era screening rollout
+# differ by maternal age, which additive year and age terms cannot. It sums to zero
+# over each margin, so it captures only the differential, not a shift in either main
+# effect. Sigma 0.35 is weakly informative: wide enough for the age differentials of
+# about 0.1-0.3 logits that the raw recorded-rate trend suggests, and tight enough to
+# regularise the 9x7 cells with little data. The recording surface also has a year
+# dimension, so the interpretation depends on that surface and the other stage priors.
 ETA_DETECT_YEAR_AGE_SIGMA = 0.35
 
 
@@ -255,12 +243,12 @@ ETA_TERM_EDU = np.array(
 )
 ETA_TERM_EDU_SIGMA = 0.20
 
-# Age effects on termination choice (2026-06-21, NEW). Termination given a
-# confirmed diagnosis varies with maternal age (Natoli 2012 noted age variation).
-# Modest INCREASING prior — the softest piece (the US direction is genuinely
-# uncertain), wide enough for the data to refine. NB: only the COMBINED
-# eta_detect*eta_term age effect is conditional on natural-rate and recording
-# restrictions; the access-vs-choice split depends on separate priors. See notes/20260621-theta-lb-escape-age-gradient.md.
+# Age effects on termination choice. Termination given a confirmed diagnosis varies
+# with maternal age (Natoli 2012 noted age variation). The prior rises modestly and
+# is wide, because the US direction is uncertain. The data can inform only the
+# combined eta_detect*eta_term age effect, given the natural-rate and recording
+# restrictions. The split between access and choice depends on the separate priors.
+# See notes/20260621-theta-lb-escape-age-gradient.md.
 ETA_TERM_AGE = np.array(
     [
         -0.4,  # <20
@@ -282,11 +270,11 @@ ETA_TERM_YEAR_SIGMA = 0.15
 
 
 # --------------------------------------------------------------------------- #
-# Stage 3: recording sensitivity from a derived surveillance surface                                 #
+# Stage 3: recording sensitivity from a derived surveillance surface          #
 # --------------------------------------------------------------------------- #
 
 # Recording priors are derived from surveillance prevalence and the same
-# recorded counts used in the likelihood. They replaced the old global pin.
+# recorded counts used in the likelihood.
 # Unknown (index 5) and multi-race (index 6) lack matching surveillance inputs.
 # The generated recording_anchor.py gives both weak fallback priors.
 # Extrapolation uncertainty is supplied rather than measured from the tail.
@@ -302,11 +290,11 @@ S_EDU = np.array(
         0.00,  # Unknown
     ]
 )
-S_EDU_SIGMA = 0.05  # tightened (2026-06-21): keep s_edu from absorbing the ridge
+S_EDU_SIGMA = 0.05  # tight, so that s_edu cannot absorb the eta/s trade-off
 
 
 # --------------------------------------------------------------------------- #
-# Working false-positive probability per birth without Down syndrome.                                        #
+# Working false-positive probability per birth without Down syndrome          #
 # --------------------------------------------------------------------------- #
 
 FALSE_POSITIVE_RATE = 7.8e-5
@@ -356,7 +344,8 @@ class ModelPriors:
     eta_term_year_sigma: float = ETA_TERM_YEAR_SIGMA
 
     # Stage 3 (de Graaf surveillance anchor; see recording_anchor.py).
-    # s_race_year_* are [N_RACE, n_year] logit mean/sigma; the model slices [:, :n_year].
+    # s_race_year_* are [N_RACE, len(ANCHOR_YEARS)] logit means and SDs. The model
+    # selects the fitted years with ``model.year_slice_for_anchor``.
     s_race_year_logit: np.ndarray = field(
         default_factory=lambda: S_RACE_YEAR_LOGIT.copy()
     )
@@ -371,7 +360,7 @@ class ModelPriors:
 
 
 # --------------------------------------------------------------------------- #
-# Sensitivity-analysis variants                                                #
+# Sensitivity-analysis variants                                               #
 # --------------------------------------------------------------------------- #
 
 

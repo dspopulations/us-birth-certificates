@@ -1,6 +1,4 @@
-"""AI-assisted documentation revision by Codex (GPT-6).
-
-Aggregate NCHS natality (DuckDB) rows into selection-model cells.
+"""Aggregate NCHS natality (DuckDB) rows into selection-model cells.
 
 ``prepare_cells`` pulls per-birth rows from the project's ``us_births``
 table and aggregates them into one row per distinct covariate cell,
@@ -25,6 +23,8 @@ schema and source coverage when using a different build:
 The DB does not carry a state/region column, so the model has no
 region dimension. The termination stage uses demographic terms and year offsets
 with a common prior standard deviation. Recording also varies by race and year.
+
+AI-assisted documentation revision by Codex (GPT-6).
 """
 
 from __future__ import annotations
@@ -117,6 +117,30 @@ def case_from_map(column: str, mapping: dict[int, int], *, default: int) -> str:
     return f"CASE {column} {arms} ELSE {default} END"
 
 
+def age_band_case(column: str) -> str:
+    """SQL for the band index, equal to :func:`maternal_age_band_index`."""
+    arms = " ".join(
+        f"WHEN {column} < {edge} THEN {index}"
+        for index, edge in enumerate(AGE_BIN_EDGES)
+    )
+    return f"CASE {arms} ELSE {len(AGE_BIN_EDGES)} END"
+
+
+def clamped_age_case(column: str) -> str:
+    """SQL for single years of age, with 10-12 pooled as 12 and 50 or over as 50.
+
+    Recent NCHS files already use these end codes. Earlier files can hold ages 10
+    to 54, so the clamp gives each cell the same meaning in every year.
+    """
+    age = f"CAST({column} AS INTEGER)"
+    return f"CASE WHEN {age} <= 12 THEN 12 WHEN {age} >= 50 THEN 50 ELSE {age} END"
+
+
+def maternal_age_label(age: int) -> str:
+    """Label an age from :func:`clamped_age_case`, naming the pooled end codes."""
+    return {12: "10-12", 50: "50+"}.get(age, str(age))
+
+
 def _build_sql(
     *,
     table: str,
@@ -170,17 +194,7 @@ def _build_sql(
         )
     else:
         r_cell_expr = f"SUM({down_alias})"
-    # ``mage_c`` binning — last edge is the 45+ open bin.
-    age_case = (
-        f"CASE "
-        f"WHEN {c['mage_c']} < 20 THEN 0 "
-        f"WHEN {c['mage_c']} < 25 THEN 1 "
-        f"WHEN {c['mage_c']} < 30 THEN 2 "
-        f"WHEN {c['mage_c']} < 35 THEN 3 "
-        f"WHEN {c['mage_c']} < 40 THEN 4 "
-        f"WHEN {c['mage_c']} < 45 THEN 5 "
-        f"ELSE 6 END"
-    )
+    age_case = age_band_case(c["mage_c"])
     race_case = case_from_map(c["mracehisp_c"], RACE_MAP, default=RACE_UNKNOWN_IDX)
     edu_case = case_from_map(c["meduc"], EDU_MAP, default=EDU_UNKNOWN_IDX)
     payer_case = case_from_map(c["pay_rec"], PAYER_MAP, default=PAYER_UNKNOWN_IDX)

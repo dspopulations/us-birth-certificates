@@ -1,9 +1,8 @@
 """Lock-down tests for the selection-model priors.
 
 These tests guard against silent drift in the published-literature values
-that anchor the three-stage model. If any numeric is changed here, the
-corresponding discussion in ``notes/20260622-predictors-bayesian-model.md``
-should be updated in the same commit.
+that anchor the three-stage model. If a value changes, also update the comment
+beside it in ``selection/priors.py``.
 """
 
 from __future__ import annotations
@@ -40,8 +39,7 @@ def test_factor_level_lengths_match_arrays() -> None:
 
 
 def test_reference_levels_are_zero() -> None:
-    """Reference levels must have a 0.0 prior mean to keep intercept
-    interpretation stable (plan §10 #4)."""
+    """Reference levels need a prior mean of zero, or the intercept changes meaning."""
     assert P.ETA_DETECT_RACE[0] == 0.0  # NH White
     assert P.ETA_TERM_RACE[0] == 0.0
     # (s has no reference-level race offset now — it is anchored absolutely.)
@@ -73,17 +71,19 @@ def test_logit_round_trip() -> None:
 
 
 def test_morris_sigma_is_tight() -> None:
-    """Morris sigma must remain tight (plan §10 #1: loosening lets the data
-    drag theta_LB around, absorbing variation that belongs to eta/s)."""
+    """Morris sigma must stay tight.
+
+    A looser prior lets the data move theta_LB, which then absorbs variation that
+    belongs to eta or s.
+    """
     assert P.MORRIS_SIGMA == pytest.approx(0.001)
 
 
 def test_false_positive_rate_fixed() -> None:
-    """The Ohio/NY false-positive value is fixed, not estimated (plan §10 #3).
+    """The false-positive probability is a fixed working assumption.
 
-    The recorded-data variants (A/B/C) share the validation rate; variant D (the
-    C+P comparative track) sets it to 0 because the GB-corrected counts carry no
-    recording false positives.
+    Variants A, B and C fit recorded counts and share it. Variant D fits a
+    classifier-based target and sets it to zero.
     """
     assert P.FALSE_POSITIVE_RATE == pytest.approx(7.8e-5)
     for name, factory in P.VARIANTS.items():
