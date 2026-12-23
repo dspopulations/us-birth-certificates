@@ -20,7 +20,6 @@ authors = [{ name = "Frank Buckley" }]
 #   columnar   duckdb, polars, pyreadstat
 #   dependence dcor (stats_utils.distance_corr_matrix)
 #   graphs     graphviz bindings, networkx — ALSO needs the system `dot` binary
-#   io         orjson, tabulate
 #   jax        jax, numpyro — `nuts_sampler` is read from run config, so the
 #              NumPyro backend is selectable at runtime even though nothing
 #              imports it directly
@@ -31,7 +30,7 @@ authors = [{ name = "Frank Buckley" }]
 # (h5netcdf, h5py) moved into that package's core dependencies.
 dependencies = [
   "beautifulsoup4>=4.12",  # surveillance HTML tables (NBDPN 2026 state pages, Michigan registry pages)
-  "dse-research-utils[boosting,columnar,dependence,graphs,io,jax,notebook,tuning]",
+  "dse-research-utils[boosting,columnar,dependence,graphs,jax,notebook,tuning]",
   "joblib>=1.4.0",   # imported at module top by tuning/training/models.lgbm_pipeline, so a runtime dep
   "openpyxl>=3.1",   # writes the surveillance spreadsheet export
   "pdfplumber>=0.11.7",  # surveillance report tables are published as PDFs; reads word positions
@@ -69,7 +68,7 @@ environments = [
 
 [tool.uv.sources]
 # dse-research-utils isn't published to PyPI — resolve it from the public git tag.
-dse-research-utils = { git = "https://github.com/dseinternational/research.git", subdirectory = "src/python", tag = "v0.19.7" }
+dse-research-utils = { git = "https://github.com/dseinternational/research.git", subdirectory = "src/python", tag = "v0.19.8" }
 # Local-dev override — to develop against a sibling checkout of research (note
 # the ../../ — this repo lives under dspopulations/, not dseinternational/),
 # comment the git line above and uncomment this instead:
