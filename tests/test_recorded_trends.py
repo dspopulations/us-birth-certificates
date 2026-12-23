@@ -4,6 +4,7 @@
 """Checks of likelihood equivalence, uncertainty and age standardisation."""
 
 import numpy as np
+import pandas as pd
 import pytest
 import statsmodels.api as sm
 from scipy.linalg import null_space
@@ -11,11 +12,13 @@ from scipy.stats import chi2
 from statsmodels.stats.multitest import multipletests
 
 from dspopulations_us_birth_certificates.recorded_trends import (
+    annual_change,
     bootstrap_test,
     fit_trends,
     fitted_proportions,
     gamma_interval,
     holm,
+    poisson_fit,
     profile_contrast,
     simulate_conditional,
     trend_designs,
@@ -34,6 +37,37 @@ def cells():
     counts = rng.poisson(mean)
     counts[2, 0] = 0  # A zero-total age stratum is at the intercept boundary.
     return counts, births, times, low, high
+
+
+@pytest.mark.parametrize("noise", [0.0, 0.3])
+def test_annual_change_matches_library_intervals(noise):
+    """Widen only for dispersion above one, by the number of errors asked for."""
+    rng = np.random.default_rng(3)
+    years = np.arange(12) - 5.5
+    births = rng.integers(40_000, 60_000, size=12)
+    counts = np.round(births * np.exp(-6 - 0.03 * years + rng.normal(0, noise, 12)))
+    design = pd.DataFrame({"const": 1.0, "year_centred": years})
+    model = sm.GLM(
+        counts, design, family=sm.families.Poisson(), exposure=births.astype(float)
+    )
+    plain, scaled = model.fit(), model.fit(scale="X2")
+    change = annual_change(
+        poisson_fit(counts, design, births), chi2.ppf(0.95, 1) ** 0.5
+    )
+
+    def percent(fit):
+        return 100 * np.expm1(fit.conf_int().loc["year_centred"].to_numpy())
+
+    assert change["pearson_dispersion"] == pytest.approx(scaled.scale)
+    assert (scaled.scale > 1) == (noise > 0)
+    np.testing.assert_allclose(
+        [change["lower_95"], change["upper_95"]], percent(plain), rtol=1e-8
+    )
+    np.testing.assert_allclose(
+        [change["widened_lower_95"], change["widened_upper_95"]],
+        percent(scaled if noise else plain),
+        rtol=1e-5,
+    )
 
 
 def test_conditional_fit_matches_full_poisson_glm(cells):

@@ -31,7 +31,9 @@ new report.
 proposed extensions and do not establish that every depicted model is implemented.
 `scripts/model_dag_figure.py` contains the diagram source.
 
-`study-area-recording-transport.csv` contains conditional national rescalings of
-local validation results. Read the [transport note](../20260804-salemi-boulet-study-area-transport.md)
-before using them. Its state counts cover the 36 states with no hidden year. The
-columns `ratio_to_national` and `percentile` compare an area with those states.
+`study-area-recording-transport.csv` contains recorded rates by state from CDC WONDER
+for 2016-2024. It covers the 36 states with no hidden year. It holds no rescaled study
+results. The [transport note](../20260804-salemi-boulet-study-area-transport.md) gives
+those. The columns `ratio_to_national` and `percentile` compare an area with those
+states. `scripts/compare_study_area_recording.py` writes a new copy to its own output
+directory.

@@ -1,6 +1,9 @@
-"""AI-assisted documentation revision by Codex (GPT-6).
+# Copyright (c) 2026 Down Syndrome Education International and contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
 
-Compare local recording-validation studies with national recorded prevalence.
+"""Compare local recording-validation studies with national recorded prevalence.
+
+AI-assisted documentation revision by Codex (GPT-6).
 
 Rescales Boulet and Salemi local sensitivities by a national-to-local recorded-rate
 ratio. This is a conditional calculation, not a measured national sensitivity.
@@ -8,12 +11,20 @@ Equal true prevalence and negligible false positives would justify the simple ra
 source and case-definition differences can invalidate it. Registry-level comparisons
 are consistency checks, not proof of those restrictions.
 
+National rates from the database divide recorded births by births with a known
+certificate status, for all certificates and for each certificate version. State
+rates from CDC WONDER divide by all resident births. The script gives no
+confidence intervals.
+
 The script also describes saved state aggregates and confirmation-share patterns.
 A nonsignificant association does not establish independence. Confirmed-only
 transport needs its own definition and channel assumptions.
 
-Writes notes/figures/study-area-recording-transport.csv. See the dated transport note
-for source extraction, the supplied Florida denominator and population limits.
+Prints the comparisons. Writes one table, ``study-area-recording-transport.csv``:
+recorded rates by state from CDC WONDER for 2016-2024, for the states with no
+hidden year. It holds no rescaled study results. ``notes/figures`` keeps a tracked
+copy, which a run does not change. See the dated transport note for source
+extraction, the supplied Florida denominator and population limits.
 
 Usage:
     uv run python scripts/compare_study_area_recording.py
@@ -21,6 +32,10 @@ Usage:
 
 from __future__ import annotations
 
+import argparse
+from collections.abc import Sequence
+from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 
 import duckdb
@@ -29,10 +44,12 @@ import pandas as pd
 from dse_research_utils.environment import setup
 from scipy import stats
 
-DB_PATH = "data/us_births.db"
+from dspopulations_us_birth_certificates.file_io import write_csv
+from dspopulations_us_birth_certificates.paths import resolve_output_root
+
 SURVEILLANCE_CSV = "data/us-births-surveillance-prevalence-1989-2024.csv"
 WONDER_STATE_CSV = "data/us-births-wonder-state-pooled-2016-2024.csv"
-OUT_CSV = "notes/figures/study-area-recording-transport.csv"
+STATE_RATES_CSV = "study-area-recording-transport.csv"
 
 # Boulet et al. (2011), Public Health Rep 126:186-194, Table 1.
 # Metropolitan Atlanta 5-county MACDP catchment, 1995-2005 livebirths.
@@ -50,7 +67,7 @@ BOULET = {
 # Florida resident livebirths, 2007-2011, 2003-revision certificate.
 # The paper does not print its birth denominator; FL_BIRTHS is the NCHS final
 # natality resident-livebirth total for 2007-2011 and is the one external number
-# here. `transport_sensitivity_to_denominator` reports the range it induces.
+# here. `main` prints the results for a range of denominators.
 FL_BIRTHS = 1_120_000
 SALEMI: dict[str, Any] = {
     "label": "Salemi / Florida",
@@ -71,15 +88,17 @@ def national_by_year(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
 
     `recorded` follows the core models exactly: `down_ind` is the harmonised
     confirmed-or-pending indicator, and a record counts as 2003-revision when
-    either 2003-cert Down syndrome column is populated.
+    either 2003-cert Down syndrome column is populated. Covered births have a
+    known status. `births_revised` leaves out unknown status too, so that
+    `births - births_revised` is the covered births on unrevised certificates.
     """
     frame = con.execute("""
         SELECT CAST(year AS INTEGER)                                    AS year,
                SUM(CASE WHEN down_ind IS NOT NULL THEN 1 ELSE 0 END)    AS births,
                SUM(CASE WHEN CAST(down_ind AS INTEGER) = 1 THEN 1 ELSE 0 END)
                                                                         AS recorded,
-               SUM(CASE WHEN ca_down IS NOT NULL OR ca_downs IS NOT NULL
-                        THEN 1 ELSE 0 END)                              AS births_revised,
+               SUM(CASE WHEN (ca_down IS NOT NULL OR ca_downs IS NOT NULL)
+                         AND down_ind IS NOT NULL THEN 1 ELSE 0 END)    AS births_revised,
                SUM(CASE WHEN (ca_down IS NOT NULL OR ca_downs IS NOT NULL)
                          AND CAST(down_ind AS INTEGER) = 1 THEN 1 ELSE 0 END)
                                                                         AS recorded_revised
@@ -366,9 +385,21 @@ def confirmation_gradients(con: duckdb.DuckDBPyConnection) -> dict:
     }
 
 
-def main() -> None:
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--duckdb-path", type=Path, default=Path("data/us_births.db"))
+    parser.add_argument(
+        "--output-dir",
+        type=Path,
+        help="Exact new directory (default: a dated one under study_area_recording/ in the output root)",
+    )
+    args = parser.parse_args(argv)
     setup.init_script()
-    con = duckdb.connect(DB_PATH, read_only=True)
+    out = args.output_dir or resolve_output_root() / "study_area_recording" / (
+        datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+    )
+    out.mkdir(parents=True, exist_ok=False)
+    con = duckdb.connect(str(args.duckdb_path), read_only=True)
     try:
         national = national_by_year(con)
         confirmed = confirmed_split(con)
@@ -512,9 +543,10 @@ def main() -> None:
         f" the rest is a within-age rise in confirmation."
     )
 
-    states.to_csv(OUT_CSV, index=False)
-    print(f"\nwrote {OUT_CSV}")
+    path = write_csv(states, out / STATE_RATES_CSV)
+    print(f"\nState recorded rates, CDC WONDER 2016-2024: {path}")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

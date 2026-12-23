@@ -18,13 +18,14 @@ item (``ca_down_c`` in C or P). The denominator is births with a known status.
 Groups follow ``mracehisp_c`` and ``mhisp_c``; Hispanic origin unknown is its
 own group. 2014-2015 are left out of the trend periods because race coding and
 the certificate both changed then.
+
+Trend intervals span 1.96 standard errors of the Poisson fit on each side. A
+second pair is widened by the Pearson dispersion when that is above one.
 """
 
 from __future__ import annotations
 
 import argparse
-import json
-import platform
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -34,23 +35,37 @@ import numpy as np
 import pandas as pd
 import statsmodels.api as sm
 from dse_research_utils.environment.setup import init_script
-from dse_research_utils.metadata.provenance import git_snapshot, package_versions
-from dse_research_utils.plot.io import save_styled_figure
+from dse_research_utils.metadata.provenance import sha256_file
 from dse_research_utils.plot.styles import (
-    DPI_FILE,
     FIGSIZE_XL,
     MUTED_TEXT_COLOUR,
     TEXT_COLOUR,
 )
 from scipy.stats import chi2
 
-from dspopulations_us_birth_certificates import chance, recorded_trends, small_counts
+from dspopulations_us_birth_certificates import chance
 from dspopulations_us_birth_certificates.file_io import (
-    write_atomically,
+    write_csv,
+    write_json,
     write_text_atomically,
 )
-from dspopulations_us_birth_certificates.ingest.layouts import sha256
 from dspopulations_us_birth_certificates.plot_colours import RACE_COLOURS
+from dspopulations_us_birth_certificates.provenance import (
+    artefact_hashes,
+    code_hashes,
+    portable_path,
+    run_facts,
+)
+from dspopulations_us_birth_certificates.recorded_trends import (
+    STANDARD_YEAR,
+    Z95_ROUNDED,
+    annual_change,
+    gamma_interval,
+    pearson_dispersion,
+    percent_change,
+    poisson_fit,
+    save_figure,
+)
 from dspopulations_us_birth_certificates.small_counts import (
     HIDDEN_HIGH,
     HIDDEN_LOW,
@@ -64,7 +79,6 @@ import matplotlib.pyplot as plt
 YEARS = range(2000, 2026)
 PERIODS = {"2000-2013": (2000, 2013), "2016-2025": (2016, 2025)}
 SENSITIVITY_PERIODS = {"2004-2013": (2004, 2013), "2017-2025": (2017, 2025)}
-STANDARD_YEAR = 2018
 GROUPS = {
     1: "NHW",
     2: "NHB",
@@ -88,6 +102,7 @@ COLOURS = {
     "NH more than one race": RACE_COLOURS[6],
 }
 COUNTS = ["births", "known", "recorded", "confirmed", "pending", "unknown"]
+CELLS_CSV = "year_group_age_counts.csv"
 # The records name mothers of more than one race only from this year.
 MULTIRACE_CODE, MULTIRACE_FROM = 6, 2014
 
@@ -119,14 +134,6 @@ WHERE year BETWEEN {YEARS.start} AND {YEARS.stop - 1}
 GROUP BY ALL
 ORDER BY ALL
 """
-
-
-def save_csv(frame, out, name):
-    write_atomically(out / name, lambda path: frame.to_csv(path, index=False))
-
-
-def pct(value):
-    return 100 * (np.exp(value) - 1)
 
 
 def validate_cells(cells):
@@ -171,21 +178,13 @@ def validate_cells(cells):
         raise ValueError("Expected every maternal group and age stratum in each year")
 
 
-def poisson(y, x, offset):
-    return sm.GLM(
-        np.asarray(y, dtype=float),
-        x,
-        family=sm.families.Poisson(),
-        offset=np.log(np.asarray(offset, dtype=float)),
-    ).fit()
-
-
 def trend(frame, count, exposure, strata=None):
     """Annual percentage change from a log-linear Poisson model.
 
     ``strata`` names a column whose levels each get their own intercept, which
     adjusts the trend for that variable. Returns the change with Wald and
-    Pearson-widened 95% intervals and the log slope with its widened SE.
+    Pearson-widened 95% intervals and the log slope with its widened SE. The
+    dispersion is given as at least one, as the widening uses it.
     """
     frame = frame.loc[frame[exposure] > 0]
     centred = frame.year - (frame.year.min() + frame.year.max()) / 2
@@ -194,20 +193,8 @@ def trend(frame, count, exposure, strata=None):
     else:
         dummies = pd.get_dummies(frame[strata], prefix="s", dtype=float)
         x = pd.concat([dummies, centred.rename("year_centred")], axis=1)
-    fit = poisson(frame[count], x, frame[exposure])
-    slope, se = fit.params["year_centred"], fit.bse["year_centred"]
-    dispersion = max(1.0, fit.pearson_chi2 / fit.df_resid) if fit.df_resid else 1.0
-    wide = se * np.sqrt(dispersion)
-    return dict(
-        annual_pct=pct(slope),
-        lower_95=pct(slope - 1.96 * se),
-        upper_95=pct(slope + 1.96 * se),
-        widened_lower_95=pct(slope - 1.96 * wide),
-        widened_upper_95=pct(slope + 1.96 * wide),
-        pearson_dispersion=dispersion,
-        log_slope=slope,
-        widened_se=wide,
-    )
+    change = annual_change(poisson_fit(frame[count], x, frame[exposure]), Z95_ROUNDED)
+    return change | {"pearson_dispersion": max(1.0, change["pearson_dispersion"])}
 
 
 def with_all(cells):
@@ -252,7 +239,7 @@ def annual_series(cells, weights):
             continue
         part = part.set_index("age").reindex(weights.index, fill_value=0)
         used = part.known > 0
-        rate, lower, upper = recorded_trends.gamma_interval(
+        rate, lower, upper = gamma_interval(
             part.recorded[used].to_numpy(),
             part.known[used].to_numpy(),
             weights[used].to_numpy() / weights[used].sum(),
@@ -313,9 +300,13 @@ def period_trends(cells, periods):
                         first_year=first,
                         last_year=last,
                         **{k: v for k, v in result.items() if k != "log_slope"},
-                        change_over_period_pct=pct(slope * span),
-                        change_lower_95=pct((slope - 1.96 * se) * span),
-                        change_upper_95=pct((slope + 1.96 * se) * span),
+                        change_over_period_pct=percent_change(slope * span),
+                        change_lower_95=percent_change(
+                            (slope - Z95_ROUNDED * se) * span
+                        ),
+                        change_upper_95=percent_change(
+                            (slope + Z95_ROUNDED * se) * span
+                        ),
                         crude_first=ends.recorded[first] / ends.known[first] * 1e4,
                         crude_last=ends.recorded[last] / ends.known[last] * 1e4,
                         ratio_first=ends.recorded[first] / ends.expected[first],
@@ -340,12 +331,12 @@ def group_difference_tests(cells, periods):
             part.group.astype(str) + ":" + part.age.astype(str), dtype=float
         )
         groups = pd.get_dummies(part.group, dtype=float)
-        common = poisson(
+        common = poisson_fit(
             part.recorded,
             pd.concat([strata, centred.rename("year_centred")], axis=1),
             part.known,
         )
-        separate = poisson(
+        separate = poisson_fit(
             part.recorded,
             pd.concat(
                 [strata, groups.mul(centred, axis=0).add_prefix("slope_")], axis=1
@@ -355,7 +346,7 @@ def group_difference_tests(cells, periods):
         statistic = 2 * (separate.llf - common.llf)
         # One fewer than the number of groups with known-status births.
         df = round(separate.df_model - common.df_model)
-        dispersion = max(1.0, separate.pearson_chi2 / separate.df_resid)
+        dispersion = max(1.0, pearson_dispersion(separate))
         rows.append(
             dict(
                 period=period,
@@ -421,15 +412,7 @@ def make_figure(out, annual):
         fontsize=8,
         color=MUTED_TEXT_COLOUR,
     )
-    save_styled_figure(
-        out,
-        "group_recorded_trends",
-        fig=fig,
-        dpi=DPI_FILE,
-        bbox_inches="tight",
-        svg=True,
-        close=True,
-    )
+    save_figure(fig, out, "group_recorded_trends")
 
 
 def main(argv=None):
@@ -450,7 +433,7 @@ def main(argv=None):
     out.mkdir(parents=True, exist_ok=False)
     source_path = args.counts_csv or args.duckdb_path
     before = source_path.stat()
-    source_hash = sha256(source_path)
+    source_hash = sha256_file(source_path)
     if args.counts_csv:
         cells = pd.read_csv(args.counts_csv)
     else:
@@ -480,44 +463,27 @@ def main(argv=None):
     tests = group_difference_tests(cells, {**PERIODS, **SENSITIVITY_PERIODS})
 
     # Many cells by age hold fewer than 10 births, so they stay unpublished.
-    (out / UNPUBLISHED).mkdir()
-    save_csv(
-        cells[[*keys, *COUNTS, "expected"]],
-        out / UNPUBLISHED,
-        "year_group_age_counts.csv",
-    )
-    save_csv(annual, out, "annual_by_group.csv")
-    save_csv(trends, out, "period_trends.csv")
-    save_csv(sensitivity, out, "sensitivity_period_trends.csv")
-    save_csv(tests, out, "group_difference_tests.csv")
+    write_csv(cells[[*keys, *COUNTS, "expected"]], out / UNPUBLISHED / CELLS_CSV)
+    write_csv(annual, out / "annual_by_group.csv")
+    write_csv(trends, out / "period_trends.csv")
+    write_csv(sensitivity, out / "sensitivity_period_trends.csv")
+    write_csv(tests, out / "group_difference_tests.csv")
     make_figure(out, annual)
 
     after = source_path.stat()
     if (before.st_size, before.st_mtime_ns) != (after.st_size, after.st_mtime_ns):
         raise RuntimeError("Input changed during analysis")
-    snapshot = git_snapshot(Path.cwd())
     manifest = dict(
         ai_assisted="Claude Code (Opus 5.5)",
         generated_at=datetime.now(UTC).isoformat(),
-        source=str(source_path.resolve()),
+        source=portable_path(source_path),
         source_sha256=source_hash,
         source_type="aggregate_csv" if args.counts_csv else "duckdb",
         source_stat_unchanged=True,
-        git_commit=snapshot.commit,
-        git_dirty=snapshot.dirty,
-        python=platform.python_version(),
-        packages=package_versions(
+        **run_facts(
             ["numpy", "pandas", "scipy", "statsmodels", "matplotlib", "duckdb"]
         ),
-        code_sha256={
-            str(Path(p).relative_to(Path.cwd())): sha256(Path(p))
-            for p in [
-                Path(__file__).resolve(),
-                Path(recorded_trends.__file__).resolve(),
-                Path(chance.__file__).resolve(),
-                Path(small_counts.__file__).resolve(),
-            ]
-        },
+        code_sha256=code_hashes(__file__),
         recorded="ca_down_c in C or P: confirmed or pending on the revised item, or yes on the 1989 item.",
         source_checks=(
             "Not run: the input is aggregate counts."
@@ -533,17 +499,11 @@ def main(argv=None):
         group_test="Five main groups; group-by-age intercepts; one common slope against one slope per group (4 df).",
         intervals="Pointwise 95% Wald, also widened by Pearson dispersion when above one. Standardised rates use Fay-Feuer gamma intervals over strata with births.",
         small_counts="In a year when a group has 1 to 9 recorded births, annual_by_group.csv joins it to the next smallest group. Trends and tests use the separate groups.",
-        unpublished_sha256={
-            p.name: sha256(p) for p in sorted((out / UNPUBLISHED).glob("*.csv"))
-        },
+        unpublished_sha256=artefact_hashes(out / UNPUBLISHED),
         interpretation="Trends describe certificate recording. They equal trends in live-birth prevalence only if the share of affected live births recorded is constant within each group over the period.",
+        artefact_sha256=artefact_hashes(out, exclude=("manifest.json", CELLS_CSV)),
     )
-    manifest["artefact_sha256"] = {
-        p.name: sha256(p)
-        for p in sorted(out.iterdir())
-        if p.suffix in (".csv", ".png", ".svg")
-    }
-    write_text_atomically(out / "manifest.json", json.dumps(manifest, indent=2) + "\n")
+    write_json(manifest, out / "manifest.json")
     write_text_atomically(out / "query.sql", QUERY)
     shown = trends.loc[trends.measure.isin(["age_adjusted", "recorded_to_expected"])]
     columns = ["period", "group", "measure", "records", "annual_pct"]

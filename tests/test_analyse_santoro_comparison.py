@@ -3,7 +3,6 @@
 
 """Checks for the comparison with Santoro et al. AI-assisted: see the script."""
 
-import importlib
 import json
 import sys
 from pathlib import Path
@@ -12,15 +11,16 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from .script_loading import load_script
+
 ROOT = Path(__file__).resolve().parents[1]
 TRACKED = ROOT / "notes/data/20261208-santoro-comparison"
 
 
 @pytest.fixture
 def comparison(monkeypatch):
-    monkeypatch.syspath_prepend(str(ROOT / "scripts"))
     monkeypatch.chdir(ROOT)
-    return importlib.import_module("analyse_santoro_comparison")
+    return load_script("analyse_santoro_comparison")
 
 
 def _cells(comparison) -> pd.DataFrame:
@@ -85,6 +85,13 @@ def test_run_keeps_counts_by_age_out_of_its_published_tables(
     manifest = json.loads((output / "manifest.json").read_text())
     assert list(manifest["unpublished_sha256"]) == ["resident_counts.csv"]
     assert "resident_counts.csv" not in manifest["table_sha256"]
+    # These modules hold the shared trend models and the rule on small counts.
+    modules = "src/dspopulations_us_birth_certificates"
+    assert {
+        "scripts/analyse_santoro_comparison.py",
+        f"{modules}/recorded_trends.py",
+        f"{modules}/small_counts.py",
+    } <= set(manifest["code_sha256"])
 
 
 def test_tracked_monthly_counts_give_the_tracked_crude_trends(comparison):

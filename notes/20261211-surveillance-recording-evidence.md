@@ -121,7 +121,7 @@ Three things limit this comparison:
 
 ## Trends in three registries
 
-Texas, New York and Michigan publish annual registry counts. Each trend below is a log-linear Poisson model in year. The intervals are widened by the Pearson dispersion when it is above one.
+Texas, New York and Michigan publish annual registry counts. Each trend below is a log-linear Poisson model in year. The intervals are widened by the Pearson dispersion when it is above one. They use a normal quantile. With a t quantile, two intervals would just include no change: Texas certificate prevalence (−9.4 to +0.1) and the three registries to 2022 (−5.6 to +0.1).
 
 | State | Years | Surveillance prevalence, % a year | Certificate prevalence, % a year | Ratio, % a year | Ratio, first and last year |
 | --- | --- | --- | --- | --- | --- |

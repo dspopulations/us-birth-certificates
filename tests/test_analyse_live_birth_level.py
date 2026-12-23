@@ -14,6 +14,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pytest
+from dse_research_utils.metadata.provenance import sha256_file
 
 from .script_loading import load_script
 
@@ -279,4 +280,4 @@ def test_annual_change_recovers_an_exact_trend():
 def test_saved_tables_match_the_manifest():
     manifest = json.loads((NOTE_DATA / "manifest.json").read_text())
     for name, digest in manifest["artefact_sha256"].items():
-        assert analysis.sha256(NOTE_DATA / name) == digest
+        assert sha256_file(NOTE_DATA / name) == digest

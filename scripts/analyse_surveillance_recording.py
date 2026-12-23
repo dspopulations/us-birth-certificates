@@ -25,13 +25,15 @@ It also checks how much the pooled statewide ratio would move from 2016 to
 The certificate-to-surveillance ratio is not recording sensitivity. It also
 reflects which pregnancy outcomes a programme counts, how it finds cases,
 diagnoses after birth, residence rules and wrong entries on both sides.
+
+Trend intervals are normal intervals of the Poisson fit. A second pair, and
+every interval for groups, is widened by the Pearson dispersion when that is
+above one.
 """
 
 from __future__ import annotations
 
 import argparse
-import json
-import platform
 from collections.abc import Sequence
 from datetime import UTC, datetime
 from pathlib import Path
@@ -41,22 +43,28 @@ import numpy as np
 import pandas as pd
 import statsmodels.api as sm
 from dse_research_utils.environment.setup import init_script
-from dse_research_utils.metadata.provenance import git_snapshot, package_versions
-from dse_research_utils.plot.io import save_styled_figure
+from dse_research_utils.metadata.provenance import sha256_file
 from dse_research_utils.plot.styles import (
     CHART_COLOURS,
-    DPI_FILE,
     FIGSIZE_XL,
     MUTED_TEXT_COLOUR,
 )
 
 from dspopulations_us_birth_certificates.data_utils import iter_rows
-from dspopulations_us_birth_certificates.file_io import (
-    write_atomically,
-    write_text_atomically,
-)
-from dspopulations_us_birth_certificates.ingest.layouts import sha256
+from dspopulations_us_birth_certificates.file_io import write_csv, write_json
 from dspopulations_us_birth_certificates.plot_colours import RECORDED_COLOUR
+from dspopulations_us_birth_certificates.provenance import (
+    artefact_hashes,
+    code_hashes,
+    run_facts,
+)
+from dspopulations_us_birth_certificates.recorded_trends import (
+    Z95,
+    annual_change,
+    pearson_dispersion,
+    poisson_fit,
+    save_figure,
+)
 from dspopulations_us_birth_certificates.small_counts import (
     RACE_GROUP_COLUMNS,
     STATE_RACE_GROUPS,
@@ -120,15 +128,6 @@ NATIONAL_ESTIMATES = [
 LABEL_RATIOS = (0.3, 0.6)
 # Texas and Michigan sit almost on one point; put Michigan's label to the left.
 LABEL_OFFSETS = {"MI": (-14, 2)}
-Z95 = 1.959963984540054
-
-
-def save_csv(frame: pd.DataFrame, out: Path, name: str) -> None:
-    write_atomically(out / name, lambda path: frame.to_csv(path, index=False))
-
-
-def pct(value):
-    return 100 * (np.exp(value) - 1)
 
 
 def load_inputs(paths: dict[str, Path]) -> dict[str, pd.DataFrame]:
@@ -281,36 +280,18 @@ def case_finding_summary(states: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(rows).sort_values(["release", "ascertainment"])
 
 
-def _annual_change(fit, term: str = "year_centred") -> dict[str, float]:
-    """Annual percentage change for a log-linear year term of a Poisson fit.
-
-    Returns Wald intervals and intervals widened by the Pearson dispersion
-    when it is above one.
-    """
-    slope, se = fit.params[term], fit.bse[term]
-    dispersion = max(1.0, fit.pearson_chi2 / fit.df_resid) if fit.df_resid else 1.0
-    wide = se * np.sqrt(dispersion)
-    return dict(
-        annual_pct=pct(slope),
-        lower_95=pct(slope - Z95 * se),
-        upper_95=pct(slope + Z95 * se),
-        widened_lower_95=pct(slope - Z95 * wide),
-        widened_upper_95=pct(slope + Z95 * wide),
-        pearson_dispersion=dispersion,
-    )
+def _change(fit) -> dict[str, float]:
+    """The annual change as published, with the dispersion given as at least one."""
+    change = annual_change(fit, Z95)
+    change["pearson_dispersion"] = max(1.0, change["pearson_dispersion"])
+    return {k: v for k, v in change.items() if k not in ("log_slope", "widened_se")}
 
 
 def trend(y, exposure, years) -> dict[str, float]:
     """Annual percentage change from a log-linear Poisson model."""
     years = np.asarray(years, dtype=float)
     x = sm.add_constant(pd.DataFrame({"year_centred": years - years.mean()}))
-    fit = sm.GLM(
-        np.asarray(y, dtype=float),
-        x,
-        family=sm.families.Poisson(),
-        offset=np.log(np.asarray(exposure, dtype=float)),
-    ).fit()
-    return _annual_change(fit)
+    return _change(poisson_fit(y, x, exposure))
 
 
 def annual_series(comparison: pd.DataFrame) -> pd.DataFrame:
@@ -409,18 +390,17 @@ def pooled_trend(series: pd.DataFrame, codes: Sequence[str]) -> dict[str, object
         raise ValueError(f"No annual series for {' '.join(sorted(missing))}")
     states = pd.get_dummies(data.geography_code, prefix="state", dtype=float)
     year = (data.year - data.year.mean()).astype(float).rename("year_centred")
-    fit = sm.GLM(
-        data.certificate_cases.to_numpy(dtype=float),
+    fit = poisson_fit(
+        data.certificate_cases,
         pd.concat([states, year], axis=1),
-        family=sm.families.Poisson(),
-        offset=np.log(data.certificate_expected.to_numpy(dtype=float)),
-    ).fit()
+        data.certificate_expected,
+    )
     return dict(
         geography_codes=" ".join(codes),
         first_year=int(data.year.min()),
         last_year=int(data.year.max()),
         state_years=len(data),
-        **_annual_change(fit),
+        **_change(fit),
         pooled_ratio=pooled(data),
     )
 
@@ -577,13 +557,8 @@ def race_model(cells: pd.DataFrame, count: str) -> tuple[pd.DataFrame, float]:
     x = pd.concat(
         [states, *[(data.group == g).astype(float).rename(g) for g in groups]], axis=1
     )
-    fit = sm.GLM(
-        data[count].to_numpy(dtype=float),
-        x,
-        family=sm.families.Poisson(),
-        offset=np.log(data.certificate_expected.to_numpy(dtype=float)),
-    ).fit()
-    dispersion = max(1.0, fit.pearson_chi2 / fit.df_resid) if fit.df_resid else 1.0
+    fit = poisson_fit(data[count], x, data.certificate_expected)
+    dispersion = max(1.0, pearson_dispersion(fit))
     rows = []
     for g in groups:
         beta, se = fit.params[g], fit.bse[g] * np.sqrt(dispersion)
@@ -805,15 +780,7 @@ def make_figure(out: Path, states: pd.DataFrame, series: pd.DataFrame) -> None:
         fontsize=8,
         color=MUTED_TEXT_COLOUR,
     )
-    save_styled_figure(
-        out,
-        "surveillance_recording",
-        fig=fig,
-        dpi=DPI_FILE,
-        bbox_inches="tight",
-        svg=True,
-        close=True,
-    )
+    save_figure(fig, out, "surveillance_recording")
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -832,7 +799,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     ).strftime("%Y%m%dT%H%M%SZ")
     out.mkdir(parents=True, exist_ok=False)
     paths = {name: args.data_dir / path for name, path in INPUTS.items()}
-    hashes = {str(INPUTS[name]): sha256(path) for name, path in paths.items()}
+    hashes = {INPUTS[n].as_posix(): sha256_file(p) for n, p in paths.items()}
     frames = load_inputs(paths)
 
     states = state_ratios(frames["comparison"], frames["profiles"])
@@ -851,35 +818,27 @@ def main(argv: Sequence[str] | None = None) -> int:
         frames["estimates"], frames["wonder_national"], frames["wonder_race"]
     )
 
-    save_csv(states, out, "state_ratios.csv")
-    save_csv(spread, out, "spread_summary.csv")
-    save_csv(methods, out, "case_finding_summary.csv")
-    save_csv(series, out, "annual_series.csv")
-    save_csv(trends, out, "annual_trends.csv")
-    save_csv(registry_trends, out, "registry_pooled_trends.csv")
-    save_csv(composition, out, "births_composition.csv")
-    save_csv(cells, out, "race_cells.csv")
-    save_csv(race, out, "race_within_state.csv")
-    save_csv(black_white, out, "black_white_by_state.csv")
-    save_csv(national, out, "national_comparison.csv")
+    write_csv(states, out / "state_ratios.csv")
+    write_csv(spread, out / "spread_summary.csv")
+    write_csv(methods, out / "case_finding_summary.csv")
+    write_csv(series, out / "annual_series.csv")
+    write_csv(trends, out / "annual_trends.csv")
+    write_csv(registry_trends, out / "registry_pooled_trends.csv")
+    write_csv(composition, out / "births_composition.csv")
+    write_csv(cells, out / "race_cells.csv")
+    write_csv(race, out / "race_within_state.csv")
+    write_csv(black_white, out / "black_white_by_state.csv")
+    write_csv(national, out / "national_comparison.csv")
     make_figure(out, states, series)
 
-    if {str(INPUTS[n]): sha256(p) for n, p in paths.items()} != hashes:
+    if {INPUTS[n].as_posix(): sha256_file(p) for n, p in paths.items()} != hashes:
         raise RuntimeError("Input changed during analysis")
-    snapshot = git_snapshot(Path.cwd())
     manifest = dict(
         ai_assisted="Claude Code (Opus 5.5)",
         generated_at=datetime.now(UTC).isoformat(),
         input_sha256=hashes,
-        git_commit=snapshot.commit,
-        git_dirty=snapshot.dirty,
-        python=platform.python_version(),
-        packages=package_versions(["numpy", "pandas", "statsmodels", "matplotlib"]),
-        code_sha256={
-            "scripts/analyse_surveillance_recording.py": sha256(
-                Path(__file__).resolve()
-            )
-        },
+        **run_facts(["numpy", "pandas", "statsmodels", "matplotlib"]),
+        code_sha256=code_hashes(__file__),
         certificate="Confirmed or pending Down syndrome checkbox among live births by state of residence, CDC WONDER.",
         ratio="Certificate prevalence divided by surveillance prevalence; expected counts apply the surveillance rate to certificate births. Not recording sensitivity.",
         releases=RELEASES,
@@ -896,13 +855,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         race_model="Poisson GLM with one term per state and per group, offset log surveillance-expected counts; non-Hispanic White reference. Run with hidden cells at 1 and at 9.",
         min_state_cases=MIN_STATE_CASES,
         intervals="95% Wald intervals, widened by the Pearson dispersion when above one.",
+        artefact_sha256=artefact_hashes(out),
     )
-    manifest["artefact_sha256"] = {
-        p.name: sha256(p)
-        for p in sorted(out.iterdir())
-        if p.suffix in (".csv", ".png", ".svg")
-    }
-    write_text_atomically(out / "manifest.json", json.dumps(manifest, indent=2) + "\n")
+    write_json(manifest, out / "manifest.json")
 
     with pd.option_context("display.width", 200):
         print(spread.round(3).to_string(index=False), flush=True)

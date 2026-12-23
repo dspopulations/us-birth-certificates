@@ -8,6 +8,7 @@ AI-assisted by Claude Code (Opus 5.5).
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import numpy as np
@@ -244,6 +245,7 @@ def test_band_test_ignores_bands_absent_from_the_data():
 
 def test_main_writes_every_output_from_saved_counts(tmp_path, monkeypatch):
     monkeypatch.chdir(REPO_ROOT)
+    monkeypatch.setattr(Path, "home", lambda: tmp_path)
     counts = tmp_path / "counts.csv"
     _full_cells(ages=range(15, 48), births=40_000).to_csv(counts, index=False)
     out = tmp_path / "run"
@@ -276,6 +278,13 @@ def test_main_writes_every_output_from_saved_counts(tmp_path, monkeypatch):
     assert by_certificate.births.sum() == saved.births.sum()
     original = pd.read_csv(counts)[saved.columns].sort_values(keys)
     pd.testing.assert_frame_equal(saved, original.reset_index(drop=True))
+    manifest = json.loads((out / "manifest.json").read_text())
+    assert manifest["source"] == "~/counts.csv"
+    # This module decides which counts are published.
+    module = "src/dspopulations_us_birth_certificates/small_counts.py"
+    assert module in manifest["code_sha256"]
+    assert list(manifest["unpublished_sha256"]) == ["year_age_certificate_counts.csv"]
+    assert not any("year_age" in name for name in manifest["artefact_sha256"])
 
 
 def test_age_bands_cover_every_valid_age_once():

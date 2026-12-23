@@ -1,24 +1,182 @@
 # Copyright (c) 2026 Down Syndrome Education International and contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-"""Age-dependent trends in recorded Down syndrome counts.
+"""Trend models and rates that the recorded Down syndrome scripts share.
 
 AI-assisted revision by Codex (GPT-6).
 
-Arrays have axes race, age stratum, year. A leading axis batches simulations.
-Conditioning on each race-age case total removes its free Poisson intercept.
-The fitted slopes and their profile likelihood equal those of a Poisson GLM
-with log(births) offsets and separate race-age intercepts. These are models of
-recorded status, not true prevalence or recording sensitivity.
+The first part fits log-linear year trends to tables of counts with Poisson
+GLMs. The caller of ``annual_change`` gives the interval rule, because the
+published tables use different ones.
+
+The second part, from ``fit_trends``, works on arrays with axes race, age
+stratum, year. A leading axis batches simulations. Conditioning on each
+race-age case total removes its free Poisson intercept. The fitted slopes and
+their profile likelihood equal those of a Poisson GLM with log(births) offsets
+and separate race-age intercepts.
+
+All are models of recorded status, not true prevalence or recording
+sensitivity.
 """
 
 from __future__ import annotations
 
 import numpy as np
+import pandas as pd
+import statsmodels.api as sm
+from dse_research_utils.plot.io import save_styled_figure
+from dse_research_utils.plot.styles import DPI_FILE
 from scipy.linalg import null_space
 from scipy.optimize import brentq
 from scipy.special import logsumexp
 from scipy.stats import chi2, gamma
+
+STANDARD_YEAR = 2018
+# Single years of maternal age, with 19 for under 20 and 45 for 45 and over.
+STRATA = np.arange(19, 46)
+BANDS = {
+    "Under 25": (0, 24),
+    "25–29": (25, 29),
+    "30–34": (30, 34),
+    "35–39": (35, 39),
+    "40 and over": (40, 99),
+}
+# Standard errors on each side of a 95% normal interval. The scripts differ in
+# rounding, and the last digits of their published tables depend on it.
+Z95 = 1.959963984540054
+Z95_ROUNDED = 1.96
+
+
+def save_figure(fig, out, stem):
+    """Write one figure as PNG and SVG at file resolution, then close it."""
+    save_styled_figure(
+        out, stem, fig=fig, dpi=DPI_FILE, bbox_inches="tight", svg=True, close=True
+    )
+
+
+def percent_change(log_change):
+    return 100 * (np.exp(log_change) - 1)
+
+
+def poisson_fit(counts, design, exposure):
+    """Poisson GLM of ``counts`` on ``design`` with log(exposure) as the offset."""
+    return sm.GLM(
+        np.asarray(counts, dtype=float),
+        design,
+        family=sm.families.Poisson(),
+        offset=np.log(np.asarray(exposure, dtype=float)),
+    ).fit()
+
+
+def pearson_dispersion(fit):
+    """Pearson chi-square per residual degree of freedom, or 1 when none is left."""
+    return fit.pearson_chi2 / fit.df_resid if fit.df_resid else 1.0
+
+
+def annual_change(fit, quantile):
+    """Percentage change a year from the ``year_centred`` term, with 95% limits.
+
+    ``quantile`` is the number of standard errors on each side. The plain limits
+    take the counts as Poisson. The widened limits multiply the standard error
+    by the square root of the Pearson dispersion when that is above one. The
+    dispersion itself is returned as fitted, so it can be below one.
+    """
+    slope, se = fit.params["year_centred"], fit.bse["year_centred"]
+    dispersion = pearson_dispersion(fit)
+    widened_se = se * np.sqrt(max(1.0, dispersion))
+    return dict(
+        annual_pct=percent_change(slope),
+        lower_95=percent_change(slope - quantile * se),
+        upper_95=percent_change(slope + quantile * se),
+        widened_lower_95=percent_change(slope - quantile * widened_se),
+        widened_upper_95=percent_change(slope + quantile * widened_se),
+        pearson_dispersion=dispersion,
+        log_slope=slope,
+        widened_se=widened_se,
+    )
+
+
+def stratum_year_design(strata, year_terms, extra=()):
+    """Stratum indicators, extra terms, and a centred year or year indicators."""
+    stratum = pd.get_dummies(strata.stratum, prefix="stratum", dtype=float)
+    parts = [stratum, strata[list(extra)].astype(float)]
+    if year_terms == "linear":
+        centre = (strata.year.min() + strata.year.max()) / 2
+        parts.append(pd.DataFrame({"year_centred": strata.year - centre}))
+    else:
+        parts.append(
+            pd.get_dummies(strata.year, prefix="year", dtype=float).iloc[:, 1:]
+        )
+    return pd.concat(parts, axis=1)
+
+
+def age_adjusted_trend(counts, strata, exposure="births", extra=()):
+    """Log-linear year trend with separate maternal-age-stratum intercepts.
+
+    Returns the annual percentage change with Wald and dispersion-scaled 95%
+    intervals of 1.96 standard errors, and a likelihood-ratio check of a
+    straight line against one level for each year. ``extra`` names further
+    columns of ``strata`` to include as covariates in both models; their rate
+    ratios are returned.
+    """
+    linear = poisson_fit(
+        counts, stratum_year_design(strata, "linear", extra), strata[exposure]
+    )
+    yearly = poisson_fit(
+        counts, stratum_year_design(strata, "yearly", extra), strata[exposure]
+    )
+    change = annual_change(linear, Z95_ROUNDED)
+    years = strata.year.max() - strata.year.min()
+    lr = linear.deviance - yearly.deviance
+    df = int(round(linear.df_resid - yearly.df_resid))
+    trend = dict(
+        first_year=int(strata.year.min()),
+        last_year=int(strata.year.max()),
+        cases=float(np.sum(counts)),
+        annual_pct=change["annual_pct"],
+        lower_95=change["lower_95"],
+        upper_95=change["upper_95"],
+        pearson_dispersion=change["pearson_dispersion"],
+        lower_95_scaled=change["widened_lower_95"],
+        upper_95_scaled=change["widened_upper_95"],
+        change_first_to_last_pct=percent_change(change["log_slope"] * years),
+        yearly_vs_linear_lr=lr,
+        yearly_vs_linear_df=df,
+        yearly_vs_linear_p=float(chi2.sf(lr, df)),
+    )
+    for name in extra:
+        value, error = linear.params[name], linear.bse[name]
+        trend[f"{name}_rate_ratio"] = float(np.exp(value))
+        trend[f"{name}_lower_95"] = float(np.exp(value - Z95_ROUNDED * error))
+        trend[f"{name}_upper_95"] = float(np.exp(value + Z95_ROUNDED * error))
+    year_ratios = {
+        int(name.split("_")[1]): float(np.exp(value))
+        for name, value in yearly.params.items()
+        if name.startswith("year_")
+    }
+    return trend, year_ratios
+
+
+def standard_weights(strata):
+    """Share of births in each maternal-age stratum in the standard year."""
+    births = strata.loc[strata.year == STANDARD_YEAR].set_index("stratum").births
+    births = births.reindex(STRATA)
+    if births.isna().any():
+        raise ValueError(f"Missing {STANDARD_YEAR} age stratum")
+    return births / births.sum()
+
+
+def direct_rate(part, weights, count, exposure):
+    """One direct standardised rate with a pointwise Fay-Feuer interval.
+
+    Returns NaN values when any standard stratum has no exposure.
+    """
+    part = part.set_index("stratum").reindex(weights.index)
+    if part[exposure].isna().any() or (part[exposure] <= 0).any():
+        return np.nan, np.nan, np.nan
+    return gamma_interval(
+        part[count].to_numpy(), part[exposure].to_numpy(), weights.to_numpy()
+    )
 
 
 def gamma_interval(counts, births, weights, alpha=0.05):
@@ -41,7 +199,7 @@ def gamma_interval(counts, births, weights, alpha=0.05):
 
 
 def holm(p):
-    """Independent implementation of Holm's step-down adjustment."""
+    """Holm's step-down adjustment of p-values."""
     p = np.asarray(p)
     order = np.argsort(p)
     adjusted = np.minimum(
@@ -56,8 +214,7 @@ def fit_trends(y, n, t, z):
     """Profile Poisson MLE using race-age-specific slopes specified by z.
 
     alpha[r,a] is eliminated analytically. All derivatives use the first and
-    second moments of year, independently of the earlier derivative code.
-    A leading dimension permits batching simulations.
+    second moments of year. A leading dimension permits batching simulations.
     """
     y = np.asarray(y, dtype=float)
     n, t, z = (np.asarray(value, dtype=float) for value in (n, t, z))
@@ -107,8 +264,8 @@ def fit_trends(y, n, t, z):
 
 def simulate_conditional(rng, totals, p, batch):
     draws = np.zeros((batch, *p.shape), dtype=np.int64)
-    # Draw the first seven years sequentially from binomials. This independently
-    # checks the earlier use of the library multinomial sampler.
+    # Draw each year but the last from a binomial, given the cases still to
+    # place. The last year takes the rest, so every case total is kept.
     remaining = np.broadcast_to(totals, (batch, *totals.shape)).copy().astype(np.int64)
     survival = np.ones(p.shape[:-1])
     for j in range(p.shape[-1] - 1):

@@ -31,16 +31,28 @@ Neither study measures national recording in 2016 to 2024. Other validation popu
 
 ## National recorded-count comparison
 
+> [!NOTE]
+> **Correction (23 December 2026).** The denominator for 2007–2011 wrongly included births with unknown status. It now counts only births with a known status, as the other rows do.
+>
+> | 2007–2011 | before | now |
+> |---|---|---|
+> | covered births | 14,465,860 | 14,324,005 |
+> | recorded per 10,000 | `4.83` | `4.88` |
+> | Salemi factor | `1.297` | `1.310` |
+> | Salemi `s` national | `0.319` | `0.323` |
+>
+> A rerun gave the same values for every other rate and factor in this section. The other two birth counts are the August values. The present database differs from each by fewer than 100 births.
+
 | window | recorded | covered births | per 10,000 |
 |---|---|---|---|
 | 1995–2005 | 19,772 | 43,057,164 | `4.59` |
-| 2007–2011, 2003-revision area | 6,984 | 14,465,860 | `4.83` |
+| 2007–2011, 2003-revision area | 6,984 | 14,324,005 | `4.88` |
 | 2016–2024 | 17,809 | 33,527,704 | `5.31` |
 
 | | study area | national | factor | `s` measured | `s` national |
 |---|---|---|---|---|---|
 | Boulet / metro Atlanta | `2.22` | `4.59` | `2.068` | `0.181` | **`0.374`** |
-| Salemi / Florida | `3.72` | `4.83` | `1.297` | `0.246` | **`0.319`** |
+| Salemi / Florida | `3.72` | `4.88` | `1.310` | `0.246` | **`0.323`** |
 
 | | study-area true prevalence | project surveillance, same years | difference |
 |---|---|---|---|

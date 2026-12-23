@@ -292,7 +292,8 @@ def test_validation_rejects_duplicate_cells():
         trend.validate_cells(cells)
 
 
-def test_complete_run_from_saved_counts(tmp_path):
+def test_complete_run_from_saved_counts(tmp_path, monkeypatch):
+    monkeypatch.setattr(Path, "home", lambda: tmp_path)
     counts = tmp_path / "counts.csv"
     _cells({1: 0.97}).drop(columns="group").to_csv(counts, index=False)
     out = tmp_path / "out"
@@ -308,11 +309,13 @@ def test_complete_run_from_saved_counts(tmp_path):
     ]:
         assert (out / name).exists(), name
     manifest = json.loads((out / "manifest.json").read_text())
+    assert manifest["source"] == "~/counts.csv"
     assert manifest["source_type"] == "aggregate_csv"
     assert manifest["source_checks"].startswith("Not run")
     assert "period_trends.csv" in manifest["artefact_sha256"]
     assert not (out / "year_group_age_counts.csv").exists()
     assert list(manifest["unpublished_sha256"]) == ["year_group_age_counts.csv"]
+    assert "year_group_age_counts.csv" not in " ".join(manifest["artefact_sha256"])
 
 
 def test_query_codes_groups_age_strata_and_statuses(tmp_path):
