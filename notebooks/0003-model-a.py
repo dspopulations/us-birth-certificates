@@ -12,6 +12,10 @@
 #     name: python3
 # ---
 
+# %% [markdown]
+# The cells that write scores to `data/us_births.db` are commented out, because they replace the current classifier's scores (`p_ds_lb_pred_01`).
+# The queries after them read the current scores, not the scores from this model.
+
 # %%
 import duckdb, joblib, optuna, os, shap
 import lightgbm as lgb
@@ -161,54 +165,54 @@ df["p_ds_lb_pred_01"] = p_new
 df[["year", "p_ds_lb_pred_01"]].groupby("year").sum().reset_index()
 
 # %%
-import duckdb
+# import duckdb
 
-con = duckdb.connect("../data/us_births.db")
-
-# %%
-con.execute(
-    """
-    ALTER TABLE us_births ADD COLUMN IF NOT EXISTS p_ds_lb_pred_01 DOUBLE;
-    """
-)
-con.execute("DROP TABLE IF EXISTS ds_lb_pred_01")
-con.execute(f"CREATE TABLE ds_lb_pred_01 (id BIGINT, p_ds_lb_pred DOUBLE)")
+# con = duckdb.connect("../data/us_births.db")
 
 # %%
-prob_results = df[["id", "p_ds_lb_pred_01"]]
-
-con.execute(
-    """
-    INSERT INTO ds_lb_pred_01 (id, p_ds_lb_pred)
-    SELECT id, p_ds_lb_pred_01
-    FROM prob_results
-    """
-)
+# con.execute(
+#     """
+#     ALTER TABLE us_births ADD COLUMN IF NOT EXISTS p_ds_lb_pred_01 DOUBLE;
+#     """
+# )
+# con.execute("DROP TABLE IF EXISTS ds_lb_pred_01")
+# con.execute(f"CREATE TABLE ds_lb_pred_01 (id BIGINT, p_ds_lb_pred DOUBLE)")
 
 # %%
-imported = con.execute(
-    """    
-    SELECT *
-    FROM ds_lb_pred_01
-    """
-).df()
-imported
+# prob_results = df[["id", "p_ds_lb_pred_01"]]
+
+# con.execute(
+#     """
+#     INSERT INTO ds_lb_pred_01 (id, p_ds_lb_pred)
+#     SELECT id, p_ds_lb_pred_01
+#     FROM prob_results
+#     """
+# )
 
 # %%
-con.execute(
-    """
-    UPDATE us_births b
-    SET p_ds_lb_pred_01 = p.p_ds_lb_pred
-    FROM ds_lb_pred_01 p
-    WHERE b.id = p.id;
-    """
-)
+# imported = con.execute(
+#     """
+#     SELECT *
+#     FROM ds_lb_pred_01
+#     """
+# ).df()
+# imported
 
 # %%
-con.execute("DROP TABLE IF EXISTS ds_lb_pred_01")
+# con.execute(
+#     """
+#     UPDATE us_births b
+#     SET p_ds_lb_pred_01 = p.p_ds_lb_pred
+#     FROM ds_lb_pred_01 p
+#     WHERE b.id = p.id;
+#     """
+# )
 
 # %%
-con = duckdb.connect("../data/us_births.db")
+# con.execute("DROP TABLE IF EXISTS ds_lb_pred_01")
+
+# %%
+con = duckdb.connect("../data/us_births.db", read_only=True)
 
 # %%
 df = con.execute(

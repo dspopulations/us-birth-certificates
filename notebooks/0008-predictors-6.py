@@ -15,6 +15,8 @@
 # %% [markdown]
 # # Notes 2 - Predictors of recorded DS live births
 #
+# The cells that write scores to `data/us_births.db` are commented out, because they replace the current classifier's scores (`p_ds_lb_pred_01`).
+#
 # - Train from 2016 and ignore no_congen
 #
 
@@ -1206,42 +1208,42 @@ df[["year", "p_ds_lb_pred_01", "p_ds_lb_pred_01b", "ca_down_c_p_n"]].groupby(
 ).sum().reset_index()
 
 # %%
-import duckdb
+# import duckdb
 
-con = duckdb.connect("../data/us_births.db")
-
-# %%
-con.execute(
-    """
-    ALTER TABLE us_births ADD COLUMN IF NOT EXISTS p_ds_lb_pred_01 DOUBLE;
-    """
-)
-con.execute("DROP TABLE IF EXISTS ds_lb_pred_01")
-con.execute(f"CREATE TABLE ds_lb_pred_01 (id BIGINT, p_ds_lb_pred DOUBLE)")
+# con = duckdb.connect("../data/us_births.db")
 
 # %%
-con.execute(
-    """
-    INSERT INTO ds_lb_pred_01 (id, p_ds_lb_pred)
-    SELECT id, p_ds_lb_pred_01
-    FROM df
-    """
-)
+# con.execute(
+#     """
+#     ALTER TABLE us_births ADD COLUMN IF NOT EXISTS p_ds_lb_pred_01 DOUBLE;
+#     """
+# )
+# con.execute("DROP TABLE IF EXISTS ds_lb_pred_01")
+# con.execute(f"CREATE TABLE ds_lb_pred_01 (id BIGINT, p_ds_lb_pred DOUBLE)")
 
 # %%
-con.execute(
-    """
-    UPDATE us_births b
-    SET p_ds_lb_pred_01 = p.p_ds_lb_pred
-    FROM ds_lb_pred_01 p
-    WHERE b.id = p.id;
-    """
-)
+# con.execute(
+#     """
+#     INSERT INTO ds_lb_pred_01 (id, p_ds_lb_pred)
+#     SELECT id, p_ds_lb_pred_01
+#     FROM df
+#     """
+# )
 
 # %%
-con.execute("DROP TABLE IF EXISTS ds_lb_pred_01")
+# con.execute(
+#     """
+#     UPDATE us_births b
+#     SET p_ds_lb_pred_01 = p.p_ds_lb_pred
+#     FROM ds_lb_pred_01 p
+#     WHERE b.id = p.id;
+#     """
+# )
 
 # %%
-con.close()
+# con.execute("DROP TABLE IF EXISTS ds_lb_pred_01")
+
+# %%
+# con.close()
 
 # %%
