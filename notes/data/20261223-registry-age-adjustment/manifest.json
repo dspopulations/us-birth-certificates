@@ -1,0 +1,66 @@
+{
+  "ai_assisted": "Claude Code (Opus 5.6)",
+  "generated_at": "2026-12-23T08:30:20.721111+00:00",
+  "git_commit": "fba3bb15ba1956ae5a394b4a6bd48222fb4d8a32",
+  "git_dirty": true,
+  "python": "3.14.10",
+  "packages": {
+    "numpy": "2.5.5",
+    "pandas": "3.1.2",
+    "scipy": "1.18.1",
+    "statsmodels": "0.15.0"
+  },
+  "code_sha256": {
+    "scripts/adjust_registry_series_for_age.py": "5f48e023b9aa04fde68bd429dd7e34acfb034cd3b847cf1c881a979898e3190a"
+  },
+  "input_sha256": {
+    "data/surveillance/down-syndrome-estimates.csv": "95de1f8dfa731d6308081bbfc993cc9152e18584e2afc6f450f634c11c2d66f3",
+    "notes/data/20261223-registry-age-adjustment/registry_state_births.csv": "10f49ab5f6a0429cf7e3cded78e2ffb36272472bff5e9ced44cb43fb06d26a5c",
+    "notes/data/20261223-registry-age-adjustment/birth_rates_by_age.csv": "c97b774d17989bf6027ea65300468a79cde7fd32b620685d61754db97a966c99",
+    "notes/data/20261223-registry-age-adjustment/women_by_age.csv": "374a78114a31c3c500d05f22e2bcf38ac190dcc4326d901e063ba019173fe59b",
+    "notes/data/20261223-registry-age-adjustment/texas_registry_rates_1999_2023.csv": "0a12824cfb3db1e03eb60ef3766d4a8e239bfd1c052ba1c03fdc84dd47ed1f7c",
+    "notes/data/20261222-live-birth-level/published_live_birth_rates_2013_2017.csv": "e4d361e448149ccc3917b572cb46024ce05fcb04ec08cb0359183abc512b11b6",
+    "notes/data/20261222-live-birth-level/yearly_paths.csv": "0f75df03a256bf2fb34f92d41670667ae65f43d28c2e63cb801f80370bbda20e"
+  },
+  "main_period": {
+    "years": [
+      2015,
+      2022
+    ],
+    "chosen": "before the adjusted results were seen, after the unadjusted ones"
+  },
+  "check_periods": {
+    "years": [
+      [
+        2010,
+        2022
+      ],
+      [
+        2016,
+        2022
+      ],
+      [
+        2015,
+        2020
+      ]
+    ],
+    "chosen": "after the main result"
+  },
+  "outcomes": "New York and Michigan count live births. Texas also counts stillbirths and terminations.",
+  "texas_births_by_age": "National Vital Statistics Reports birth rates by age times Census counts of women, used only for the share of births at each age. Totals are the registry's own.",
+  "fixed_rates": {
+    "TX": "texas_rates",
+    "NY": "live_birth_rates",
+    "MI": "live_birth_rates"
+  },
+  "intervals": "Log-linear Poisson models with one level per state. Standard errors are multiplied by the square root of the dispersion when it is above 1. Limits use the t distribution. They cover variation in counts, not differences between these states and others.",
+  "small_cells": "Yearly state totals that each registry publishes. No case counts by age.",
+  "artefact_sha256": {
+    "derivation_check.csv": "f79e43813fc71f4478d5fa41bb759842de87b42e35ac9c06c0b88c31c57f05cb",
+    "national_totals.csv": "3bdc82ae560477091d599bbfa6fae1c8b1ab61d573f8d68b5567d60cdefbc1c7",
+    "period_sensitivity.csv": "88da9d960d8a21c79ceeb0529cc82a4f955d254d476a01b6042a1db338abdb4a",
+    "trends.csv": "9748732acd9ef79256cbc693e45881d36f648ef0b932c78189e6c84ed9fe9904",
+    "window_changes.csv": "a36b7a584fdac687ec06bde6b43bf2f3c3a3317fd2d1532f37c68204b4547558",
+    "yearly_index.csv": "fcf424f64c0fdd01f26ff48417cae8fe4f9ee2583a1726a29f041c5c65302c5a"
+  }
+}

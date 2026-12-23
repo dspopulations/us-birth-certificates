@@ -235,6 +235,18 @@ time, and sets the results beside DSP008 and DSP010. Read
 the [level note](../notes/20261222-live-birth-level.md) for the findings and
 limits.
 
+To adjust the yearly Texas, New York and Michigan registry counts for maternal
+age, run:
+
+```bash
+uv run python scripts/adjust_registry_series_for_age.py
+```
+
+The command reads tracked aggregate CSVs and writes a new run under
+`output/registry_age_adjustment/`. Read the
+[registry note](../notes/20261223-registry-age-adjustment.md) for the findings
+and limits.
+
 ```bash
 uv run python scripts/analyse_descriptive.py --render
 uv run python scripts/analyse_predicted.py --years 2016-2024 --render

@@ -1,0 +1,168 @@
+{
+  "retrieved": "2026-12-23",
+  "method": "Read once by a script from the files below. Bands under 15, 15 to 17 and 18 to 19 were summed where a source splits them. The five-year rates in each report were checked against its total fertility rate, and each state's births by age against its printed total.",
+  "files": [
+    {
+      "table": "registry_state_births.csv",
+      "state": "NY",
+      "title": "Vital Statistics Live Births by Mother's Age and Resident County: Beginning 2008",
+      "url": "https://health.data.ny.gov/resource/i7yg-w5rg.json",
+      "sha256": "90b3ba28685e30e790bb0a8c1804e9f5b17315187944215f8e4d2693562cbfef",
+      "rows": "New York State"
+    },
+    {
+      "table": "registry_state_births.csv",
+      "state": "MI",
+      "title": "Live Births by Age of Mother, Michigan Residents",
+      "url": "https://vitalstats.michigan.gov/OSR/natality/Tab4.3.asp",
+      "sha256": "26de33179a4d06e2069a31c74caa9e73891ad265b475b9ff663aac85c4336e47"
+    },
+    {
+      "table": "registry_state_births.csv and texas_registry_rates_1999_2023.csv",
+      "state": "TX",
+      "title": "Texas Birth Defects Registry Annual Report, 1999-2023: Table 3 and Appendix A",
+      "url": "https://www.dshs.texas.gov/sites/default/files/birthdefects/annualreport/1999-2023-tbdr-annual-report.pdf",
+      "sha256": "e94e043de273b9432ea664dd2ae08c7ea8e294e327c947316d79a9325ba29037"
+    },
+    {
+      "table": "birth_rates_by_age.csv",
+      "year": 2008,
+      "title": "Births: Final Data for 2008, birth rates by age of mother for each state",
+      "url": "https://www.cdc.gov/nchs/data/nvsr/nvsr59/nvsr59_01.pdf",
+      "sha256": "fdd2e37c3ba723c35af2443c16d3273acdc227cebf6f7d3d997d58da4fde99ad"
+    },
+    {
+      "table": "birth_rates_by_age.csv",
+      "year": 2009,
+      "title": "Births: Final Data for 2009, birth rates by age of mother for each state",
+      "url": "https://www.cdc.gov/nchs/data/nvsr/nvsr60/nvsr60_01.pdf",
+      "sha256": "6d92df9bf9123358e6f0ec33fbc70368354eaa2d1e5b4fd810f916b4493bbc14"
+    },
+    {
+      "table": "birth_rates_by_age.csv",
+      "year": 2010,
+      "title": "Births: Final Data for 2010, birth rates by age of mother for each state",
+      "url": "https://www.cdc.gov/nchs/data/nvsr/nvsr61/nvsr61_01.pdf",
+      "sha256": "7991aefc1f8ed0ddf9cdb2524ffeba79b9ea126eed0428ea608e1a52e05d3a7d"
+    },
+    {
+      "table": "birth_rates_by_age.csv",
+      "year": 2011,
+      "title": "Births: Final Data for 2011, birth rates by age of mother for each state",
+      "url": "https://www.cdc.gov/nchs/data/nvsr/nvsr62/nvsr62_01.pdf",
+      "sha256": "36dbac7e23b654dd3bfbad269862fe38d0ae114c1cfaf73ab1df62761ebf584d"
+    },
+    {
+      "table": "birth_rates_by_age.csv",
+      "year": 2012,
+      "title": "Births: Final Data for 2012, birth rates by age of mother for each state",
+      "url": "https://www.cdc.gov/nchs/data/nvsr/nvsr62/nvsr62_09.pdf",
+      "sha256": "835a6a41392389b7cf6d49b751b2907285a31efa4b56f1d12f4549fe2b23b923"
+    },
+    {
+      "table": "birth_rates_by_age.csv",
+      "year": 2013,
+      "title": "Births: Final Data for 2013, birth rates by age of mother for each state",
+      "url": "https://www.cdc.gov/nchs/data/nvsr/nvsr64/nvsr64_01.pdf",
+      "sha256": "9a21c76cb277476d26bb7e785062521747132fe3496966d06149a1c12594e24a"
+    },
+    {
+      "table": "birth_rates_by_age.csv",
+      "year": 2014,
+      "title": "Births: Final Data for 2014, birth rates by age of mother for each state",
+      "url": "https://www.cdc.gov/nchs/data/nvsr/nvsr64/nvsr64_12.pdf",
+      "sha256": "d4a0ae4c8168e7406c75e973e450c2775129c7c564fae9d556ec6550414e50a8"
+    },
+    {
+      "table": "birth_rates_by_age.csv",
+      "year": 2015,
+      "title": "Births: Final Data for 2015, birth rates by age of mother for each state",
+      "url": "https://www.cdc.gov/nchs/data/nvsr/nvsr66/nvsr66_01.pdf",
+      "sha256": "b5e65fe9a1b718f97f458f81ad2d69bf38265cc90ee6ce19ccffd44cc14257b0"
+    },
+    {
+      "table": "birth_rates_by_age.csv",
+      "year": 2016,
+      "title": "Births: Final Data for 2016, birth rates by age of mother for each state",
+      "url": "https://www.cdc.gov/nchs/data/nvsr/nvsr67/nvsr67_01.pdf",
+      "sha256": "9b512cdc8ac4b89b155d6e09d7c6e653b381b93a30422c41ab642bf0b238e782"
+    },
+    {
+      "table": "birth_rates_by_age.csv",
+      "year": 2017,
+      "title": "Births: Final Data for 2017, birth rates by age of mother for each state",
+      "url": "https://www.cdc.gov/nchs/data/nvsr/nvsr67/nvsr67_08-508.pdf",
+      "sha256": "f40caf172f63bc285df2d3fec0c99001cc2deb5953287bfb392268bc87ea0dad"
+    },
+    {
+      "table": "birth_rates_by_age.csv",
+      "year": 2018,
+      "title": "Births: Final Data for 2018, birth rates by age of mother for each state",
+      "url": "https://www.cdc.gov/nchs/data/nvsr/nvsr68/nvsr68_13-508.pdf",
+      "sha256": "0885b1fecdc4834a0134b419a847eb412e96735db03d8b75650dbf3a7b9b5f32"
+    },
+    {
+      "table": "birth_rates_by_age.csv",
+      "year": 2019,
+      "title": "Births: Final Data for 2019, birth rates by age of mother for each state",
+      "url": "https://www.cdc.gov/nchs/data/nvsr/nvsr70/nvsr70-02-508.pdf",
+      "sha256": "ed9f5ea977d167b7cbf016bf65208f6269356726fbf0a717653ed0cfe960e457"
+    },
+    {
+      "table": "birth_rates_by_age.csv",
+      "year": 2020,
+      "title": "Births: Final Data for 2020, birth rates by age of mother for each state",
+      "url": "https://www.cdc.gov/nchs/data/nvsr/nvsr70/nvsr70-17.pdf",
+      "sha256": "9d0843e9da700ca4de03f1e889e019475fd31e006b761dadc95cc6a46ac4c322"
+    },
+    {
+      "table": "birth_rates_by_age.csv",
+      "year": 2021,
+      "title": "Births: Final Data for 2021, birth rates by age of mother for each state",
+      "url": "https://www.cdc.gov/nchs/data/nvsr/nvsr72/nvsr72-01.pdf",
+      "sha256": "0718d7f68dc10429f1eb9d5ddee0e6bd5db077363d77e892b32d7171875d8d1a"
+    },
+    {
+      "table": "birth_rates_by_age.csv",
+      "year": 2022,
+      "title": "Births: Final Data for 2022, birth rates by age of mother for each state",
+      "url": "https://www.cdc.gov/nchs/data/nvsr/nvsr73/nvsr73-02.pdf",
+      "sha256": "5574c74089b3ddedd4b1b56844a0477d24e8d678545fc7772e480a318f1ff997"
+    },
+    {
+      "table": "birth_rates_by_age.csv",
+      "year": 2023,
+      "title": "Births: Final Data for 2023, birth rates by age of mother for each state",
+      "url": "https://www.cdc.gov/nchs/data/nvsr/nvsr74/nvsr74-1.pdf",
+      "sha256": "5c40ce144e6c114d255170b34b97eafb255548fcb68c899a70e2db1a0463232e"
+    },
+    {
+      "table": "birth_rates_by_age.csv",
+      "year": 2024,
+      "title": "Births: Final Data for 2024, birth rates by age of mother for each state",
+      "url": "https://www.cdc.gov/nchs/data/nvsr/nvsr75/nvsr75-02.pdf",
+      "sha256": "f43f8d957dec2b972d2cd2e235ff88cc8cfe03d2e09f38458867aaf077991696"
+    },
+    {
+      "table": "women_by_age.csv",
+      "years": "2008-2009",
+      "title": "Census intercensal state population by age and sex, 2000-2010",
+      "url": "https://www2.census.gov/programs-surveys/popest/datasets/2000-2010/intercensal/state/st-est00int-agesex.csv",
+      "sha256": "766020c61a2af5b533718506c07ac1fc27637bb4f83f752645ec1798719d6c55"
+    },
+    {
+      "table": "women_by_age.csv",
+      "years": "2010-2020",
+      "title": "Census state population, Vintage 2020",
+      "url": "https://www2.census.gov/programs-surveys/popest/datasets/2010-2020/state/asrh/SC-EST2020-ALLDATA6.csv",
+      "sha256": "78731407b72e3221696ac6a346871c5a32c725255943d77dc75db143442a9f5a"
+    },
+    {
+      "table": "women_by_age.csv",
+      "years": "2021-2024",
+      "title": "Census state population, Vintage 2024",
+      "url": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/state/asrh/sc-est2024-alldata6.csv",
+      "sha256": "0e82431e3869554aff9541fcf00c22a8defc2af3c66fb0ec6bae094f23749230"
+    }
+  ]
+}

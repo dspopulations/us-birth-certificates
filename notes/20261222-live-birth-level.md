@@ -89,6 +89,8 @@ Eleven NBDPN releases give cases and births under and over 35, for windows from 
 | 2012–2016 to 2018–2022 | All | 34 | −6.2% | −11.5% to −1.5% | −6.2% |
 | | Outcomes and case finding unchanged | 25 | −4.9% | −8.6% to −0.8% | −5.9% |
 
+Correction, 23 December 2026: the 2016–2020 pair includes Michigan, whose count for that window also held possible and probable diagnoses. Without Michigan the two falls are 3.3% and 3.2%. The other pairs shown are unchanged, or fall slightly more. See the [registry note](20261223-registry-age-adjustment.md#a-correction-to-the-level-note).
+
 Fixed rates by age imply no change. A constant certificate ratio implies −5.5%, −5.0% and −4.7% for the three pairs. Most results lie between these two readings, and some go past the second.
 
 - **The direction is consistent.** Every group in every pair shows a fall, and so does the median programme. The two earlier pairs in the saved table also show falls, of about 2% to 5%, but their intervals include no change.
@@ -114,12 +116,12 @@ These intervals cover only the change within programmes. They leave out doubt ab
 
 **Certificates over the same years.** Recorded entries fell from 0.42 of the births expected at fixed rates in 2016 to 0.35 in 2022, and stayed there to 2024. That restates the age-adjusted fall in recorded entries. Between 2014–2018 and 2018–2022 the ratio fell 5.5%. If rates by age fell 1.9% to 5.4%, recording would explain between none of that and about 3.6%. The intervals allow more. The national certificates and the programmes cover different areas, so this split is rough.
 
-**What the registries show.** Surveillance prevalence, without adjustment for age, changed by +0.3% a year in Texas (2016–2023), +0.3% in New York and −0.2% in Michigan ([recording evidence note](20261211-surveillance-recording-evidence.md)). Fixed rates by age imply a rise of 1.6% a year nationally over 2016–2022. Flat registry rates while mothers grew older would fit falling rates by age. A proper test needs each state's births by year and maternal age.
+**What the registries show.** Surveillance prevalence, without adjustment for age, changed by +0.3% a year in Texas (2016–2023), +0.3% in New York and −0.2% in Michigan ([recording evidence note](20261211-surveillance-recording-evidence.md)). Fixed rates by age imply a rise of 1.6% a year nationally over 2016–2022. Flat registry rates while mothers grew older would fit falling rates by age. A [later note](20261223-registry-age-adjustment.md) adjusts the three series for maternal age. From 2015 to 2022 the rate at a given age changed by −0.4% a year (−1.8% to +1.0%). That interval covers no change, and also the fall of about 1.4% a year found across all programmes. Applied to the country, it gives 45,500 (42,700 to 48,700).
 
 ## What published data can support
 
 1. **A national estimate.** Use the 2013–2017 live-birth rates for the level and the change within programmes for the path. Report every programme group, because the choice was made after seeing the results.
-2. **A yearly check.** Texas, New York and Michigan publish yearly counts. Births by state, year and maternal age from CDC WONDER would adjust them for age. Births are large counts, so few cells should be hidden.
+2. **A yearly check.** Texas, New York and Michigan publish yearly counts. The [registry note](20261223-registry-age-adjustment.md) adjusts them for age. They fit a slow fall at each age, or none, and do not narrow the range.
 3. **A live-birth share.** Texas publishes one. Successive editions of its table may show the share for recent years. Only the 1999–2023 edition was read here.
 4. **A range for missed and wrong cases.** The [completeness note](20261222-surveillance-completeness.md) supports a scenario of about 5% more cases, with no change and 13% on either side. It does not support a correction to the main estimate.
 
