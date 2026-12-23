@@ -40,6 +40,7 @@ from dspopulations_us_birth_certificates.ingest.sources import (
     open_member,
 )
 from dspopulations_us_birth_certificates.ingest.validation import compare_database
+from dspopulations_us_birth_certificates.ingest.years import FIRST_YEAR, LAST_YEAR
 from dspopulations_us_birth_certificates.preparation import derive_columns
 from dspopulations_us_birth_certificates.reference_data import (
     reference_coverage,
@@ -177,12 +178,13 @@ def test_import_command_validates_against_explicit_database(
 
 def test_catalogue_covers_all_years_but_only_reviewed_year_imports():
     catalogue = json.loads((ROOT / "config/natality/sources.json").read_text())
-    assert [s["year"] for s in catalogue["sources"]] == list(range(1989, 2026))
+    years = list(range(FIRST_YEAR, LAST_YEAR + 1))
+    assert [s["year"] for s in catalogue["sources"]] == years
     assert all(
         s["guide_urls"] and s["archive_url"].startswith("https://ftp.cdc.gov/")
         for s in catalogue["sources"]
     )
-    for year in range(1989, 2026):
+    for year in years:
         assert load_layout(year).year == year
     with pytest.raises(ValueError, match="No reviewed layout"):
         load_layout(1988)
@@ -714,6 +716,53 @@ def test_combination_resumes_committed_years_without_duplicates(
     monkeypatch.setattr(combine, "_state", original)
     assert combine.combine_years(annual, output, baseline)["rows"] == 6
     assert not building.exists()
+
+
+def test_combination_recovers_from_a_file_left_before_the_first_write(
+    validated_annual_inputs,
+):
+    from dspopulations_us_birth_certificates.ingest.combine import combine_years
+
+    annual, output, baseline = validated_annual_inputs
+    duckdb.connect(str(output.with_suffix(".building.db"))).close()
+    assert combine_years(annual, output, baseline)["rows"] == 6
+
+
+@pytest.mark.parametrize(
+    ("key", "value", "message"),
+    [
+        ("code_sha256", "older", "different versions of the import code"),
+        ("reference_sha256", {}, "different reference files"),
+    ],
+)
+def test_combination_needs_builds_made_in_the_same_way(
+    validated_annual_inputs, key, value, message
+):
+    from dspopulations_us_birth_certificates.ingest.combine import combine_years
+    from dspopulations_us_birth_certificates.ingest.sources import save_json
+
+    annual, output, baseline = validated_annual_inputs
+    # Store and validate the 2024 build as another version of the code left it.
+    path = annual[2024]
+    with duckdb.connect(str(path)) as con:
+        state = json.loads(
+            required_row(con.execute("SELECT state FROM __natality_build").fetchone())[
+                0
+            ]
+        )
+        state["identity"][key] = value
+        con.execute("UPDATE __natality_build SET state=?", [json.dumps(state)])
+    save_json(
+        path.with_suffix(".validation.json"),
+        {
+            "passed": True,
+            "candidate_sha256": sha256(path),
+            "build_identity": state["identity"],
+        },
+    )
+    with pytest.raises(ValueError, match=f"{message}.*2024; 2025.*--restart"):
+        combine_years(annual, output, baseline)
+    assert not output.with_suffix(".building.db").exists()
 
 
 def test_combination_refuses_changed_inputs_and_unmanaged_outputs(

@@ -10,22 +10,16 @@ from typing import Any
 import duckdb
 
 from dspopulations_us_birth_certificates.data_utils import required_row
-from dspopulations_us_birth_certificates.reference_data import REFERENCE_TABLES
+from dspopulations_us_birth_certificates.reference_data import REFERENCE_FILES
 
-from .database import MemoryMonitor, protect_output
-from .layouts import identifier, load_layout, sha256
+from .database import MemoryMonitor, accepted_build, protect_output, table_names
+from .layouts import identifier, load_layout, path_literal, sha256
 from .sources import save_json
-
-
-def _quote(value: Path) -> str:
-    return "'" + str(value.resolve()).replace("'", "''") + "'"
 
 
 def _managed_state(path: Path) -> dict:
     with duckdb.connect(str(path), read_only=True) as con:
-        if "__natality_combined" not in {
-            r[0] for r in con.execute("SHOW TABLES").fetchall()
-        }:
+        if "__natality_combined" not in table_names(con):
             raise ValueError(
                 f"Existing output is not a managed combined database: {path}"
             )
@@ -42,6 +36,27 @@ def _state(con, state: dict) -> None:
     con.execute(
         "INSERT OR REPLACE INTO __natality_combined VALUES (1, ?)", [json.dumps(state)]
     )
+
+
+def _is_empty(path: Path) -> bool:
+    with duckdb.connect(str(path), read_only=True) as con:
+        return not table_names(con)
+
+
+def _require_same(inputs: list[dict[str, Any]], key: str, description: str) -> None:
+    """Refuse annual builds that differ in one part of their identity."""
+    years: dict[str, list[int]] = {}
+    for item in inputs:
+        value = json.dumps(item["identity"][key], sort_keys=True)
+        years.setdefault(value, []).append(item["year"])
+    if len(years) > 1:
+        groups = "; ".join(
+            ", ".join(str(year) for year in group) for group in years.values()
+        )
+        raise ValueError(
+            f"Annual builds use different {description}. Years that share one: "
+            f"{groups}. Rebuild with --restart until all years share one."
+        )
 
 
 def combine_years(
@@ -66,7 +81,6 @@ def combine_years(
     protect_output(building, baseline)
     schema = {}
     inputs: list[dict[str, Any]] = []
-    references = None
     for year, path in sorted(annual.items()):
         protect_output(output, path)
         protect_output(building, path)
@@ -75,29 +89,15 @@ def combine_years(
         report = json.loads(report_path.read_text())
         fingerprint = sha256(path)
         with duckdb.connect(str(path), read_only=True) as con:
-            build = json.loads(
-                required_row(
-                    con.execute(
-                        "SELECT state FROM __natality_build WHERE id=1"
-                    ).fetchone()
-                )[0]
-            )
-            identity = build["identity"]
+            identity = accepted_build(con, layout)["identity"]
             if (
                 not report.get("passed")
                 or report.get("candidate_sha256") != fingerprint
                 or report.get("build_identity") != identity
-                or build["status"] != "source_validated"
-                or identity["layout_sha256"] != layout.digest
-                or identity["source"] != layout.source
-                or not identity["with_derivations"]
             ):
                 raise ValueError(
                     f"Annual database has no matching successful validation: {year}"
                 )
-            if references is not None and references != identity["reference_sha256"]:
-                raise ValueError("Annual builds use different reference files")
-            references = identity["reference_sha256"]
             columns = {}
             for name, kind, *_ in con.execute("DESCRIBE us_births").fetchall():
                 identifier(name)
@@ -116,6 +116,9 @@ def combine_years(
                 "columns": columns,
             }
         )
+    # The code need not be the current code: old builds that agree can combine.
+    _require_same(inputs, "code_sha256", "versions of the import code")
+    _require_same(inputs, "reference_sha256", "reference files")
     identity = {"format_version": 1, "annual_inputs": inputs, "schema": schema}
     report_path = output.with_suffix(".build.json")
     if output.exists():
@@ -128,7 +131,8 @@ def combine_years(
             raise ValueError(
                 "Combined output changed; use --restart to rebuild this separate candidate"
             )
-    if building.exists():
+    # A combination stopped before its first commit leaves a file with no tables.
+    if building.exists() and not _is_empty(building):
         previous = _managed_state(building)
         if previous["identity"] != identity:
             if not restart:
@@ -150,9 +154,7 @@ def combine_years(
             con.execute(
                 "SET temp_directory = ?", [str(building.with_suffix(".db.tmp"))]
             )
-            if "__natality_combined" not in {
-                r[0] for r in con.execute("SHOW TABLES").fetchall()
-            }:
+            if "__natality_combined" not in table_names(con):
                 con.execute("BEGIN")
                 try:
                     con.execute(
@@ -184,7 +186,7 @@ def combine_years(
                 path = Path(item["path"])
                 if sha256(path) != item["sha256"]:
                     raise ValueError(f"Annual database changed before copying: {year}")
-                con.execute(f"ATTACH {_quote(path)} AS annual (READ_ONLY)")
+                con.execute(f"ATTACH {path_literal(path)} AS annual (READ_ONLY)")
                 projection = ", ".join(
                     identifier(n)
                     if n in item["columns"]
@@ -204,7 +206,7 @@ def combine_years(
                 con.execute("BEGIN")
                 try:
                     if not done:
-                        for table, *_ in REFERENCE_TABLES:
+                        for table in REFERENCE_FILES:
                             con.execute(
                                 f"CREATE TABLE {identifier(table)} AS SELECT * FROM annual.{identifier(table)}"
                             )

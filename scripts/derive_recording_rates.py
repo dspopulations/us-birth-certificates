@@ -6,6 +6,8 @@ For each race and year, reconstructs true counts from a surveillance prevalence
 input and forms s = recorded / reconstructed_true. Missing years are filled using
 a retained-fraction ratio relative to Morris age-expected prevalence. A pre-2015
 holdout compares extrapolation rules. It does not validate later extrapolation.
+The holdout fits all years to 2010. If the linear rule wins, the 2019-2024 values
+come from a line fitted to 2008 and later, so the two fits use different windows.
 
 The generated surface reuses the recorded counts later fitted by the model. It
 is not an independent recording measurement and does not subtract false flags.
@@ -16,9 +18,11 @@ Supplied prior scales cover selected interpolation and extrapolation uncertainty
 they do not measure all source or transport error. Unknown and multi-race have
 weak fallback priors because no matching surveillance categories are available.
 
-Writes recording_anchor.py, an unpublished surface CSV and diagnostic figures.
-Check saved source definitions and hashes before regenerating inputs used by
-existing fits.
+Writes recording_anchor.py, a surface CSV and diagnostic figures to
+``--output-dir``. The CSV holds small counts, so it goes to the ``unpublished``
+folder there, which Git ignores. A run does not change the module that the
+selection model imports. Check saved source definitions and hashes before you copy
+the new module over ``selection/recording_anchor.py``: existing fits record its hash.
 
 Usage:
     uv run python scripts/derive_recording_rates.py
@@ -26,7 +30,9 @@ Usage:
 
 from __future__ import annotations
 
-import os
+import argparse
+import sys
+from pathlib import Path
 
 import duckdb
 import matplotlib.pyplot as plt
@@ -35,11 +41,17 @@ import pandas as pd
 from dse_research_utils.environment import setup
 from dse_research_utils.plot import styles
 
+from dspopulations_us_birth_certificates.file_io import (
+    write_csv,
+    write_text_atomically,
+)
+from dspopulations_us_birth_certificates.paths import resolve_output_root
 from dspopulations_us_birth_certificates.plot_colours import RACE_COLOURS
 from dspopulations_us_birth_certificates.plot_utils import save_fig
 from dspopulations_us_birth_certificates.selection.data import (
     RACE_MAP,
     RACE_UNKNOWN_IDX,
+    age_band_case,
     case_from_map,
 )
 from dspopulations_us_birth_certificates.selection.priors import (
@@ -55,11 +67,10 @@ from dspopulations_us_birth_certificates.selection.priors import (
 RACE_IDX_CASE = case_from_map("mracehisp_c", RACE_MAP, default=RACE_UNKNOWN_IDX)
 
 DB = "data/us_births.db"
-CSV = "data/reference/ds_prevalence_ethnicity_2000_2023.csv"
-# Git ignores this folder. With other tables, the counts here give small ones.
-OUT_CSV = "data/unpublished/recording_rates_by_race_year.csv"
-ANCHOR_MODULE = "src/dspopulations_us_birth_certificates/selection/recording_anchor.py"
-OUTPUT_DIR = "notes/figures"
+CSV = Path("data/reference/ds_prevalence_ethnicity_2000_2023.csv")
+ANCHOR_MODULE = Path(
+    "src/dspopulations_us_birth_certificates/selection/recording_anchor.py"
+)
 
 UNKNOWN_S = 0.40  # idx-5 Unknown AND idx-6 NH Multi-race have no de Graaf anchor -> weak neutral fallback
 UNKNOWN_SIGMA = 0.50
@@ -99,9 +110,7 @@ def _load(con: duckdb.DuckDBPyConnection):
         f"""
         SELECT CAST(year AS INTEGER) AS year,
           {RACE_IDX_CASE} AS race_idx,
-          CASE WHEN mage_c < 20 THEN 0 WHEN mage_c < 25 THEN 1 WHEN mage_c < 30 THEN 2
-               WHEN mage_c < 35 THEN 3 WHEN mage_c < 40 THEN 4 WHEN mage_c < 45 THEN 5
-               ELSE 6 END AS age_idx,
+          {age_band_case("mage_c")} AS age_idx,
           COUNT(*) AS n
         FROM us_births WHERE year BETWEEN 2000 AND 2024 AND mage_c IS NOT NULL
         GROUP BY 1, 2, 3
@@ -229,8 +238,8 @@ def _sigma_logit(s: float, R: float, source: str, year: int, race_idx: int) -> f
 # --------------------------------------------------------------------------- #
 
 
-def _write_anchor_module(surf: pd.DataFrame, years: list[int]) -> None:
-    """Emit the committed anchor module imported by the selection model.
+def _write_anchor_module(surf: pd.DataFrame, years: list[int], path: Path) -> None:
+    """Write the anchor module that the selection model imports once it is adopted.
 
     Shape [N_RACE, n_year]: rows = race idx 0..N_RACE-1, columns = study years. The five
     de Graaf groups (idx 0-4) are anchored from surveillance; idx 5 (Unknown) and idx 6
@@ -279,7 +288,10 @@ def _write_anchor_module(surf: pd.DataFrame, years: list[int]) -> None:
         "  (NaN -> not anchored).\n\n"
         f"Rows = race idx 0..{N_RACE - 1}; columns = years {years[0]}-{years[-1]}. 2019-2024 prevalence\n"
         "is imputed (survival ratio held flat; see the script), so sigma widens across the\n"
-        "tail. Regenerate after a data refresh or when surveillance years fill in.\n"
+        "tail. Regenerate after a data refresh or when surveillance years fill in.\n\n"
+        "The idx-6 NH Multi-race row is the deterministic UNKNOWN_S fallback (de Graaf has no\n"
+        "multi-race category); it was added when multi-race was promoted to its own group and\n"
+        "will be re-emitted identically on the next regeneration.\n"
         '"""\n\n'
         "from __future__ import annotations\n\n"
         "import numpy as np\n\n"
@@ -291,9 +303,7 @@ def _write_anchor_module(surf: pd.DataFrame, years: list[int]) -> None:
         "PREV_RACE_YEAR = np.array(" + _fmt(prev_mat) + ")\n\n"
         "PREV_RACE_YEAR_SIGMA = np.array(" + _fmt(prevsig_mat) + ")\n"
     )
-    with open(ANCHOR_MODULE, "w", encoding="utf-8") as fh:
-        fh.write(header + body)
-    print(f"wrote {ANCHOR_MODULE}")
+    write_text_atomically(path, header + body)
 
 
 def _figure(sr: pd.DataFrame, surf: pd.DataFrame) -> plt.Figure:
@@ -353,9 +363,31 @@ def _figure(sr: pd.DataFrame, surf: pd.DataFrame) -> plt.Figure:
 # --------------------------------------------------------------------------- #
 
 
-def main() -> int:
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.add_argument(
+        "--output-dir",
+        type=Path,
+        help="Folder for all outputs. Default: recording_rates in the output root.",
+    )
+    return parser.parse_args(argv)
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = parse_args(argv)
+    output_dir = args.output_dir or resolve_output_root() / "recording_rates"
+    if not CSV.exists():
+        print(
+            f"Surveillance prevalence file not found: {CSV}\n"
+            "The repository does not hold this file or a record of its source. It "
+            "needs the columns year, ethnicity and prevalence (per 10,000 births).\n"
+            f"Without it, keep using the committed {ANCHOR_MODULE}.",
+            file=sys.stderr,
+        )
+        return 2
     setup.init_script()
-    os.makedirs(OUTPUT_DIR, exist_ok=True)
     pd.set_option("display.width", 200)
 
     con = duckdb.connect(DB, read_only=True)
@@ -418,9 +450,10 @@ def main() -> int:
         "s_logit_sigma",
     ]
     surf = surf[cols].sort_values(["race_idx", "year"]).reset_index(drop=True)
-    os.makedirs(os.path.dirname(OUT_CSV), exist_ok=True)
-    surf.to_csv(OUT_CSV, index=False)
-    _write_anchor_module(surf, STUDY_YEARS)
+    out_csv = output_dir / "unpublished" / "recording_rates_by_race_year.csv"
+    write_csv(surf, out_csv)
+    module = output_dir / ANCHOR_MODULE.name
+    _write_anchor_module(surf, STUDY_YEARS, module)
 
     print("=== Recording-rate anchor s(race, year), 2016-2024 ===")
     show = surf.copy()
@@ -450,10 +483,10 @@ def main() -> int:
     print(pooled.round({"s_pooled": 3, "true": 0}).to_string())
 
     fig = _figure(sr, surf)
-    save_fig(fig, OUTPUT_DIR, "recording_rates_anchor")
+    save_fig(fig, str(output_dir), "recording_rates_anchor")
     plt.close(fig)
-    print(f"\nwrote {OUT_CSV}")
-    print(f"wrote recording_rates_anchor to {OUTPUT_DIR}/")
+    print(f"\nwrote {out_csv}, {module} and the recording_rates_anchor figure")
+    print(f"To use the new anchors in the model, copy {module} over {ANCHOR_MODULE}")
     return 0
 
 

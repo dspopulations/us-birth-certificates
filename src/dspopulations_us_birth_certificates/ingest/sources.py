@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import http.client
 import json
 import os
 import shutil
@@ -9,10 +10,10 @@ import ssl
 import subprocess
 import tempfile
 import time
-import urllib.error
 import urllib.request
 import zipfile
 import zlib
+from collections.abc import Callable
 from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
@@ -22,6 +23,10 @@ import truststore
 from dspopulations_us_birth_certificates.file_io import write_text_atomically
 
 from .layouts import Layout, sha256
+
+# The largest reviewed archive is about 250 MB.
+MAX_DOWNLOAD_BYTES = 1024**3
+BLOCK_BYTES = 1024 * 1024
 
 
 def save_json(path: Path, value: dict) -> None:
@@ -35,11 +40,19 @@ def download(
     *,
     attempts: int = 3,
     headers: dict[str, str] | None = None,
+    normalise: Callable[[bytes], bytes] | None = None,
+    max_bytes: int = MAX_DOWNLOAD_BYTES,
 ) -> dict:
     """Never overwrite a different cached source or accept a partial download.
 
     ``headers`` adds request headers. Some publishers refuse the default
     urllib user agent, so callers may send a generic client name.
+
+    ``normalise`` changes the received bytes before they are hashed and stored,
+    for pages that differ on every request. It holds the whole file in memory.
+
+    A response longer than ``max_bytes`` fails at once. Without a limit, an
+    endless response would fill the disk before the hash check.
     """
     if not url.startswith("https://"):
         raise ValueError("Source downloads require HTTPS")
@@ -66,7 +79,7 @@ def download(
         temporary = Path(name)
         try:
             with (
-                os.fdopen(fd, "wb") as out,
+                os.fdopen(fd, "w+b") as out,
                 urllib.request.urlopen(
                     urllib.request.Request(url, headers=headers or {}),
                     timeout=60,
@@ -83,21 +96,37 @@ def download(
                     "etag": response.headers.get("ETag"),
                     "last_modified": response.headers.get("Last-Modified"),
                 }
-                shutil.copyfileobj(response, out, length=1024 * 1024)
+                received = 0
+                while block := response.read(BLOCK_BYTES):
+                    received += len(block)
+                    if received > max_bytes:
+                        raise ValueError(
+                            f"Source is larger than the {max_bytes:,} byte limit: {url}"
+                        )
+                    out.write(block)
+                if length is not None and received != int(length):
+                    raise OSError("Incomplete HTTP transfer")
+                if normalise is not None:
+                    metadata["normalise"] = getattr(normalise, "__name__", None)
+                    out.seek(0)
+                    content = normalise(out.read())
+                    out.seek(0)
+                    out.truncate()
+                    out.write(content)
                 out.flush()
                 os.fsync(out.fileno())
-            size = temporary.stat().st_size
-            if length is not None and size != int(length):
-                raise OSError("Incomplete HTTP transfer")
             if sha256(temporary) != expected_hash:
                 raise ValueError(
-                    "Downloaded bytes differ from the reviewed source hash; review the new release"
+                    "Downloaded bytes differ from the reviewed source hash; "
+                    f"review the new release: {url}"
                 )
+            size = temporary.stat().st_size
             temporary.replace(destination)
             metadata.update(sha256=expected_hash, bytes=size, cached=False)
             save_json(destination.with_suffix(destination.suffix + ".json"), metadata)
             return metadata
-        except OSError, urllib.error.URLError:
+        # A dropped chunked body raises IncompleteRead, which is not an OSError.
+        except OSError, http.client.HTTPException:
             if attempt + 1 == attempts:
                 raise
             time.sleep(min(2**attempt, 8))

@@ -1,5 +1,7 @@
 > [!NOTE]
 > AI-assisted revision by Codex (GPT-6).
+>
+> AI-assisted revision by Claude Code (Opus 5.6).
 
 # Historical race and Hispanic-origin codes
 
@@ -21,6 +23,8 @@ Race variables include:
 05 Japanese
 06 Hawaiian (includes part Hawaiian)
 07 Filipino
+08 Other Asian or Pacific Islander (1989-1991 only)
+09 All other races (1989-1991 only)
 18 Asian Indian
 28 Korean
 38 Samoan
@@ -29,6 +33,10 @@ Race variables include:
 68 Other Asian / Pacific Islander in areas reporting codes 18-58
 78 Combined other Asian / Pacific Islander includes 18-68 for areas that do not report them separately
 ```
+
+Codes 18 to 78 start in 1992. NCHS then stopped using code 09 and imputed a listed
+race for those births, so no later code matches it. `mrace_c` puts codes 08 and 09 in
+Asian or Pacific Islander. Code 09 is not part of that group in the NCHS definition.
 
 ### `MRACEREC` (2003–2013)
 

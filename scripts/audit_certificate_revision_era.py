@@ -4,10 +4,10 @@ Extending the core model's window backwards buys anchored surveillance years,
 but only if the recorded Down-syndrome indicator means the same thing across the
 span.  It does not.  Three things change:
 
-* the source field (``downs`` to 2002, ``uca_downs`` 2003-2015, ``ca_down`` /
-  ``ca_downs`` from the 2003 revision onward),
+* the source field (``downs`` to 2002, ``uca_downs`` 2003-2015, ``ca_down`` or
+  ``ca_downs`` on the revised certificate, from 2004 in this database),
 * the completeness of anomaly reporting (17.6% of 1989 births have unknown
-  status, against 0.2% from 2015),
+  status, against about 0.2% from 2015),
 * the existence of the confirmed/pending distinction, which the unrevised
   certificate does not carry at all.
 
@@ -17,13 +17,14 @@ The step matters: de Graaf's workbook extrapolates a linear trend six years past
 the last surveillance observation, and a trend fitted through a level shift
 extrapolates in a way a level shift does not.
 
-Read-only.  Writes ``era_by_year.csv``, ``revision_split.csv`` and
-``reporting_fraction_fits.csv``.
+Read-only.  Writes ``era_by_year.csv``, ``revision_split.csv``,
+``reporting_fraction_fits.csv`` and ``reporting_fraction_windows.csv``.
 """
 
 from __future__ import annotations
 
 import argparse
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -33,16 +34,20 @@ import pandas as pd
 from dse_research_utils.environment.setup import init_script
 
 from dspopulations_us_birth_certificates.data_utils import iter_rows
+from dspopulations_us_birth_certificates.file_io import write_csv
+from dspopulations_us_birth_certificates.selection.core_reduction import (
+    DEFAULT_ANCHOR_CSV,
+)
 
 DEFAULT_DB_PATH = Path("data/us_births.db")
-DEFAULT_ANCHOR_CSV = Path("output/degraaf_surveillance/expected_births_anchor.csv")
 DEFAULT_OUTPUT_ROOT = Path("output/certificate_revision_audit")
 FIRST_YEAR = 1989
 LAST_YEAR = 2024
 WINDOW_HALF_WIDTH = 2
-# The revision completed nationally in 2016; the first surveillance window whose
-# five years are wholly revised is centred on 2018.
-REVISION_COMPLETE_YEAR = 2015
+# The first window year after the step. In 2015, 98% of births used the revised
+# certificate, and from 2016 all did. A window averages five years, so the first
+# one that is wholly revised is centred on 2018.
+STEP_YEAR = 2015
 
 
 def load_era_table(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
@@ -156,9 +161,9 @@ def fit_reporting_fraction(
         "revised coverage": np.vstack(
             [observed.revised_coverage_5yr.to_numpy(dtype=float), np.ones(len(y))]
         ).T,
-        f"step at {REVISION_COMPLETE_YEAR}": np.vstack(
+        f"step at {STEP_YEAR}": np.vstack(
             [
-                (observed.mid_year.to_numpy() >= REVISION_COMPLETE_YEAR).astype(float),
+                (observed.mid_year.to_numpy() >= STEP_YEAR).astype(float),
                 np.ones(len(y)),
             ]
         ).T,
@@ -180,7 +185,7 @@ def fit_reporting_fraction(
 
     # A trend fitted only on the pre-revision-complete era, to show how much of
     # de Graaf's slope comes from the two post-step windows.
-    early = observed[observed.mid_year < REVISION_COMPLETE_YEAR]
+    early = observed[observed.mid_year < STEP_YEAR]
     design = np.vstack(
         [early.mid_year.to_numpy(dtype=float) - 2000.0, np.ones(len(early))]
     ).T
@@ -255,10 +260,10 @@ def report(
         )
 
     observed = windows.dropna(subset=["reporting_fraction"])
-    early = observed[observed.mid_year < REVISION_COMPLETE_YEAR]["reporting_fraction"]
-    late = observed[observed.mid_year >= REVISION_COMPLETE_YEAR]["reporting_fraction"]
+    early = observed[observed.mid_year < STEP_YEAR]["reporting_fraction"]
+    late = observed[observed.mid_year >= STEP_YEAR]["reporting_fraction"]
     print(
-        f"\n  pre-{REVISION_COMPLETE_YEAR} mean {early.mean():.4f} "
+        f"\n  pre-{STEP_YEAR} mean {early.mean():.4f} "
         f"(sd {early.std():.4f}, n={len(early)}) | "
         f"post mean {late.mean():.4f} (n={len(late)})"
     )
@@ -274,8 +279,9 @@ def report(
     ].flag_rate_revised.mean()
     late_rate = full[(full.year >= 2022) & (full.year <= 2024)].flag_rate_revised.mean()
     print(
-        f"  -> {100 * (late_rate / early_rate - 1):+.1f}% on a constant instrument, "
-        "so the post-2018 change is real and unexplained by the revision"
+        f"  -> {100 * (late_rate / early_rate - 1):+.1f}% from 2016-2018 to 2022-2024. "
+        "All these records use the revised item, so the\n     change is not a change "
+        "of certificate. It can come from prevalence, recording or chance."
     )
 
 
@@ -296,27 +302,26 @@ def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     init_script()
 
-    with duckdb.connect(str(args.db_path), read_only=True) as con:
-        era = load_era_table(con)
-    contrast = summarise_revision_contrast(era)
-
+    # Check this before the scan of the whole database.
     if not args.anchor_csv.exists():
         print(
             f"anchor CSV not found: {args.anchor_csv}\n"
-            "run scripts/extract_degraaf_surveillance.py first"
+            "run scripts/extract_degraaf_surveillance.py first",
+            file=sys.stderr,
         )
         return 2
     anchor = pd.read_csv(args.anchor_csv)
+    with duckdb.connect(str(args.db_path), read_only=True) as con:
+        era = load_era_table(con)
+    contrast = summarise_revision_contrast(era)
     fits, windows = fit_reporting_fraction(anchor, era)
     report(era, contrast, fits, windows)
 
     args.output_root.mkdir(parents=True, exist_ok=True)
-    era.to_csv(args.output_root / "era_by_year.csv", index=False)
-    pd.DataFrame([contrast]).to_csv(
-        args.output_root / "revision_split.csv", index=False
-    )
-    fits.to_csv(args.output_root / "reporting_fraction_fits.csv", index=False)
-    windows.to_csv(args.output_root / "reporting_fraction_windows.csv", index=False)
+    write_csv(era, args.output_root / "era_by_year.csv")
+    write_csv(pd.DataFrame([contrast]), args.output_root / "revision_split.csv")
+    write_csv(fits, args.output_root / "reporting_fraction_fits.csv")
+    write_csv(windows, args.output_root / "reporting_fraction_windows.csv")
     print(f"\nwrote 4 files to {args.output_root}")
     return 0
 
