@@ -43,7 +43,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import re
 import sys
 from dataclasses import dataclass, field, replace
 from datetime import datetime
@@ -59,6 +58,7 @@ import pandas as pd
 from sklearn.model_selection import train_test_split
 
 from dspopulations_us_birth_certificates import PACKAGE_LIST, cli_output, data_utils
+from dspopulations_us_birth_certificates.data_utils import check_identifier
 from dspopulations_us_birth_certificates.file_io import write_text_atomically
 from dspopulations_us_birth_certificates.models import (
     MODELS,
@@ -659,15 +659,6 @@ def _load_xy_for_tuning(
     return X, y, categorical
 
 
-_SAFE_IDENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
-
-
-def _check_ident(name: str, kind: str) -> None:
-    """Guard: column names are interpolated into SQL, so reject exotic chars."""
-    if not _SAFE_IDENT.match(name):
-        raise ValueError(f"Invalid {kind} column name: {name!r}")
-
-
 def write_predictions_to_duckdb(
     df: pd.DataFrame,
     gbm: lgb.Booster,
@@ -680,8 +671,8 @@ def write_predictions_to_duckdb(
 ) -> None:
     import duckdb
 
-    _check_ident(predictions_column, "predictions")
-    _check_ident(missing_flag_column, "missing flag")
+    check_identifier(predictions_column, "predictions column")
+    check_identifier(missing_flag_column, "missing flag column")
 
     X_full = df[features].copy()
     X_full[categorical] = X_full[categorical].astype("category")
@@ -690,7 +681,7 @@ def write_predictions_to_duckdb(
 
     tmp_pred = f"_{predictions_column}_tmp"
     tmp_flag = "_ds_pred_missing_ids"
-    _check_ident(tmp_pred, "temp prediction")
+    check_identifier(tmp_pred, "temp prediction column")
 
     con = duckdb.connect(str(duckdb_path))
     try:

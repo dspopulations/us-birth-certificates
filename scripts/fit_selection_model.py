@@ -47,8 +47,14 @@ import duckdb
 import numpy as np
 
 from dspopulations_us_birth_certificates import PACKAGE_LIST, cli_output
+from dspopulations_us_birth_certificates.cli_args import year_range
 from dspopulations_us_birth_certificates.models import MODELS
 from dspopulations_us_birth_certificates.paths import resolve_output_root
+from dspopulations_us_birth_certificates.reporting import (
+    model_template,
+    render_report,
+    stage_template,
+)
 from dspopulations_us_birth_certificates.selection import (
     MODEL_ID,
     SPECS,
@@ -56,11 +62,9 @@ from dspopulations_us_birth_certificates.selection import (
     FitContext,
     SelectionModelConfig,
     build_model,
-    copy_docs_template,
     diagnostics,
     prepare_cells,
     preset_names,
-    render_report,
     sample,
     save_artefacts,
     save_summary,
@@ -106,18 +110,6 @@ class FitSelectionCliConfig:
     overrides: dict[str, Any] = field(default_factory=dict)
 
 
-def _parse_years(raw: str, fallback: tuple[int, int]) -> tuple[int, int]:
-    if raw is None:
-        return fallback
-    try:
-        lo, hi = raw.split("-", 1)
-        return int(lo), int(hi)
-    except ValueError as exc:
-        raise argparse.ArgumentTypeError(
-            f"--years expects 'YYYY-YYYY', got {raw!r}"
-        ) from exc
-
-
 def parse_args(argv: list[str] | None = None) -> FitSelectionCliConfig:
     p = argparse.ArgumentParser(
         description="Fit the three-stage Bayesian selection model.",
@@ -143,8 +135,10 @@ def parse_args(argv: list[str] | None = None) -> FitSelectionCliConfig:
     )
     p.add_argument(
         "--years",
-        default=None,
-        help="Year range as 'YYYY-YYYY'. Defaults to 2016-2024.",
+        type=year_range,
+        default="2016-2024",
+        metavar="YYYY-YYYY",
+        help="First and last birth year.",
     )
     p.add_argument("--random-seed", type=int, default=47)
     p.add_argument(
@@ -208,7 +202,7 @@ def parse_args(argv: list[str] | None = None) -> FitSelectionCliConfig:
     )
 
     ns = p.parse_args(argv)
-    start_year, end_year = _parse_years(ns.years, (2016, 2024))
+    start_year, end_year = ns.years
     out_dir = ns.output_dir or (
         resolve_output_root(ns.output_root)
         / "selection"
@@ -367,14 +361,7 @@ def main(argv: list[str] | None = None) -> int:
     save_artefacts(context, cli.output_dir)
     cli_output.success(f"idata.nc, cells.parquet, config.json -> {cli.output_dir}")
 
-    qmd_path = copy_docs_template(MODEL_ID, cli.output_dir)
-    if qmd_path is not None:
-        cli_output.success(f"index.qmd -> {qmd_path}")
-    else:
-        cli_output.info(
-            f"No Quarto template at docs/models/{MODEL_ID}/index.qmd "
-            "— skipping template copy."
-        )
+    qmd_path = stage_template(model_template(MODEL_ID), cli.output_dir)
 
     if cli.prior_only:
         cli_output.info("Prior-only run — skipping posterior summary / diagnostics.")
@@ -410,10 +397,10 @@ def main(argv: list[str] | None = None) -> int:
         ),
     )
 
-    render_report(qmd_path, do_render=cli.render)
+    rendered = render_report(qmd_path, do_render=cli.render)
 
     cli_output.section("Done")
-    return 0
+    return 0 if rendered else 1
 
 
 if __name__ == "__main__":

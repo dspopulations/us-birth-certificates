@@ -29,6 +29,7 @@ from dspopulations_us_birth_certificates.intervals import (
     normal_interval_z,
     posterior_mean_eti,
 )
+from dspopulations_us_birth_certificates.selection.data import maternal_age_band_index
 from dspopulations_us_birth_certificates.selection.priors import AGE_LEVELS, logit
 
 DEFAULT_INTERVAL_PROB = DEFAULT_ETI_PROB
@@ -201,16 +202,6 @@ def _age_labels(
     if not np.array_equal(coord, np.arange(n_age)):
         return [value.item() if hasattr(value, "item") else value for value in coord]
     return [AGE_LEVELS[idx] if idx < len(AGE_LEVELS) else idx for idx in range(n_age)]
-
-
-def _maternal_age_band_index(maternal_age: np.ndarray) -> np.ndarray:
-    """Map exact maternal-age codes to the established seven reporting bands."""
-    age = np.asarray(maternal_age, dtype=int)
-    return np.select(
-        [age < 20, age < 25, age < 30, age < 35, age < 40, age < 45],
-        [0, 1, 2, 3, 4, 5],
-        default=6,
-    ).astype(int)
 
 
 def _prior_rho_table(
@@ -1306,7 +1297,7 @@ def render_core_all(
     ppc_age_band = None
     if exact_age_model:
         age_band_cells = cells.copy()
-        age_band_cells["age_band_idx"] = _maternal_age_band_index(
+        age_band_cells["age_band_idx"] = maternal_age_band_index(
             age_band_cells["maternal_age"].to_numpy(dtype=int)
         )
         ppc_age_band = posterior_predictive_table(

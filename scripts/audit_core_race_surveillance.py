@@ -24,7 +24,6 @@ import argparse
 import hashlib
 import json
 import platform
-import re
 import shlex
 import subprocess
 import sys
@@ -44,7 +43,7 @@ from dse_research_utils.metadata.provenance import package_versions, sha256_file
 from dse_research_utils.plot.io import save_styled_figure
 from scipy.stats import chi2
 
-from dspopulations_us_birth_certificates.data_utils import iter_rows
+from dspopulations_us_birth_certificates.data_utils import check_identifier, iter_rows
 from dspopulations_us_birth_certificates.intervals import (
     DEFAULT_ETI_PROB,
     interval_label,
@@ -116,8 +115,6 @@ UNCERTAINTY_SCENARIOS: dict[str, dict[str, float]] = {
     "moderate": {"shared_cv": 0.10, "stable_race_cv": 0.10, "aian_cv": 0.35},
     "wide": {"shared_cv": 0.20, "stable_race_cv": 0.15, "aian_cv": 0.50},
 }
-
-_IDENTIFIER = re.compile(r"[A-Za-z_][A-Za-z0-9_]*\Z")
 
 
 @dataclass(frozen=True)
@@ -446,8 +443,7 @@ def load_race_age_year_cells(
     table: str = "us_births",
 ) -> pd.DataFrame:
     """Reconstruct the DSP004 cohort by year, exact age, and seven-race index."""
-    if not _IDENTIFIER.fullmatch(table):
-        raise ValueError(f"invalid DuckDB table identifier: {table!r}")
+    check_identifier(table, "table")
     path = Path(db_path)
     if not path.is_file():
         raise FileNotFoundError(path)

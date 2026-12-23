@@ -29,6 +29,7 @@ from typing import Any
 import pandas as pd
 from dse_research_utils.environment.setup import init_script
 
+from dspopulations_us_birth_certificates.cli_args import year_range
 from dspopulations_us_birth_certificates.file_io import (
     write_atomically,
     write_text_atomically,
@@ -56,14 +57,6 @@ from dspopulations_us_birth_certificates.selection.drift_scenarios import (
 FIT_SCRIPT = Path(__file__).with_name("fit_core_reduction_model.py")
 
 
-def _years(raw: str) -> tuple[int, int]:
-    try:
-        start, end = (int(part) for part in raw.split("-"))
-    except ValueError as exc:
-        raise argparse.ArgumentTypeError("Use YYYY-YYYY") from exc
-    return start, end
-
-
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -71,7 +64,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
     parser.add_argument(
         "--years",
-        type=_years,
+        type=year_range,
         default=DEFAULT_YEARS,
         help="Fitted years as YYYY-YYYY (default: %(default)s).",
     )

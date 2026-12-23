@@ -59,10 +59,7 @@ from dspopulations_us_birth_certificates.selection.data import (
     summarise_cells,
 )
 from dspopulations_us_birth_certificates.selection.io import (
-    copy_docs_template,
     latest_fit_dir,
-    render_quarto,
-    render_report,
     save_artefacts,
     save_summary,
 )
@@ -131,7 +128,6 @@ __all__ = [
     "VARIANTS",
     "build_model",
     "build_core_reduction_model",
-    "copy_docs_template",
     "core_model_names",
     "core_year_summary",
     "diagnostics",
@@ -144,9 +140,7 @@ __all__ = [
     "prepare_cells",
     "prepare_core_age_year_cells",
     "preset_names",
-    "render_quarto",
     "render_core_all",
-    "render_report",
     "sample",
     "save_artefacts",
     "save_summary",

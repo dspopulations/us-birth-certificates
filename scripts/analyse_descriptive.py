@@ -12,27 +12,22 @@ Example
 
 from __future__ import annotations
 
-import os
+import argparse
+import sys
+from datetime import datetime
+from pathlib import Path
 
-# Headless rendering: must precede any numpy/matplotlib import (i.e. the
-# dse_research_utils / descriptive_analyses imports below).
-os.environ.setdefault("MPLBACKEND", "Agg")
+import dse_research_utils.environment.setup as setup
 
-import dspopulations_us_birth_certificates.env_guard  # noqa: E402, F401
-
-import argparse  # noqa: E402
-import sys  # noqa: E402
-from datetime import datetime  # noqa: E402
-from pathlib import Path  # noqa: E402
-
-import dse_research_utils.environment.setup as setup  # noqa: E402
-
-from dspopulations_us_birth_certificates import cli_output  # noqa: E402
-from dspopulations_us_birth_certificates.descriptive_analyses import build_all  # noqa: E402
-from dspopulations_us_birth_certificates.predicted_analyses import (  # noqa: E402
-    copy_analysis_template,
-    render_report,
+from dspopulations_us_birth_certificates import cli_output
+from dspopulations_us_birth_certificates.descriptive_analyses import build_all
+from dspopulations_us_birth_certificates.predicted_analyses import (
     save_config,
+)
+from dspopulations_us_birth_certificates.reporting import (
+    analysis_template,
+    render_report,
+    stage_template,
 )
 
 
@@ -92,20 +87,12 @@ def main(argv: list[str] | None = None) -> int:
     cli_output.success(f"Artefacts + config -> {output_dir}")
 
     cli_output.section("Report template")
-    qmd_path = copy_analysis_template(output_dir, template_name="descriptive")
-    if qmd_path is not None:
-        cli_output.success(f"index.qmd -> {qmd_path}")
-    else:
-        cli_output.warning(
-            "No Quarto template at docs/analysis/descriptive.qmd — "
-            "skipping template copy."
-        )
-
-    render_report(qmd_path, do_render=ns.render)
+    qmd_path = stage_template(analysis_template("descriptive"), output_dir)
+    rendered = render_report(qmd_path, do_render=ns.render)
 
     cli_output.section("Done")
     cli_output.success(f"Artefacts in {output_dir}")
-    return 0
+    return 0 if rendered else 1
 
 
 if __name__ == "__main__":

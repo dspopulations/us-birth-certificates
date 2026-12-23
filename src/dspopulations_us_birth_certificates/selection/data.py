@@ -34,6 +34,7 @@ from typing import Any
 
 import duckdb
 import numpy as np
+import numpy.typing as npt
 import pandas as pd
 
 from dspopulations_us_birth_certificates.selection.priors import (
@@ -356,6 +357,9 @@ def summarise_cells(cells: pd.DataFrame) -> dict[str, Any]:
     }
 
 
-def describe_age_bins() -> np.ndarray:
-    """Return the half-open age-bin edges used by ``prepare_cells``."""
-    return np.asarray(AGE_BIN_EDGES, dtype=int)
+def maternal_age_band_index(ages: npt.ArrayLike) -> np.ndarray:
+    """Map maternal ages in years to positions in ``priors.AGE_LEVELS``."""
+    values = np.asarray(ages, dtype=float)
+    if not np.isfinite(values).all():
+        raise ValueError("maternal ages must be finite")
+    return np.searchsorted(AGE_BIN_EDGES, values, side="right")

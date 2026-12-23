@@ -13,7 +13,6 @@ from __future__ import annotations
 
 import json
 import logging
-import subprocess
 from abc import ABC, abstractmethod
 from pathlib import Path
 from typing import Any
@@ -472,39 +471,21 @@ class EstimatorPipeline(ABC):
         self,
         render: bool = False,
         template_path: Path | None = None,
-    ) -> None:
-        """Copy the Quarto template into the run dir; render it if requested.
+    ) -> bool:
+        """Copy the Quarto template into the run directory and render it on request.
 
-        Non-rendering is cheap and always safe — the ``index.qmd`` ends up
-        alongside the run's artefacts so the report can be rendered later.
-        ``render=True`` invokes the ``quarto`` CLI; misses the CLI are
-        logged rather than raised so the pipeline run still completes.
+        Returns ``False`` when a requested render failed. The failure is
+        logged, not raised, because the run's other artefacts are complete.
         """
         cli_output.section("Report")
         from dspopulations_us_birth_certificates import reporting
 
-        tpl = template_path or reporting.DEFAULT_TEMPLATE
-        try:
-            qmd = reporting.copy_template(self.context, tpl)
-        except FileNotFoundError as exc:
-            cli_output.warning(f"Skipping report: {exc}")
-            logger.warning("Skipping report: %s", exc)
-            return
-
-        cli_output.success(f"Copied template to {qmd}")
-
-        if render:
-            try:
-                reporting.render_quarto_report(qmd)
-                cli_output.success("Quarto render complete")
-            except (FileNotFoundError, subprocess.CalledProcessError) as exc:
-                # Expected operational failures (missing CLI, non-zero exit)
-                # are logged but don't fail the run. Any other exception is
-                # programmer error and should surface.
-                cli_output.warning(f"Quarto render failed: {exc}")
-                logger.warning("Quarto render failed: %s", exc)
-        else:
+        qmd = reporting.stage_template(
+            template_path or reporting.DEFAULT_TEMPLATE, self.context.output_dir
+        )
+        if qmd is not None and not render:
             cli_output.info(f"To render: [blue]quarto render {qmd}[/blue]")
+        return reporting.render_report(qmd, do_render=render)
 
     # ---- convenience ---------------------------------------------------------
 

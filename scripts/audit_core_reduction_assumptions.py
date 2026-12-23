@@ -15,7 +15,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import re
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -27,6 +26,9 @@ import pandas as pd
 from dspopulations_us_birth_certificates.chance import (
     get_ds_lb_nt_probability_array,
 )
+from dspopulations_us_birth_certificates.cli_args import year_range
+from dspopulations_us_birth_certificates.data_utils import check_identifier
+from dspopulations_us_birth_certificates.selection.data import maternal_age_band_index
 
 DEFAULT_DB_PATH = Path("data/us_births.db")
 DEFAULT_OUTPUT_ROOT = Path("output/core_reduction_assumption_audit")
@@ -40,7 +42,6 @@ AGE_BIN_EDGES = np.array([20, 25, 30, 35, 40, 45], dtype=int)
 CURRENT_BAND_THETA = np.array(
     [0.00066, 0.00070, 0.00084, 0.00148, 0.00472, 0.01522, 0.03071]
 )
-_IDENTIFIER = re.compile(r"[A-Za-z_][A-Za-z0-9_]*\Z")
 
 
 def _validate_probability(value: float, *, name: str) -> float:
@@ -77,25 +78,6 @@ def calibrated_false_positive_rate(
     return calibrated
 
 
-def _parse_year_range(value: str) -> tuple[int, int]:
-    try:
-        start_text, end_text = value.split("-", maxsplit=1)
-        start, end = int(start_text), int(end_text)
-    except (TypeError, ValueError) as exc:
-        raise argparse.ArgumentTypeError("years must have the form YYYY-YYYY") from exc
-    if start > end:
-        raise argparse.ArgumentTypeError("the first year must not exceed the last")
-    return start, end
-
-
-def age_band_indices(ages: pd.Series | np.ndarray) -> np.ndarray:
-    """Map exact maternal ages to the core model's seven age bands."""
-    values = np.asarray(ages, dtype=float)
-    if not np.isfinite(values).all():
-        raise ValueError("maternal ages must be finite")
-    return np.searchsorted(AGE_BIN_EDGES, values, side="right").astype("int8")
-
-
 def load_exact_age_counts(
     db_path: Path | str,
     *,
@@ -103,8 +85,7 @@ def load_exact_age_counts(
     table: str = "us_births",
 ) -> pd.DataFrame:
     """Read exact-age birth and C/P counts from DuckDB without modifying it."""
-    if not _IDENTIFIER.fullmatch(table):
-        raise ValueError(f"invalid DuckDB table identifier: {table!r}")
+    check_identifier(table, "table")
     path = Path(db_path)
     if not path.is_file():
         raise FileNotFoundError(path)
@@ -250,7 +231,7 @@ def measurement_anchor_tables(
     if ((exact["confirmed"] + exact["pending"]) > exact["births"]).any():
         raise ValueError("confirmed + pending cannot exceed births")
 
-    exact["age_idx"] = age_band_indices(exact["age"])
+    exact["age_idx"] = maternal_age_band_index(exact["age"])
     exact["age_label"] = [AGE_LEVELS[idx] for idx in exact["age_idx"]]
     exact["exact_theta"] = get_ds_lb_nt_probability_array(
         exact["age"].to_numpy(dtype=float)
@@ -635,7 +616,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--cells", type=Path, default=None)
     parser.add_argument("--config", type=Path, default=None)
     parser.add_argument("--ppc-by-age", type=Path, default=None)
-    parser.add_argument("--years", type=_parse_year_range, default=None)
+    parser.add_argument("--years", type=year_range, default=None)
     parser.add_argument(
         "--false-positive-rate",
         type=float,

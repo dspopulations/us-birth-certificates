@@ -37,30 +37,22 @@ import dse_research_utils.environment.setup as setup
 import matplotlib.pyplot as plt
 
 from dspopulations_us_birth_certificates import cli_output
+from dspopulations_us_birth_certificates.cli_args import year_range
 from dspopulations_us_birth_certificates.predicted_analyses import (
     CATEGORY_GROUPINGS,
     DEFAULT_FLAG_COLUMN,
     DEFAULT_PREDICTIONS_COLUMN,
     CategoryGrouping,
-    copy_analysis_template,
     load_category_counts,
     plot_stacked_proportions,
-    render_report,
     save_category_summary,
     save_config,
 )
-
-
-def _parse_year_range(raw: str | None) -> tuple[int | None, int | None]:
-    if raw is None:
-        return None, None
-    try:
-        lo, hi = raw.split("-", 1)
-        return int(lo), int(hi)
-    except ValueError as exc:
-        raise argparse.ArgumentTypeError(
-            f"--years expects 'YYYY-YYYY', got {raw!r}"
-        ) from exc
+from dspopulations_us_birth_certificates.reporting import (
+    analysis_template,
+    render_report,
+    stage_template,
+)
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -79,7 +71,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
     p.add_argument(
         "--years",
+        type=year_range,
         default="2016-2024",
+        metavar="YYYY-YYYY",
         help=(
             "Year range as 'YYYY-YYYY'. Defaults to the model training "
             "window (2016-2024) so the report's row scope matches the "
@@ -174,16 +168,14 @@ def _run_grouping(
     )
     plt.close(fig)
     save_category_summary(counts, output_dir, variable=grouping.variable)
-    cli_output.success(
-        f"{grouping.variable}: plot + summary -> {output_dir}"
-    )
+    cli_output.success(f"{grouping.variable}: plot + summary -> {output_dir}")
 
 
 def main(argv: list[str] | None = None) -> int:
     ns = parse_args(argv)
     setup.init_script()
 
-    start_year, end_year = _parse_year_range(ns.years)
+    start_year, end_year = ns.years
     output_dir = ns.output_dir or (
         Path("output/analyse_predicted") / datetime.now().strftime("%Y%m%d-%H%M%S")
     )
@@ -234,20 +226,12 @@ def main(argv: list[str] | None = None) -> int:
         )
 
     cli_output.section("Report template")
-    qmd_path = copy_analysis_template(output_dir, template_name="predicted")
-    if qmd_path is not None:
-        cli_output.success(f"index.qmd -> {qmd_path}")
-    else:
-        cli_output.info(
-            "No Quarto template at docs/analysis/predicted.qmd — "
-            "skipping template copy."
-        )
-
-    render_report(qmd_path, do_render=ns.render)
+    qmd_path = stage_template(analysis_template("predicted"), output_dir)
+    rendered = render_report(qmd_path, do_render=ns.render)
 
     cli_output.section("Done")
     cli_output.success(f"Artefacts in {output_dir}")
-    return 0
+    return 0 if rendered else 1
 
 
 if __name__ == "__main__":

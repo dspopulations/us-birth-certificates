@@ -21,6 +21,7 @@ from dspopulations_us_birth_certificates.intervals import DEFAULT_ETI_PROB
 from dspopulations_us_birth_certificates.selection.core_reduction import (
     CORE_REDUCTION_MODEL_ID,
 )
+from dspopulations_us_birth_certificates.selection.data import maternal_age_band_index
 from dspopulations_us_birth_certificates.selection.priors import (
     AGE_LEVELS,
     FALSE_POSITIVE_RATE,
@@ -103,15 +104,6 @@ def _false_positive_rate(config: dict[str, Any]) -> float:
 
 def _recording_model(config: dict[str, Any]) -> str:
     return str(config.get("recording_model", "constant"))
-
-
-def _maternal_age_band_index(maternal_age: np.ndarray) -> np.ndarray:
-    age = np.asarray(maternal_age, dtype=int)
-    return np.select(
-        [age < 20, age < 25, age < 30, age < 35, age < 40, age < 45],
-        [0, 1, 2, 3, 4, 5],
-        default=6,
-    ).astype(int)
 
 
 def _pool_cells_over_revision(cells: pd.DataFrame) -> pd.DataFrame:
@@ -259,7 +251,7 @@ def _theta_on_exact_grid(
         theta_band = np.asarray(config["priors"]["theta_lb_age"], dtype=float)
         if len(theta_band) != len(AGE_LEVELS):
             raise ValueError("Band model theta_lb_age must have seven values.")
-        return theta_band[_maternal_age_band_index(maternal_age)], "seven_band"
+        return theta_band[maternal_age_band_index(maternal_age)], "seven_band"
 
     age_table = (
         exact_cells[["age_idx", "maternal_age"]]
@@ -725,7 +717,7 @@ def _band_prediction_table(
     ``exact_cells`` must be revision-pooled, so its rows line up with the
     pooled draws that ``_common_grid_prediction`` returns.
     """
-    band_idx = _maternal_age_band_index(exact_cells["maternal_age"].to_numpy(dtype=int))
+    band_idx = maternal_age_band_index(exact_cells["maternal_age"].to_numpy(dtype=int))
     if prediction.draws.shape[1] != len(exact_cells):
         raise ValueError("Band reaggregation cells do not match the prediction draws.")
     tail = (1.0 - interval_prob) / 2.0

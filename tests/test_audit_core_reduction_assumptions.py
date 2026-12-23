@@ -264,5 +264,5 @@ def test_cli_writes_machine_readable_audit_without_database_writes(
 def test_cli_rejects_invalid_false_positive_inputs() -> None:
     with pytest.raises(ValueError, match="false_positive_rate"):
         AUDIT.resolve_false_positive_rate({}, 1.0)
-    with pytest.raises(ValueError, match="table identifier"):
+    with pytest.raises(ValueError, match="Invalid table name"):
         AUDIT.load_exact_age_counts("does-not-matter.db", table="bad; DROP TABLE")

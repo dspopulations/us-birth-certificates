@@ -1,3 +1,4 @@
+import re
 from collections.abc import Iterator
 from typing import Any
 
@@ -25,6 +26,17 @@ def required_row(row: tuple[Any, ...] | None) -> tuple[Any, ...]:
     if row is None:
         raise LookupError("The query returned no rows")
     return row
+
+
+def check_identifier(name: str, kind: str = "column") -> str:
+    """Return ``name`` if it is a plain SQL identifier, otherwise raise.
+
+    Scripts put column and table names from the command line into SQL text.
+    ``fullmatch`` also rejects a trailing newline, which ``$`` accepts.
+    """
+    if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", name):
+        raise ValueError(f"Invalid {kind} name: {name!r}")
+    return name
 
 
 def load_predictors_data(

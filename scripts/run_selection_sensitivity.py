@@ -17,11 +17,11 @@ from dspopulations_us_birth_certificates.file_io import (
     write_text_atomically,
 )
 from dspopulations_us_birth_certificates.paths import resolve_output_root
+from dspopulations_us_birth_certificates.reporting import model_template, stage_template
 from dspopulations_us_birth_certificates.selection import (
     FitContext,
     SelectionModelConfig,
     build_model,
-    copy_docs_template,
     diagnostics,
     prepare_cells,
     sample,
@@ -178,7 +178,7 @@ def main(argv=None):
                 priors_config=config.priors, year_range=config.year_range
             ),
         )
-        copy_docs_template("selection", run)
+        stage_template(model_template("selection"), run)
         write_text_atomically(
             run / "scenario.json",
             json.dumps(

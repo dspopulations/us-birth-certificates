@@ -20,9 +20,7 @@ of groupings the analyse_predicted script iterates over.
 from __future__ import annotations
 
 import json
-import re
 import shutil
-import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -33,26 +31,15 @@ import pandas as pd
 from dse_research_utils.plot import styles
 from matplotlib.figure import Figure
 
-from dspopulations_us_birth_certificates import cli_output
+from dspopulations_us_birth_certificates.data_utils import check_identifier
 from dspopulations_us_birth_certificates.plot_colours import ordered_palette
 from dspopulations_us_birth_certificates.plot_utils import save_fig
-
-DOCS_TEMPLATE_ROOT = Path("docs/analysis")
 
 # Default DuckDB column names populated by the usbc10 family. Callers can
 # override to target a different model variant's columns (e.g.
 # ``ds_pred_missing_02`` + ``p_ds_lb_pred_02`` for usbc11).
 DEFAULT_FLAG_COLUMN = "ds_pred_missing"
 DEFAULT_PREDICTIONS_COLUMN = "p_ds_lb_pred_01"
-
-_SAFE_IDENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
-
-
-def _check_ident(name: str, kind: str) -> None:
-    """Column names are interpolated into SQL, so reject exotic chars."""
-    if not _SAFE_IDENT.match(name):
-        raise ValueError(f"Invalid {kind} column name: {name!r}")
-
 
 # ---------------------------------------------------------------------------
 # Category groupings
@@ -720,8 +707,8 @@ def load_category_counts(
     + ``p_ds_lb_pred_02`` for usbc11) to compare predicted pools from
     different model variants side by side.
     """
-    _check_ident(flag_column, "flag")
-    _check_ident(predictions_column, "predictions")
+    check_identifier(flag_column, "flag column")
+    check_identifier(predictions_column, "predictions column")
 
     where: list[str] = []
     params: list[int] = []
@@ -1010,53 +997,6 @@ def save_category_summary(
     """Write ``<variable>_summary.csv`` to ``output_dir``."""
     output_dir.mkdir(parents=True, exist_ok=True)
     category_summary(counts).to_csv(output_dir / f"{variable}_summary.csv", index=False)
-
-
-def copy_analysis_template(
-    output_dir: Path,
-    *,
-    template_name: str = "predicted",
-    docs_root: Path = DOCS_TEMPLATE_ROOT,
-) -> Path | None:
-    """Copy ``docs/analysis/<template_name>.qmd`` next to the artefacts.
-
-    Returns the destination path, or ``None`` if no template exists.
-    """
-    src = docs_root / f"{template_name}.qmd"
-    if not src.exists():
-        return None
-    dst = output_dir / "index.qmd"
-    shutil.copy(src, dst)
-    return dst
-
-
-def render_quarto(qmd_path: Path) -> None:
-    """Invoke ``quarto render`` on a QMD file."""
-    subprocess.run(["quarto", "render", str(qmd_path)], check=True)
-
-
-def render_report(qmd_path: Path | None, *, do_render: bool) -> None:
-    """Render ``qmd_path`` via Quarto when requested, reporting but not raising on failure.
-
-    No-ops quietly if ``do_render`` is False or no template was copied
-    (``qmd_path is None``, e.g. the docs/analysis/<name>.qmd template is
-    missing). A missing ``quarto`` on PATH or a render failure is logged as
-    a warning rather than raised, so report-generation scripts still
-    complete without a rendered HTML.
-    """
-    if not do_render or qmd_path is None:
-        return
-    cli_output.section("Render")
-    try:
-        render_quarto(qmd_path)
-        cli_output.success(f"Rendered {qmd_path.with_suffix('.html')}")
-    except FileNotFoundError:
-        cli_output.warning(
-            "`quarto` not found on PATH — install Quarto and retry, "
-            f"or render manually: quarto render {qmd_path}"
-        )
-    except Exception as exc:  # noqa: BLE001 — rendering is optional
-        cli_output.warning(f"Quarto render raised {type(exc).__name__}: {exc}")
 
 
 # ---------------------------------------------------------------------------

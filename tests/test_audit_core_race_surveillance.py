@@ -366,7 +366,7 @@ def test_race_cohort_query_preserves_endpoints_filters_and_mapping(
     assert cells.loc[cells["maternal_age"] == 12, "N_cell"].sum() == 3
     assert cells.loc[cells["maternal_age"] == 50, "N_cell"].sum() == 2
 
-    with pytest.raises(ValueError, match="table identifier"):
+    with pytest.raises(ValueError, match="Invalid table name"):
         AUDIT.load_race_age_year_cells(
             db_path,
             year_range=(2016, 2016),

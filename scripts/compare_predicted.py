@@ -29,9 +29,12 @@ import dse_research_utils.environment.setup as setup
 
 from dspopulations_us_birth_certificates import cli_output
 from dspopulations_us_birth_certificates.predicted_analyses import (
-    copy_analysis_template,
-    render_report,
     stage_compare_artefacts,
+)
+from dspopulations_us_birth_certificates.reporting import (
+    analysis_template,
+    render_report,
+    stage_template,
 )
 
 
@@ -69,10 +72,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--output-dir",
         type=Path,
         default=None,
-        help=(
-            "Output directory "
-            "(default: output/compare_predicted/<timestamp>)."
-        ),
+        help=("Output directory (default: output/compare_predicted/<timestamp>)."),
     )
     p.add_argument(
         "--render",
@@ -87,18 +87,13 @@ def main(argv: list[str] | None = None) -> int:
     setup.init_script()
 
     output_dir = ns.output_dir or (
-        Path("output/compare_predicted")
-        / datetime.now().strftime("%Y%m%d-%H%M%S")
+        Path("output/compare_predicted") / datetime.now().strftime("%Y%m%d-%H%M%S")
     )
     output_dir.mkdir(parents=True, exist_ok=True)
 
     cli_output.section("compare_predicted")
-    cli_output.info(
-        f"Left  [{ns.left_label}]: [blue]{ns.left}[/blue]"
-    )
-    cli_output.info(
-        f"Right [{ns.right_label}]: [blue]{ns.right}[/blue]"
-    )
+    cli_output.info(f"Left  [{ns.left_label}]: [blue]{ns.left}[/blue]")
+    cli_output.info(f"Right [{ns.right_label}]: [blue]{ns.right}[/blue]")
     cli_output.info(f"Output: [blue]{output_dir}[/blue]")
 
     cli_output.section("Stage artefacts")
@@ -114,22 +109,12 @@ def main(argv: list[str] | None = None) -> int:
         f"per-variable summary CSV pairs staged -> {output_dir}"
     )
 
-    qmd_path = copy_analysis_template(
-        output_dir, template_name="compare_predicted"
-    )
-    if qmd_path is not None:
-        cli_output.success(f"index.qmd -> {qmd_path}")
-    else:
-        cli_output.warning(
-            "No Quarto template at docs/analysis/compare_predicted.qmd — "
-            "skipping template copy."
-        )
-
-    render_report(qmd_path, do_render=ns.render)
+    qmd_path = stage_template(analysis_template("compare_predicted"), output_dir)
+    rendered = render_report(qmd_path, do_render=ns.render)
 
     cli_output.section("Done")
     cli_output.success(f"Artefacts in {output_dir}")
-    return 0
+    return 0 if rendered else 1
 
 
 if __name__ == "__main__":

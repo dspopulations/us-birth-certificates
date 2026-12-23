@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import platform
-import shutil
 import subprocess
 from dataclasses import asdict
 from pathlib import Path
@@ -12,15 +11,12 @@ from typing import Any
 
 from dse_research_utils.metadata.provenance import package_versions, sha256_file
 
-from dspopulations_us_birth_certificates import cli_output
 from dspopulations_us_birth_certificates.file_io import (
     write_atomically,
     write_text_atomically,
 )
 from dspopulations_us_birth_certificates.paths import resolve_output_root
 from dspopulations_us_birth_certificates.selection.config import FitContext
-
-DOCS_TEMPLATE_ROOT = Path("docs/models")
 
 
 def save_artefacts(context: FitContext, output_dir: Path) -> None:
@@ -184,55 +180,3 @@ def latest_fit_dir(
     if not candidates:
         raise FileNotFoundError(f"No completed fit (idata.nc) found under {parent}")
     return max(candidates, key=lambda p: p.stat().st_mtime)
-
-
-def copy_docs_template(
-    model_id: str,
-    output_dir: Path,
-    *,
-    docs_root: Path = DOCS_TEMPLATE_ROOT,
-) -> Path | None:
-    """Copy ``docs/models/<model_id>/index.qmd`` next to the fit artefacts.
-
-    Mirrors the sibling-repo pattern: the Quarto template lives in
-    version control and renders against whichever run directory it is
-    copied into. Returns the destination path, or ``None`` if no
-    template exists for this ``model_id``.
-    """
-    src = docs_root / model_id / "index.qmd"
-    if not src.exists():
-        return None
-    dst = output_dir / "index.qmd"
-    shutil.copy(src, dst)
-    return dst
-
-
-def render_quarto(qmd_path: Path) -> None:
-    """Invoke ``quarto render`` on a QMD file.
-
-    Raises ``FileNotFoundError`` if Quarto isn't on PATH, or
-    ``subprocess.CalledProcessError`` if the render fails.
-    """
-    subprocess.run(["quarto", "render", str(qmd_path)], check=True)
-
-
-def render_report(qmd_path: Path | None, *, do_render: bool) -> None:
-    """Render ``qmd_path`` via Quarto when requested, reporting but not raising on failure.
-
-    No-ops quietly if ``do_render`` is False or no template was copied
-    (``qmd_path is None``). A missing ``quarto`` on PATH or a render failure
-    is logged as a warning rather than raised, so a fit CLI still completes
-    without a rendered HTML.
-    """
-    if not do_render or qmd_path is None:
-        return
-    cli_output.section("Render")
-    try:
-        render_quarto(qmd_path)
-        cli_output.success(f"Rendered {qmd_path.with_suffix('.html')}")
-    except FileNotFoundError:
-        cli_output.warning(
-            f"`quarto` not on PATH — render manually: quarto render {qmd_path}"
-        )
-    except Exception as exc:  # noqa: BLE001 — rendering is optional
-        cli_output.warning(f"Quarto render raised {type(exc).__name__}: {exc}")
