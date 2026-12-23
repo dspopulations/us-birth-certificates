@@ -1,7 +1,7 @@
 # Copyright (c) 2026 Down Syndrome Education International and contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-"""Tests that counts hidden by CDC WONDER cannot be worked out.
+"""Tests that published tables hold no small count of births.
 
 AI-assisted by Claude Code (Opus 5.6).
 """
@@ -22,6 +22,36 @@ YEARS = {
     "Alaska": [None, 12],
     "Arizona": [None, None],
 }
+
+
+# Tables whose counts come from other sources, which have their own terms.
+OTHER_SOURCES = (
+    "config/",
+    "data/surveillance/",
+    "data/us-births-wonder-",
+    "notes/data/20261218-state-ratio-heldout-checks/",
+    "notes/data/20261223-registry-age-adjustment/",
+)
+# Tracked before the rule was set. Take a table off this list once it complies.
+TABLES_TO_CHANGE = {
+    "notes/data/20261108-recorded-ds-trends/aggregate_counts.csv",
+    "notes/data/20261108-recorded-ds-trends/direct_proportions_95ci.csv",
+    "notes/data/20261125-national-recorded-ds-trend/year_age_certificate_counts.csv",
+    "notes/data/20261208-santoro-comparison/resident_counts.csv",
+    "notes/data/20261210-group-recorded-ds-trends/annual_by_group.csv",
+    "notes/data/20261210-group-recorded-ds-trends/year_group_age_counts.csv",
+}
+
+
+def _published(*patterns: str) -> set[str]:
+    """Files that Git tracks or would add, without deleted ones."""
+
+    def listed(*options: str) -> set[str]:
+        command = ["git", "ls-files", "-z", *options, "--", *patterns]
+        result = subprocess.run(command, capture_output=True, text=True, check=True)
+        return set(result.stdout.split("\0")) - {""}
+
+    return listed("--cached", "--others", "--exclude-standard") - listed("--deleted")
 
 
 def _status(values) -> list[str]:
@@ -191,18 +221,32 @@ def test_published_tables_protect_every_hidden_count() -> None:
 
 def test_no_other_wonder_table_is_published() -> None:
     """A new table must join the check above before it is tracked."""
-    listed = subprocess.run(
-        ["git", "ls-files", "--cached", "--others", "--exclude-standard", "data"],
-        capture_output=True,
-        text=True,
-        check=True,
-    ).stdout.split()
-    deleted = subprocess.run(
-        ["git", "ls-files", "--deleted", "data"],
-        capture_output=True,
-        text=True,
-        check=True,
-    ).stdout.split()
-    wonder = {name for name in listed if "wonder" in name.lower()} - set(deleted)
+    wonder = {name for name in _published("data") if "wonder" in name.lower()}
     checked = {sc.NATIONAL_YEAR, sc.STATE_YEAR, sc.STATE_POOLED, sc.STATE_RACE_GROUPS}
     assert wonder == {path.as_posix() for path in checked}
+
+
+def test_small_cells_finds_counts_and_differences() -> None:
+    table = pd.DataFrame(
+        {
+            "year": [1, 2, 3],
+            "births": [1000, 40, 9],
+            "recorded": [30, 0, 0],
+            "confirmed": [12, 0, 0],
+            "pending": [18, 0, 0],
+            "expected": [1.5, 2.0, 3.0],
+        }
+    )
+    # The year and the modelled count are not counts of births.
+    assert sc.small_cells(table) == {"births": 1, "births - recorded": 1}
+    table = table.head(2).assign(confirmed=[25, 0])
+    assert sc.small_cells(table) == {"recorded - confirmed": 1}
+    assert sc.small_cells(table.assign(confirmed=[None, 0])) == {}
+
+
+def test_birth_record_tables_hold_no_small_counts() -> None:
+    """The rule is in docs/data-preparation.md."""
+    tables = {n for n in _published("*.csv") if not n.startswith(OTHER_SOURCES)}
+    assert len(tables) > 100
+    failing = {n for n in tables if sc.small_cells(pd.read_csv(n, low_memory=False))}
+    assert failing == TABLES_TO_CHANGE

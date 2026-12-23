@@ -1,7 +1,11 @@
 # Copyright (c) 2026 Down Syndrome Education International and contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-"""Protect the counts that CDC WONDER hides.
+"""Keep small counts of births out of the published tables.
+
+``small_cells`` applies the rule in ``docs/data-preparation.md`` to a table
+built from the birth records. The rest of the module protects the counts that
+CDC WONDER hides.
 
 CDC WONDER hides state counts from 1 to 9, and its terms bar publishing them.
 A hidden count can still be worked out when a total and its other parts are
@@ -33,6 +37,43 @@ MIN_VALUES = 5
 OBSERVED, ZERO, SUPPRESSED = "observed", "zero", "suppressed"
 # Hidden here, although WONDER shows it, because it would reveal a hidden count.
 WITHHELD = "withheld"
+
+# Columns that count births, or records of Down syndrome, in tracked tables.
+BIRTH_COUNT_COLUMNS: frozenset[str] = frozenset(
+    {
+        "births",
+        "births_bc",
+        "cases",
+        "confirmed",
+        "known",
+        "known_births",
+        "medicaid_births",
+        "medicaid_confirmed",
+        "medicaid_recorded",
+        "missing",
+        "n",
+        "n_positive",
+        "no",
+        "observed",
+        "pending",
+        "recorded",
+        "recorded_bc",
+        "recorded_ds",
+        "records",
+        "unknown",
+        "unrevised_yes",
+    }
+)
+# A count and a part of it. Their difference is a count too.
+COUNT_PARTS: tuple[tuple[str, str], ...] = (
+    ("births", "known"),
+    ("births", "known_births"),
+    ("births", "unknown"),
+    ("births", "recorded"),
+    ("known", "recorded"),
+    ("recorded", "confirmed"),
+    ("recorded", "pending"),
+)
 
 NATIONAL_YEAR = Path("data/us-births-wonder-national-year-2016-2024.csv")
 STATE_YEAR = Path("data/us-births-wonder-state-year-2016-2024.csv")
@@ -74,6 +115,28 @@ RACE_GROUP_COLUMNS: tuple[str, ...] = (
     "ds_cp_visible",
     "ds_cp_hidden_cells",
 )
+
+
+def small_cells(frame: pd.DataFrame) -> dict[str, int]:
+    """Number of cells from 1 to 9 in each count column of a table.
+
+    A column that gives a small count when taken from another is named by both,
+    such as ``recorded - confirmed``. The result is empty when the table meets
+    the rule by itself. It does not compare the table with any other.
+    """
+    counts = {
+        str(name): pd.to_numeric(frame[name], errors="coerce")
+        for name in frame.columns
+        if str(name).lower() in BIRTH_COUNT_COLUMNS
+    }
+    for whole, part in COUNT_PARTS:
+        if whole in counts and part in counts:
+            counts[f"{whole} - {part}"] = counts[whole] - counts[part]
+    found = {
+        name: int(values.between(HIDDEN_LOW, HIDDEN_HIGH).sum())
+        for name, values in counts.items()
+    }
+    return {name: number for name, number in found.items() if number}
 
 
 def _numbers(frame: pd.DataFrame, measure: str) -> pd.Series:

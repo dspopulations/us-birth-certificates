@@ -1,4 +1,7 @@
 > [!NOTE]
+> AI-assisted update by Claude Code (Opus 5.6).
+
+> [!NOTE]
 > AI-assisted update by Codex (GPT-6).
 
 > [!NOTE]
@@ -89,7 +92,7 @@ Run `uv run pytest` for code changes. The default suite excludes slow model fits
 
 ## Data and licences
 
-Raw natality records are subject to the [NCHS Data Use Agreement](https://www.cdc.gov/nchs/data_access/restrictions.htm). Do not commit or publish raw records or derived record-level data. Small aggregate and reference CSVs may be tracked. See [data preparation](docs/data-preparation.md) for the pipeline.
+Raw natality records are subject to the [NCHS Data Use Agreement](https://www.cdc.gov/nchs/data_access/restrictions.htm). Do not commit or publish raw records or derived record-level data. Small aggregate and reference CSVs may be tracked if they follow the [rule on small counts](docs/data-preparation.md#small-counts-in-published-tables). See [data preparation](docs/data-preparation.md) for the pipeline.
 
 - Code uses AGPL-3.0-or-later, as declared in `pyproject.toml` and `package.json`. The licence text is in [LICENSE](LICENSE).
 - Documentation, reports and papers use [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/).
