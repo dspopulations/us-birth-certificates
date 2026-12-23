@@ -10,7 +10,7 @@ Status, 23 December 2026: this describes the pilot before the full import. All 3
 
 The full 2024 CDC import passed its source checks and comparison with the saved SAS-derived database on 6 November 2026. The live `data/us_births.db` was opened read-only. Its SHA-256 hash matched before and after the work.
 
-The new candidate is `data/staging/natality/2024/us_births.db`. It contains one year. It has not replaced the live database. Use the [pilot guide](../docs/cdc-text-import.md) for commands and the [migration plan](../plans/2026-11-06-cdc-text-import-migration.md) for subsequent years.
+The new candidate is `data/staging/natality/2024/us_births.db`. It contains one year. It has not replaced the live database. Use the [pilot guide](../docs/cdc-text-import.md) for commands and the [historical audit](20261106-cdc-historical-import-audit.md) for the other years.
 
 ## Source and layout findings
 

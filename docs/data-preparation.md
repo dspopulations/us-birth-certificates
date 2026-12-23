@@ -156,8 +156,14 @@ The saved SAS baseline contains 59 rows with no year and partially populated sou
 
 ## Side outputs
 
-`uv run python scripts/make_all.py` exports `data/us_births_all.parquet` from the combined CDC candidate for 2014–2024. Despite its name, it is a modelling subset, not the core pipeline.
+Parquet and SPSS files are optional exports. The import does not need them. They hold individual records, so the natality data restrictions apply.
 
-`uv run python scripts/export_spss.py` exports 2014–2022 annual files and `us_births_all.parquet` to SPSS and ZIP files. It keeps the `.sav` files. It refuses to overwrite an existing ZIP, and it checks this before it writes either file. These record-level outputs retain the natality data restrictions.
+```bash
+uv run python scripts/export_natality.py --years 2014-2024 --annual-dir data
+uv run python scripts/export_natality.py --years 2014-2024 --output data/us_births_all.parquet
+uv run python scripts/export_spss.py
+```
 
-Use `scripts/export_natality.py --years 2014-2024 --annual-dir data` for optional annual exports. Add `--overwrite` only when replacing an existing export is intended. Parquet is not an import dependency.
+The first two commands read the combined CDC candidate. Add `--overwrite` only to replace an existing export. Despite its name, `us_births_all.parquet` holds 2014–2024 only.
+
+The third command writes SPSS and ZIP files from the 2014–2022 annual files and `us_births_all.parquet`, so export those first. It keeps the `.sav` files. It refuses to overwrite an existing ZIP, and it checks this before it writes either file.
