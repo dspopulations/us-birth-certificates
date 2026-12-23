@@ -39,10 +39,8 @@ Design: ``notes/20261217-state-surveillance-model-design.md``.
 from __future__ import annotations
 
 import argparse
-import json
-import platform
 import sys
-import time
+from collections.abc import Callable
 from dataclasses import asdict, replace
 from datetime import UTC, datetime
 from pathlib import Path
@@ -50,32 +48,14 @@ from typing import Any
 
 import dse_research_utils.environment.setup as setup
 import pandas as pd
-from dse_research_utils.metadata.provenance import (
-    git_snapshot,
-    package_versions,
-    sha256_file,
-)
 
 from dspopulations_us_birth_certificates import cli_output
-from dspopulations_us_birth_certificates.file_io import (
-    write_atomically,
-    write_text_atomically,
-)
-from dspopulations_us_birth_certificates.paths import resolve_output_root
-from dspopulations_us_birth_certificates.selection.config import (
-    preset_names,
-    selection_run_config,
-)
-from dspopulations_us_birth_certificates.selection.fit_validation import validate_fit
+from dspopulations_us_birth_certificates.file_io import write_csv, write_json
+from dspopulations_us_birth_certificates.provenance import portable_path
+from dspopulations_us_birth_certificates.selection.config import RunConfig
 from dspopulations_us_birth_certificates.selection.state_ratio import (
-    DEFAULT_LEVEL_FORM,
-    DEFAULT_REFERENCE_CASE_FINDING,
-    DEFAULT_REFERENCE_OUTCOME,
-    STATE_RATIO_FOCAL_NAMES,
-    STATE_RATIO_MODEL_ID,
     STATE_RATIO_MODEL_NAME,
     StateRatioSpecification,
-    build_state_ratio_model,
 )
 from dspopulations_us_birth_certificates.selection.state_ratio_checks import (
     FORWARD_EARLIER_RELEASE,
@@ -92,6 +72,7 @@ from dspopulations_us_birth_certificates.selection.state_ratio_checks import (
     predict_release_totals,
     predict_windows,
     predict_year_totals,
+    programme_codes,
     sample_posterior,
     summarise_cells,
     summarise_registry_years,
@@ -99,10 +80,19 @@ from dspopulations_us_birth_certificates.selection.state_ratio_checks import (
     withhold_certificate_years,
     withhold_surveillance,
 )
+from dspopulations_us_birth_certificates.selection.state_ratio_cli import (
+    add_model_arguments,
+    check_inputs_unchanged,
+    finish_checks,
+    input_hashes,
+    recorded_run,
+    run_config_from_args,
+    run_directory,
+    show,
+    specification_from_args,
+)
 from dspopulations_us_birth_certificates.selection.state_ratio_data import (
-    CASE_FINDING,
     OTHER_RELEASES,
-    OUTCOME_GROUPS,
     StateRatioInputs,
     StateRatioRules,
     input_paths,
@@ -111,6 +101,9 @@ from dspopulations_us_birth_certificates.selection.state_ratio_data import (
     registry_window_overlap,
     registry_years,
     release_windows,
+)
+from dspopulations_us_birth_certificates.selection.state_ratio_scenarios import (
+    fit_and_validate,
 )
 from dspopulations_us_birth_certificates.selection.state_ratio_strata import (
     age_group_windows,
@@ -123,14 +116,6 @@ from dspopulations_us_birth_certificates.selection.state_ratio_strata import (
     summarise_age_groups,
 )
 
-SOURCE_FILES = (
-    "scripts/check_state_ratio_heldout.py",
-    "src/dspopulations_us_birth_certificates/selection/state_ratio.py",
-    "src/dspopulations_us_birth_certificates/selection/state_ratio_checks.py",
-    "src/dspopulations_us_birth_certificates/selection/state_ratio_data.py",
-    "src/dspopulations_us_birth_certificates/selection/state_ratio_strata.py",
-    "src/dspopulations_us_birth_certificates/surveillance/compare.py",
-)
 CHECKS = (
     "leave-one-state-out",
     "forward",
@@ -141,6 +126,14 @@ CHECKS = (
 )
 # These checks share one fit of every count.
 FULL_FIT_CHECKS = ("registries", "other-releases", "strata", "linked-studies")
+SCOPE = (
+    "Tests of prediction for counts left out of a fit. A pass does not "
+    "show that the ratio measures recording. Registry counts and the "
+    "totals of other releases share years with the fitted windows, so "
+    "they are not independent of the fit. Counts by maternal age and "
+    "race come from the tables that give the fitted totals. The linked "
+    "studies cover earlier years and test plausibility only."
+)
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -191,119 +184,30 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         metavar="SOURCE",
         help="Other-releases check: releases whose totals are predicted.",
     )
-    p.add_argument("--profile", choices=preset_names(), default="reporting")
-    p.add_argument("--draws", type=int)
-    p.add_argument("--tune", type=int)
-    p.add_argument("--chains", type=int)
-    p.add_argument("--target-accept", type=float)
-    p.add_argument("--nuts-sampler", choices=("pymc", "nutpie", "numpyro", "blackjax"))
-    p.add_argument("--random-seed", type=int, default=47)
-    p.add_argument(
-        "--likelihood",
-        choices=("negative_binomial", "poisson"),
-        default="negative_binomial",
-    )
-    p.add_argument(
-        "--reference-outcome",
-        choices=OUTCOME_GROUPS,
-        default=DEFAULT_REFERENCE_OUTCOME,
-    )
-    p.add_argument(
-        "--reference-case-finding",
-        choices=CASE_FINDING,
-        default=DEFAULT_REFERENCE_CASE_FINDING,
-    )
-    p.add_argument(
-        "--level-form",
-        choices=("centred", "non_centred"),
-        default=DEFAULT_LEVEL_FORM,
-        help="Variables the sampler moves for the state levels. The model and "
-        "its priors are the same in both forms.",
-    )
-    p.add_argument(
-        "--data-dir",
-        type=Path,
-        default=Path("."),
-        help="Directory that holds the data/ inputs.",
-    )
-    p.add_argument("--output-root", type=Path)
-    p.add_argument("--output-dir", type=Path)
+    add_model_arguments(p)
     ns = p.parse_args(argv)
     ns.checks = tuple(name for name in CHECKS if "all" in ns.check or name in ns.check)
-    ns.output_dir = ns.output_dir or (
-        resolve_output_root(ns.output_root)
-        / STATE_RATIO_MODEL_ID
-        / "heldout"
-        / datetime.now().strftime("%Y%m%d-%H%M%S")
-    )
-    ns.overrides = {
-        key: value
-        for key, value in {
-            "draws": ns.draws,
-            "tune": ns.tune,
-            "chains": ns.chains,
-            "target_accept": ns.target_accept,
-            "nuts_sampler": ns.nuts_sampler,
-        }.items()
-        if value is not None
-    }
+    ns.output_dir = run_directory(ns, "heldout")
     return ns
 
 
-def save_csv(frame: pd.DataFrame, path: Path) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    write_atomically(path, lambda temporary: frame.to_csv(temporary, index=False))
-
-
-def save_json(payload: dict, path: Path) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    write_text_atomically(path, json.dumps(payload, indent=2) + "\n", encoding="utf-8")
-
-
-def show(frame: pd.DataFrame, *, digits: int = 3) -> None:
-    """Print a table in full width."""
-    with pd.option_context("display.width", 200, "display.max_columns", 20):
-        print(frame.round(digits).to_string(index=False), flush=True)
-
-
-def fit_and_validate(
+def fit(
+    label: str,
     inputs: StateRatioInputs,
     specification: StateRatioSpecification,
-    run_config: Any,
-    label: str,
+    run_config: RunConfig,
 ) -> tuple[Any, dict[str, Any]]:
-    """Fit one model and return its draws with a row of diagnostics."""
-    started = time.monotonic()
-    model = build_state_ratio_model(inputs, specification)
-    idata = sample_posterior(model, run_config)
-    row: dict[str, Any] = {"fit": label, "windows": len(inputs.windows)}
-    try:
-        _, validation = validate_fit(idata, model, focal_names=STATE_RATIO_FOCAL_NAMES)
-        convergence = validation.get("convergence", {})
-        row.update(
-            {
-                "validation": validation["status"],
-                "max_rhat": convergence.get("max_rhat"),
-                "min_ess": convergence.get("min_ess"),
-                "divergences": validation.get("divergences"),
-            }
-        )
-    except (ValueError, TypeError, KeyError) as exc:
-        row.update(
-            {
-                "validation": "failed",
-                "max_rhat": None,
-                "min_ess": None,
-                "divergences": None,
-                "failure": f"{type(exc).__name__}: {exc}",
-            }
-        )
-    row["seconds"] = round(time.monotonic() - started, 1)
-    return idata, row
+    """Fit one model and return its draws with its row of ``fits.csv``."""
+    idata, validation = fit_and_validate(
+        inputs, specification, run_config, sampler=sample_posterior
+    )
+    return idata, {"fit": label, "windows": len(inputs.windows), **validation}
 
 
 def _with_validated_rows(
-    predictions: pd.DataFrame, summarise: Any, column: str
+    predictions: pd.DataFrame,
+    summarise: Callable[[pd.DataFrame], pd.DataFrame],
+    column: str,
 ) -> pd.DataFrame:
     """Summarise every fit, and the validated fits alone when some failed."""
     parts = [summarise(predictions).assign(fits="all")]
@@ -314,47 +218,45 @@ def _with_validated_rows(
 
 
 def run_leave_one_state_out(
-    ns: argparse.Namespace,
+    inputs: StateRatioInputs,
+    codes: list[str],
     specification: StateRatioSpecification,
-    run_config: Any,
-    out: Path,
+    run_config: RunConfig,
+    target: Path,
 ) -> list[dict[str, Any]]:
     cli_output.section("Leave one state out")
-    inputs = load_state_ratio_inputs(StateRatioRules(), data_dir=ns.data_dir)
-    codes = [code.upper() for code in ns.states] or sorted(
-        inputs.windows["geography_code"].unique()
-    )
     predictions, fits = [], []
+    summary = pd.DataFrame()
     for position, code in enumerate(codes, start=1):
         training, withheld = withhold_surveillance(inputs, [code])
-        idata, row = fit_and_validate(training, specification, run_config, code)
+        idata, row = fit(code, training, specification, run_config)
         frame = predict_windows(
             idata, withheld, specification, seed=run_config.random_seed
         )
         predictions.append(frame.assign(fit_validation=row["validation"]))
         fits.append(row)
+        # Saved after every fit, so a run that stops keeps the finished fits.
+        windows = add_pooled_rate_reference(
+            pd.concat(predictions, ignore_index=True), inputs.windows
+        )
+        summary = _with_validated_rows(windows, summarise_windows, "fit_validation")
+        write_csv(windows, target / "windows.csv")
+        write_csv(summary, target / "summary.csv")
+        write_csv(pd.DataFrame(fits), target / "fits.csv")
         cli_output.info(
             f"{position}/{len(codes)} {code}: validation {row['validation']}, "
             f"{int(frame['covered'].sum())} of {len(frame)} windows covered, "
             f"{row['seconds']} s"
         )
-    windows = add_pooled_rate_reference(
-        pd.concat(predictions, ignore_index=True), inputs.windows
-    )
-    summary = _with_validated_rows(windows, summarise_windows, "fit_validation")
-    save_csv(windows, out / "leave_one_state_out" / "windows.csv")
-    save_csv(summary, out / "leave_one_state_out" / "summary.csv")
-    save_csv(pd.DataFrame(fits), out / "leave_one_state_out" / "fits.csv")
-    with pd.option_context("display.width", 200, "display.max_columns", 20):
-        print(summary.round(3).to_string(index=False), flush=True)
+    show(summary)
     return fits
 
 
 def run_forward(
     ns: argparse.Namespace,
     specification: StateRatioSpecification,
-    run_config: Any,
-    out: Path,
+    run_config: RunConfig,
+    target: Path,
 ) -> list[dict[str, Any]]:
     cli_output.section("Forward in time")
     rules = forward_rules(
@@ -365,67 +267,64 @@ def run_forward(
     inputs = load_state_ratio_inputs(rules, data_dir=ns.data_dir)
     training, withheld = withhold_certificate_years(inputs, ns.last_year)
     cli_output.print_kv("Counts in the fit", list(training.describe().items()))
-    target = out / "forward"
-    save_csv(training.windows, target / "windows.csv")
-    save_csv(inputs.excluded, target / "excluded_totals.csv")
-    save_json(
+    write_csv(training.windows, target / "windows.csv")
+    write_csv(inputs.excluded, target / "excluded_totals.csv")
+    write_json(
         {"rules": rules.to_dict(), "last_year": ns.last_year}, target / "rules.json"
     )
 
-    cells, totals, fits = {}, [], []
+    seed = run_config.random_seed
+    cells: dict[str, pd.DataFrame] = {}
+    totals, summaries, fits = [], [], []
     for label, trend in (("trend", True), ("constant", False)):
         variant = replace(specification, ratio_trend=trend)
-        idata, row = fit_and_validate(training, variant, run_config, label)
-        seed = run_config.random_seed
+        idata, row = fit(label, training, variant, run_config)
         cells[label] = predict_cells(idata, training, withheld, variant, seed=seed)
         totals.append(
             predict_year_totals(idata, training, withheld, variant, seed=seed).assign(
                 model=label
             )
         )
+        summaries.append(
+            summarise_cells(cells[label]).assign(
+                model=label, fit_validation=row["validation"]
+            )
+        )
         fits.append(row)
+        # Saved after each fit, so a run that stops keeps the first model.
+        write_csv(
+            pd.concat(
+                [frame.assign(model=name) for name, frame in cells.items()],
+                ignore_index=True,
+            ),
+            target / "cells.csv",
+        )
+        write_csv(pd.concat(totals, ignore_index=True), target / "year_totals.csv")
+        write_csv(pd.concat(summaries, ignore_index=True), target / "summary.csv")
+        write_csv(pd.DataFrame(fits), target / "fits.csv")
         cli_output.info(f"{label}: validation {row['validation']}, {row['seconds']} s")
-    status = {row["fit"]: row["validation"] for row in fits}
-    summary = pd.concat(
-        [
-            summarise_cells(frame).assign(model=label, fit_validation=status[label])
-            for label, frame in cells.items()
-        ],
-        ignore_index=True,
-    )
     comparison = compare_log_scores(
         cells["trend"], cells["constant"], labels=("trend", "constant")
     )
-    save_csv(
-        pd.concat(
-            [frame.assign(model=label) for label, frame in cells.items()],
-            ignore_index=True,
-        ),
-        target / "cells.csv",
-    )
-    save_csv(summary, target / "summary.csv")
-    save_csv(pd.concat(totals, ignore_index=True), target / "year_totals.csv")
-    save_csv(comparison, target / "comparison.csv")
-    save_csv(pd.DataFrame(fits), target / "fits.csv")
-    with pd.option_context("display.width", 200, "display.max_columns", 20):
-        print(summary.round(3).to_string(index=False), flush=True)
-        print(pd.concat(totals).round(3).to_string(index=False), flush=True)
-        print(comparison.round(2).to_string(index=False), flush=True)
+    write_csv(comparison, target / "comparison.csv")
+    show(pd.concat(summaries))
+    show(pd.concat(totals))
+    show(comparison, digits=2)
     return fits
 
 
 def run_full_fit_checks(
     ns: argparse.Namespace,
+    inputs: StateRatioInputs,
     specification: StateRatioSpecification,
-    run_config: Any,
+    run_config: RunConfig,
     out: Path,
 ) -> list[dict[str, Any]]:
     """Fit every count once and compare the fit with counts it did not read."""
     cli_output.section("Checks that share one fit of every count")
-    inputs = load_state_ratio_inputs(StateRatioRules(), data_dir=ns.data_dir)
     comparison, profiles = load_surveillance_frames(ns.data_dir)
-    idata, row = fit_and_validate(inputs, specification, run_config, "full")
-    save_csv(pd.DataFrame([row]), out / "full_fit" / "fits.csv")
+    idata, row = fit("full", inputs, specification, run_config)
+    write_csv(pd.DataFrame([row]), out / "full_fit" / "fits.csv")
     cli_output.info(f"full fit: validation {row['validation']}, {row['seconds']} s")
     seed = run_config.random_seed
 
@@ -439,12 +338,14 @@ def run_full_fit_checks(
             seed=seed,
         )
         summary = summarise_registry_years(years)
-        save_csv(years.assign(fit_validation=row["validation"]), target / "years.csv")
-        save_csv(trends.assign(fit_validation=row["validation"]), target / "trends.csv")
-        save_csv(
+        write_csv(years.assign(fit_validation=row["validation"]), target / "years.csv")
+        write_csv(
+            trends.assign(fit_validation=row["validation"]), target / "trends.csv"
+        )
+        write_csv(
             summary.assign(fit_validation=row["validation"]), target / "summary.csv"
         )
-        save_csv(
+        write_csv(
             registry_window_overlap(inputs, comparison),
             target / "window_overlap.csv",
         )
@@ -463,13 +364,13 @@ def run_full_fit_checks(
             totals,
             groupings=("source_id", "in_fit", "fitted_windows", "definition_differs"),
         )
-        save_csv(
+        write_csv(
             totals.assign(fit_validation=row["validation"]), target / "windows.csv"
         )
-        save_csv(
+        write_csv(
             summary.assign(fit_validation=row["validation"]), target / "summary.csv"
         )
-        save_csv(excluded, target / "excluded_totals.csv")
+        write_csv(excluded, target / "excluded_totals.csv")
         show(summary)
 
     if "strata" in ns.checks:
@@ -489,11 +390,11 @@ def run_full_fit_checks(
             seed=seed,
         )
         status = row["validation"]
-        save_csv(ages.assign(fit_validation=status), target / "age_groups.csv")
-        save_csv(age_summary.assign(fit_validation=status), target / "age_summary.csv")
-        save_csv(relation.assign(fit_validation=status), target / "age_relation.csv")
-        save_csv(races.assign(fit_validation=status), target / "race_groups.csv")
-        save_csv(
+        write_csv(ages.assign(fit_validation=status), target / "age_groups.csv")
+        write_csv(age_summary.assign(fit_validation=status), target / "age_summary.csv")
+        write_csv(relation.assign(fit_validation=status), target / "age_relation.csv")
+        write_csv(races.assign(fit_validation=status), target / "race_groups.csv")
+        write_csv(
             race_summary.assign(fit_validation=status), target / "race_summary.csv"
         )
         show(age_summary)
@@ -502,7 +403,7 @@ def run_full_fit_checks(
 
     if "linked-studies" in ns.checks:
         studies = compare_linked_studies(idata, inputs, specification, seed=seed)
-        save_csv(
+        write_csv(
             studies.assign(fit_validation=row["validation"]),
             out / "linked_studies" / "studies.csv",
         )
@@ -523,129 +424,78 @@ def run_full_fit_checks(
     return [row]
 
 
-def _manifest(
-    out: Path, hashes: dict[str, str], status: dict, started: datetime
-) -> dict:
-    snapshot = git_snapshot(Path.cwd())
-    return {
-        "schema_version": 1,
-        "ai_assisted": "Claude Code (Fable 5.2)",
-        "model_id": STATE_RATIO_MODEL_ID,
-        "model_name": STATE_RATIO_MODEL_NAME,
-        "started_at": started.isoformat(),
-        "finished_at": datetime.now(UTC).isoformat(),
-        "git_commit": snapshot.commit,
-        "git_dirty": snapshot.dirty,
-        "python": platform.python_version(),
-        "platform": platform.platform(),
-        "packages": package_versions(
-            (
-                "pymc",
-                "pytensor",
-                "nutpie",
-                "arviz",
-                "numpy",
-                "scipy",
-                "pandas",
-                "dse-research-utils",
-            )
-        ),
-        "input_sha256": hashes,
-        "source_sha256": {
-            name: sha256_file(name) for name in SOURCE_FILES if Path(name).is_file()
-        },
-        "lockfile_sha256": sha256_file("uv.lock")
-        if Path("uv.lock").is_file()
-        else None,
-        # Forward slashes, so a manifest names files the same way on Windows.
-        "artefact_sha256": {
-            path.relative_to(out).as_posix(): sha256_file(path)
-            for path in sorted(out.rglob("*"))
-            if path.is_file() and path.name != "manifest.json"
-        },
-        "scope": (
-            "Tests of prediction for counts left out of a fit. A pass does not "
-            "show that the ratio measures recording. Registry counts and the "
-            "totals of other releases share years with the fitted windows, so "
-            "they are not independent of the fit. Counts by maternal age and "
-            "race come from the tables that give the fitted totals. The linked "
-            "studies cover earlier years and test plausibility only."
-        ),
-        "status": status["status"],
-    }
-
-
 def main(argv: list[str] | None = None) -> int:
     ns = parse_args(argv)
     setup.init_script()
     started = datetime.now(UTC)
-    out: Path = ns.output_dir
-    out.mkdir(parents=True, exist_ok=True)
     cli_output.banner(
         "check_state_ratio_heldout",
         f"model={STATE_RATIO_MODEL_NAME}  checks={','.join(ns.checks)}  "
         f"profile={ns.profile}",
     )
 
-    run_config = selection_run_config(ns.profile, random_seed=ns.random_seed)
-    if ns.overrides:
-        run_config = replace(run_config, **ns.overrides)
+    run_config = run_config_from_args(ns)
     cli_output.print_run_config(run_config)
-    specification = StateRatioSpecification(
-        likelihood=ns.likelihood,
-        reference_outcome=ns.reference_outcome,
-        reference_case_finding=ns.reference_case_finding,
-        level_form=ns.level_form,
-    )
+    specification = specification_from_args(ns)
     checks = ns.checks
     paths = input_paths(ns.data_dir)
     if "strata" in checks:
         paths = {**paths, **strata_input_paths(ns.data_dir)}
-    hashes = {name: sha256_file(path) for name, path in paths.items()}
-    save_json(
-        {
-            **specification.to_dict(),
-            "checks": list(checks),
-            "states": [code.upper() for code in ns.states],
-            "other_releases": list(ns.other_releases),
-            "run_config": asdict(run_config),
-            "inputs_from": {name: str(path) for name, path in paths.items()},
-        },
-        out / "config.json",
-    )
+    hashes = input_hashes(paths)
+    inputs = load_state_ratio_inputs(StateRatioRules(), data_dir=ns.data_dir)
+    # A wrong code stops the run here, before any fit.
+    codes = programme_codes(inputs, ns.states)
 
-    fits: dict[str, list[dict[str, Any]]] = {}
-    if "leave-one-state-out" in checks:
-        fits["leave_one_state_out"] = run_leave_one_state_out(
-            ns, specification, run_config, out
+    out: Path = ns.output_dir
+    with recorded_run(out):
+        write_json(
+            {
+                **specification.to_dict(),
+                "checks": list(checks),
+                "states": codes if ns.states else [],
+                "other_releases": list(ns.other_releases),
+                "run_config": asdict(run_config),
+                "inputs_from": {
+                    name: portable_path(path) for name, path in paths.items()
+                },
+            },
+            out / "config.json",
         )
-    if "forward" in checks:
-        fits["forward"] = run_forward(ns, specification, run_config, out)
-    if set(checks) & set(FULL_FIT_CHECKS):
-        fits["full_fit"] = run_full_fit_checks(ns, specification, run_config, out)
-    if {name: sha256_file(path) for name, path in paths.items()} != hashes:
-        raise RuntimeError("An input file changed during the checks")
-
-    failed = {
-        check: [row["fit"] for row in rows if row["validation"] != "passed"]
-        for check, rows in fits.items()
-    }
-    status = {
-        "status": "failed" if any(failed.values()) else "passed",
-        "scope": "numerical validation of each fit",
-        "fits": {check: len(rows) for check, rows in fits.items()},
-        "fits_failed_validation": failed,
-    }
-    save_json(status, out / "status.json")
-    save_json(_manifest(out, hashes, status, started), out / "manifest.json")
-    cli_output.success(f"Artefacts -> {out}")
-    if status["status"] == "passed":
+        fits: dict[str, list[dict[str, Any]]] = {}
+        if "leave-one-state-out" in checks:
+            fits["leave_one_state_out"] = run_leave_one_state_out(
+                inputs, codes, specification, run_config, out / "leave_one_state_out"
+            )
+        if "forward" in checks:
+            fits["forward"] = run_forward(
+                ns, specification, run_config, out / "forward"
+            )
+        if set(checks) & set(FULL_FIT_CHECKS):
+            fits["full_fit"] = run_full_fit_checks(
+                ns, inputs, specification, run_config, out
+            )
+        check_inputs_unchanged(paths, hashes)
+        failed = {
+            check: [row["fit"] for row in rows if row["validation"] != "passed"]
+            for check, rows in fits.items()
+        }
+        code = finish_checks(
+            out,
+            fits={check: len(rows) for check, rows in fits.items()},
+            failed=failed,
+            passed=not any(failed.values()),
+            script=__file__,
+            input_sha256=hashes,
+            started=started,
+            scope=SCOPE,
+        )
+    if code == 0:
         cli_output.success(
             "Every fit passed numerical validation; the checks test prediction only."
         )
-        return 0
-    cli_output.warning(f"Fits that failed numerical validation: {failed}")
-    return 2
+    else:
+        cli_output.warning(f"Fits that failed numerical validation: {failed}")
+    return code
 
 
 if __name__ == "__main__":

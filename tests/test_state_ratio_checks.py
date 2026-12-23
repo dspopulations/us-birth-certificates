@@ -46,6 +46,7 @@ from dspopulations_us_birth_certificates.selection.state_ratio_checks import (
     predict_release_totals,
     predict_windows,
     predict_year_totals,
+    programme_codes,
     summarise_cells,
     summarise_registry_years,
     summarise_windows,
@@ -855,7 +856,11 @@ def test_script_writes_every_check_and_reports_failed_validation(
     assert set(studies["geography_code"]) == {"GA", "FL"}
     assert len(studies) == 6
     assert set(studies["fit_validation"]) == {"failed"}
-    assert len(pd.read_csv(out / "full_fit" / "fits.csv")) == 1
+    # Each fit that fails numerical validation keeps the reason.
+    for check, count in (("leave_one_state_out", 1), ("forward", 2), ("full_fit", 1)):
+        fits = pd.read_csv(out / check / "fits.csv")
+        assert len(fits) == count
+        assert fits["failure"].str.contains("effective sample size").all()
     manifest = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
     assert manifest["status"] == "failed"
     assert "forward/cells.csv" in manifest["artefact_sha256"]
@@ -866,7 +871,85 @@ def test_script_writes_every_check_and_reports_failed_validation(
     assert {"surveillance_estimates", "certificate_state_race"} < set(
         manifest["input_sha256"]
     )
-    assert any(name.endswith("state_ratio_strata.py") for name in script.SOURCE_FILES)
+    # The hashes cover all the project code that ran, sampler settings included.
+    sources = {Path(name).name for name in manifest["source_sha256"]}
+    assert sources >= {
+        "check_state_ratio_heldout.py",
+        "state_ratio_strata.py",
+        "state_ratio_scenarios.py",
+        "fit_validation.py",
+        "config.py",
+        "sampling.py",
+    }
     config = json.loads((out / "config.json").read_text(encoding="utf-8"))
     assert config["states"] == ["MN"]
     assert config["checks"] == list(script.CHECKS)
+
+
+def test_programme_codes_accept_only_fitted_states_named_once() -> None:
+    inputs = synthetic_inputs()
+    fitted = sorted(inputs.windows["geography_code"].unique())
+    assert programme_codes(inputs, []) == fitted
+    assert programme_codes(inputs, [fitted[1].lower()]) == [fitted[1]]
+    with pytest.raises(ValueError, match="no fitted surveillance window for.*ZZ"):
+        programme_codes(inputs, [fitted[0], "zz"])
+    with pytest.raises(ValueError, match="named twice"):
+        programme_codes(inputs, [fitted[0], fitted[0].lower()])
+
+
+@pytest.mark.parametrize("states", [["MN", "ZZ"], ["MN", "mn"]])
+def test_script_refuses_a_wrong_state_before_any_fit(
+    states: list[str], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    script = load_script("check_state_ratio_heldout")
+    monkeypatch.chdir(REPO_ROOT)
+    monkeypatch.setattr(script.setup, "init_script", lambda: None)
+
+    def no_fit(model, config):
+        raise AssertionError("no fit should run")
+
+    monkeypatch.setattr(script, "sample_posterior", no_fit)
+    out = tmp_path / "heldout"
+    with pytest.raises(ValueError, match="ZZ|named twice"):
+        script.main(["--states", *states, "--output-dir", str(out)])
+    assert not out.exists()
+
+
+@pytest.mark.parametrize(
+    ("check", "folder", "column", "kept"),
+    [
+        ("leave-one-state-out", "leave_one_state_out", "geography_code", "MN"),
+        ("forward", "forward", "model", "trend"),
+    ],
+)
+def test_script_keeps_the_first_fit_when_the_second_stops(
+    check: str,
+    folder: str,
+    column: str,
+    kept: str,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    script = load_script("check_state_ratio_heldout")
+    monkeypatch.chdir(REPO_ROOT)
+    monkeypatch.setattr(script.setup, "init_script", lambda: None)
+    calls = []
+
+    def stops_on_the_second(model, config):
+        calls.append(model)
+        if len(calls) == 2:
+            raise RuntimeError("the sampler failed")
+        return _prior_as_posterior(model, config)
+
+    monkeypatch.setattr(script, "sample_posterior", stops_on_the_second)
+    out = tmp_path / "heldout"
+    with pytest.raises(RuntimeError, match="the sampler failed"):
+        script.main(
+            ["--check", check, "--states", "MN", "TX", "--output-dir", str(out)]
+        )
+    table = "windows.csv" if check == "leave-one-state-out" else "cells.csv"
+    assert set(pd.read_csv(out / folder / table)[column]) == {kept}
+    assert list(pd.read_csv(out / folder / "fits.csv")["fit"]) == [kept]
+    status = json.loads((out / "status.json").read_text(encoding="utf-8"))
+    assert status["status"] == "unfinished"
+    assert not (out / "manifest.json").exists()

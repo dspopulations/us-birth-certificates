@@ -405,3 +405,27 @@ def test_script_writes_the_scenarios_side_by_side(
         in manifest["source_sha256"]
     )
     assert not list(out.rglob("*.nc"))
+
+
+def test_script_keeps_the_main_fit_when_a_scenario_stops(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    script = load_script("fit_state_ratio_scenarios")
+    monkeypatch.chdir(REPO_ROOT)
+    monkeypatch.setattr(script.setup, "init_script", lambda: None)
+    calls = []
+
+    def stops_on_the_second(model, config):
+        calls.append(model)
+        if len(calls) == 2:
+            raise RuntimeError("the sampler failed")
+        return _prior_as_posterior(model, config)
+
+    monkeypatch.setattr(script, "sample_posterior", stops_on_the_second)
+    out = tmp_path / "scenarios"
+    with pytest.raises(RuntimeError, match="the sampler failed"):
+        script.main(["--scenario", "without-ma", "--output-dir", str(out)])
+    assert list(pd.read_csv(out / "scenarios.csv")["scenario"]) == ["main"]
+    assert set(pd.read_csv(out / "state_ratios.csv")["scenario"]) == {"main"}
+    status = json.loads((out / "status.json").read_text(encoding="utf-8"))
+    assert status["status"] == "unfinished"

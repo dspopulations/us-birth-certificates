@@ -57,19 +57,19 @@ from dspopulations_us_birth_certificates.intervals import (
 )
 from dspopulations_us_birth_certificates.selection.state_ratio import (
     StateRatioSpecification,
-    _count_draws,
-    _draws,
+    count_draws,
+    extra_cv_draws,
+    stacked_draws,
 )
 from dspopulations_us_birth_certificates.selection.state_ratio_checks import (
     WithheldWindows,
-    _extra_cv,
-    _log_error,
-    _position,
-    _window_draws,
+    expected_window_draws,
+    log_error,
+    predictive_position,
 )
 from dspopulations_us_birth_certificates.selection.state_ratio_data import (
     StateRatioInputs,
-    _is_true,
+    is_true,
 )
 from dspopulations_us_birth_certificates.small_counts import (
     RACE_GROUP_COLUMNS,
@@ -189,7 +189,7 @@ def _stratum_lookup(
 
 def _printed_count(row: Any) -> int | None:
     """A group's case count, or nothing when the source hides it."""
-    if _is_true(row.cases_suppressed) or pd.isna(row.cases):
+    if is_true(row.cases_suppressed) or pd.isna(row.cases):
         return None
     if row.cases < 0 or float(row.cases) != int(row.cases):
         raise ValueError("a case count must be a whole number")
@@ -392,7 +392,7 @@ def _fitted_windows(
     fitted = WithheldWindows(
         inputs.windows, np.asarray(inputs.window_weights, dtype=float)
     )
-    return _window_draws(idata, fitted, spec, rng)
+    return expected_window_draws(idata, fitted, spec, rng)
 
 
 def predict_age_groups(
@@ -428,7 +428,7 @@ def predict_age_groups(
     if not usable.any():
         raise ValueError("no window has usable counts by maternal age")
     expected, effect = _fitted_windows(idata, inputs, spec, rng)
-    extra_cv = _extra_cv(idata, "surveillance_extra_cv", spec)
+    extra_cv = extra_cv_draws(idata, "surveillance_extra_cv", spec)
     n_draw = expected.shape[0]
 
     codes = age_windows["geography_code"].to_numpy()
@@ -478,8 +478,8 @@ def predict_age_groups(
             older_drawn = rng.poisson(means[0], size=n_draw)
             younger_drawn = rng.poisson(means[1], size=n_draw)
         else:
-            older_drawn = _count_draws(rng, np.full(n_draw, means[0]), extra_cv)
-            younger_drawn = _count_draws(rng, np.full(n_draw, means[1]), extra_cv)
+            older_drawn = count_draws(rng, np.full(n_draw, means[0]), extra_cv)
+            younger_drawn = count_draws(rng, np.full(n_draw, means[1]), extra_cv)
         total = older_drawn + younger_drawn
         drawn = older_drawn[total > 0] / total[total > 0]
         lower, upper = equal_tail_interval(drawn, prob=prob)
@@ -488,7 +488,9 @@ def predict_age_groups(
         values["predicted_share_ge35"][index] = share
         values["predicted_lower"][index] = lower
         values["predicted_upper"][index] = upper
-        values["position"][index] = _position(drawn[:, None], np.array([observed]))[0]
+        values["position"][index] = predictive_position(
+            drawn[:, None], np.array([observed])
+        )[0]
         values["age_expected_relative"][index] = relative[index] / average
 
     percent = interval_percent(prob)
@@ -515,11 +517,11 @@ def predict_age_groups(
     out["position"] = values["position"]
     out["age_expected_relative"] = values["age_expected_relative"]
     out["reference_mean"] = values["reference_mean"]
-    out["reference_log_error"] = _log_error(values["reference_mean"], cases)
+    out["reference_log_error"] = log_error(values["reference_mean"], cases)
     out["age_reference_mean"] = (
         values["reference_mean"] * values["age_expected_relative"]
     )
-    out["age_reference_log_error"] = _log_error(
+    out["age_reference_log_error"] = log_error(
         out["age_reference_mean"].to_numpy(dtype=float), cases
     )
     out["fitted_rate_per_10000"] = 1e4 * (expected / births).mean(axis=0)
@@ -723,10 +725,10 @@ def predict_race_split(
     usable = race_states["usable"].to_numpy(dtype=bool)
     if not usable.any():
         raise ValueError("no programme has usable counts for both race groups")
-    prevalence = _draws(idata, "surveillance_prevalence")
-    ratio = _draws(idata, "ratio")
+    prevalence = stacked_draws(idata, "surveillance_prevalence")
+    ratio = stacked_draws(idata, "ratio")
     n_draw = len(ratio)
-    extra_cv = _extra_cv(idata, "certificate_extra_cv", spec)
+    extra_cv = extra_cv_draws(idata, "certificate_extra_cv", spec)
     pooled_cv = None
     if extra_cv is not None:
         first = inputs.certificate_years[0] - inputs.years[0]
@@ -786,14 +788,14 @@ def predict_race_split(
             black, white = rng.poisson(means[0]), rng.poisson(means[1])
         else:
             spread = pooled_cv[:, state_index[index]]
-            black = _count_draws(rng, means[0], spread)
-            white = _count_draws(rng, means[1], spread)
+            black = count_draws(rng, means[0], spread)
+            white = count_draws(rng, means[1], spread)
         both = black + white
         drawn = np.where(both > 0, black / np.maximum(both, 1), share)
         lower[index], upper[index] = equal_tail_interval(drawn, prob=prob)
-        position[index] = _position(drawn[:, None], np.array([observed_share[index]]))[
-            0
-        ]
+        position[index] = predictive_position(
+            drawn[:, None], np.array([observed_share[index]])
+        )[0]
         drawn_black += total[index] * drawn
 
     percent = interval_percent(prob)

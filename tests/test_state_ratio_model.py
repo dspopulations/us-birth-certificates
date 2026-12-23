@@ -29,10 +29,10 @@ from dspopulations_us_birth_certificates.selection.state_ratio import (
     StateRatioPriors,
     StateRatioSpecification,
     StateRatioTruth,
-    _hidden_range_draws,
     build_state_ratio_model,
     draw_state_ratio_truth,
     expected_counts,
+    hidden_range_draws,
     parameter_table,
     prior_range_table,
     simulate_shared_year_windows,
@@ -397,7 +397,7 @@ def test_simulation_hides_small_counts_and_keeps_national_totals() -> None:
 def test_hidden_range_draws_stay_in_range_and_match_the_chance() -> None:
     rng = np.random.default_rng(0)
     expected = np.array([[0.5, 4.0, 30.0]] * 2000)
-    chance, counts = _hidden_range_draws(rng, expected, None)
+    chance, counts = hidden_range_draws(rng, expected, None)
     assert counts.min() >= 1 and counts.max() <= 9
     values = np.arange(1, 10)
     np.testing.assert_allclose(
@@ -408,7 +408,7 @@ def test_hidden_range_draws_stay_in_range_and_match_the_chance() -> None:
     assert counts[:, 1].mean() == pytest.approx(
         (values * mass).sum() / mass.sum(), 0.03
     )
-    spread, _ = _hidden_range_draws(rng, expected, np.full(2000, 0.5))
+    spread, _ = hidden_range_draws(rng, expected, np.full(2000, 0.5))
     assert spread[0, 2] > chance[0, 2]
 
 
@@ -572,3 +572,28 @@ def test_fit_script_prior_only_writes_inputs_and_prior_ranges(
     assert observed["prior_minimum"] < observed["observed_minimum"]
     assert observed["prior_maximum"] > observed["observed_maximum"]
     assert not (out / "tables").exists()
+
+
+def test_fit_script_leaves_no_pass_when_sampling_stops(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    script = load_script("fit_state_ratio_model")
+    monkeypatch.chdir(REPO_ROOT)
+    monkeypatch.setattr(script.setup, "init_script", lambda: None)
+    seen = {}
+
+    def stops(model, *, config, prior_only):
+        seen["config"] = config
+        seen["status"] = json.loads((out / "validation.json").read_text("utf-8"))
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(script, "sample", stops)
+    out = tmp_path / "fit"
+    with pytest.raises(KeyboardInterrupt):
+        script.main(["--output-dir", str(out)])
+    assert seen["status"] == {"status": "running"}
+    # No table reads posterior predictive draws, so the fit asks for none.
+    assert not seen["config"].posterior_predictive
+    validation = json.loads((out / "validation.json").read_text(encoding="utf-8"))
+    assert validation["status"] == "unfinished"
+    assert not (out / "manifest.json").exists()

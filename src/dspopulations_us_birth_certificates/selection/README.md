@@ -1,4 +1,7 @@
 > [!NOTE]
+> AI-assisted revision by Claude Code (Opus 5.6).
+
+> [!NOTE]
 > AI-assisted revision by Claude Code (Fable 5.2).
 
 > [!NOTE]
@@ -22,7 +25,7 @@ The likelihood does not identify these components separately. The model's age an
 
 The simpler DSP001–DSP010 accounting models share this package but use a different builder and CLI. See the [DSP inventory](../../../docs/models/README.md).
 
-The state ratio model `SSR001` also lives here, in `state_ratio_data.py`, `state_ratio.py`, `state_ratio_checks.py`, `state_ratio_strata.py`, `state_ratio_scenarios.py` and `state_ratio_calibration.py`. It models state counts, not the national cells described below. Its commands are `scripts/fit_state_ratio_model.py`, `scripts/check_state_ratio_heldout.py`, `scripts/fit_state_ratio_scenarios.py` and `scripts/check_state_ratio_calibration.py`. See its [inventory section](../../../docs/models/README.md#state-ratio-model).
+The state ratio model `SSR001` also lives here, in `state_ratio_data.py`, `state_ratio.py`, `state_ratio_checks.py`, `state_ratio_strata.py`, `state_ratio_scenarios.py`, `state_ratio_calibration.py` and `state_ratio_cli.py`, which holds the options and run records that its commands share. It models state counts, not the national cells described below. Its commands are `scripts/fit_state_ratio_model.py`, `scripts/check_state_ratio_heldout.py`, `scripts/fit_state_ratio_scenarios.py` and `scripts/check_state_ratio_calibration.py`. See its [inventory section](../../../docs/models/README.md#state-ratio-model).
 
 ## API and commands
 

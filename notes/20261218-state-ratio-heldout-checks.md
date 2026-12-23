@@ -15,7 +15,7 @@ Results dated 19 December 2026, on the working defaults of `SSR001`. They come f
 
 The [design note](20261217-state-surveillance-model-design.md) lists twelve checks for the state-level model. This note records checks 6 to 11, the stage 1 scenarios of check 12 and a simulation-based calibration for check 3. Checks 6 and 7 withhold counts from the fit and compare them with the model's predictions. Checks 8 and 9 fit every count and compare the fit with counts it did not read. Those counts come from programmes in the fit, so they are not independent of it. Check 10 belongs to stage 2. It runs here in the form that stage 1 allows, and asks whether one ratio per state also describes groups within a state. Check 11 sets the fit beside two studies of earlier years. Check 12 refits the model under changed rules and sets the fits side by side. Check 3 fits counts simulated from the priors and asks whether the fits recover the values that generated them. The [model inventory](../docs/models/README.md#state-ratio-model) describes the model, the checks and the scenarios.
 
-- **Every fit of the real counts used for these results passed numerical validation.** That covers 36 leave-one-state-out fits, two forward fits, the full fit, the fit for checks 8 and 9, the fit for checks 10 and 11 and the scenario fits. The full fit passed only with more draws than the fit script keeps by default. Validation tests the sampler, not the model's assumptions.
+- **Every fit of the real counts used for these results passed numerical validation.** That covers 36 leave-one-state-out fits, two forward fits, the full fit, the fit for checks 8 and 9, the fit for checks 10 and 11 and the scenario fits. The full fit passed only with more draws than the fit script kept by default at the time. Validation tests the sampler, not the model's assumptions.
 - **Withheld surveillance counts fell inside the predictive interval at the stated rate.** The 89% interval held 54 of 60 withheld counts (90%). The intervals are wide. The upper limit is about twice the lower.
 - **The predictions were no closer than a pooled rate.** The model's mean absolute log error was 0.185. A pooled rate from the other states gave 0.165. A state's certificate counts and programme type did not improve the prediction of its surveillance count.
 - **Four states fell outside their intervals.** Massachusetts lay far above its prediction in both periods and Wisconsin lay below in both. Maryland and Mississippi each missed in 2018–2022.
@@ -48,7 +48,7 @@ The ratio is certificate prevalence divided by surveillance prevalence. It is no
 
 ## What changed on 19 December 2026
 
-Two changes on 19 December 2026 led to repeated runs. The first corrected the counts of the main fit. The second changed the form of the state levels, which leaves the model the same. The table sets the main results of the three sets of runs side by side. The outputs of the two earlier sets are in the repository history, at commits `13316aa` and `32be791`.
+Two changes on 19 December 2026 led to repeated runs. The first corrected the counts of the main fit. The second changed the form of the state levels, which leaves the model the same. The table sets the main results of the three sets of runs side by side. The outputs of the two earlier sets are at commits `13316aa` and `32be791` of pull request #159. These commits are not on the main branch, as the [reproduction section](#reproduction-and-outputs) explains.
 
 | Result | 18 December 2026 | 19 December 2026, centred form | 19 December 2026, non-centred form |
 | --- | --- | --- | --- |
@@ -111,7 +111,7 @@ Every fit used four chains, the nutpie sampler and seed 47. The calibration deri
 
 The calibration ran once with each form of the state levels. Every other run used the non-centred form, the default, except the last two full fits. Those used the centred form, for comparison.
 
-By default the fit script keeps 1,500 draws per chain at a target acceptance of 0.95. With those settings the full fit failed numerical validation. The shared ratio level had an R-hat of 1.016, against the threshold of 1.01. The smallest effective sample size was 664 and the fit had no divergence. The centred form also failed at those settings: the spread of the ratio trend across states had an effective sample size of 321. The centred form passed at those settings on 18 December 2026, with one more window. Those settings are not enough for this model in either form. The full fit here uses the settings of the checks.
+When these fits ran, the fit script by default kept 1,500 draws per chain after 1,500 tuning steps, at a target acceptance of 0.95. This note calls those values the default settings. On 23 December 2026 the default of the four state ratio scripts became the settings of the checks. With the earlier default the full fit failed numerical validation. The shared ratio level had an R-hat of 1.016, against the threshold of 1.01. The smallest effective sample size was 664 and the fit had no divergence. The centred form also failed at those settings: the spread of the ratio trend across states had an effective sample size of 321. The centred form passed at those settings on 18 December 2026, with one more window. Those settings are not enough for this model in either form. The full fit here uses the settings of the checks.
 
 Across the 36 leave-one-state-out fits, the largest R-hat was 1.006 and the smallest effective sample size was 1,262. Both forward fits had an R-hat of 1.002, with effective sample sizes of 2,021 and 2,015. The full fit had an R-hat of 1.003 and an effective sample size of 1,921. No fit of the real counts used for these results had a divergence.
 
@@ -255,6 +255,8 @@ The five years outside the fitted windows also lay inside their intervals, for t
 
 One observed ratio missed. In Michigan in 2020 it was 0.200 against an interval of 0.203 to 0.430. Michigan's certificates held 29 cases that year, against 41 to 55 in each of the other six years.
 
+**Addition of 23 December 2026.** These intervals are probably too narrow. The fit estimates the extra spread of surveillance counts from window totals: 57 of the 60 windows cover five years and three cover four. The check applies the same value to counts for one year. If the extra spread is independent between years, one year has about 2.2 times as much, the square root of five. The simulator for windows that share years assumes this. The published intervals give an approximation of the effect, without a new fit. The intervals for the counts would be about 1.7 times as wide for Texas and 1.3 times for New York and Michigan. Those for the ratios would be about 1.3, 1.2 and 1.1 times as wide. The one ratio that missed, Michigan's in 2020, would then lie just inside its interval, whose lower limit would be about 0.194. The calculation and the tables here are unchanged. The conclusion stands, because wider intervals make this check weaker evidence still.
+
 ### The registries and the release totals count nearly the same cases
 
 | Registry | Fitted window | Registry cases | Release total | Registry over release |
@@ -314,13 +316,13 @@ The two rows for the recorded definition cover programmes in the fit. A programm
 
 ### Programmes with two fitted windows agree with the fit
 
-A programme has two fitted windows when the 2019 and 2026 releases both hold a total for it that covers the state, and record the same definition. For these 22 programmes, 36 of 39 totals lay inside their intervals. The typical error was 7%. The totals between the two fitted windows are close to the straight line that the model draws between them.
+A programme has two fitted windows when the 2019 and 2026 releases both hold a total for it that covers the state, and record the same definition. The main fit has 24 such programmes. These two releases hold a total for 22 of them, all but Alaska and Nebraska. For the 22, 36 of 39 totals lay inside their intervals. The typical error was 7%. The totals between the two fitted windows are close to the straight line that the model draws between them.
 
 The three misses were Ohio in 2014–2018, Wisconsin in 2015–2018 and Rhode Island in 2016–2020. Ohio reported 19.0 per 10,000 in 2014–2018, against 14.5 in 2012–2016 and 13.8 in 2018–2022. The profile for the 2022 release records a different case-finding method for Ohio.
 
 ### Programmes with one fitted window do not
 
-Eleven programmes have one fitted window. For nine of them the main fit drops the earlier window, because the profiles record a changed definition. For Minnesota it drops the earlier total, which covers part of the state. Virginia has no total in the 2019 release. For these eleven, 13 of 19 totals lay inside their intervals, and the typical error was 18%. Both of Minnesota's totals lay inside.
+Twelve programmes have one fitted window. These two releases hold no state total for Georgia, so the check covers the other eleven. For nine of them the main fit drops the earlier window, because the profiles record a changed definition. For Minnesota it drops the earlier total, which covers part of the state. Virginia has no total in the 2019 release. For these eleven, 13 of 19 totals lay inside their intervals, and the typical error was 18%. Both of Minnesota's totals lay inside.
 
 | State | Period | Observed per 10,000 | Predicted per 10,000 (89% interval) | Fitted window, 2018–2022 |
 | --- | --- | --- | --- | --- |
@@ -600,7 +602,7 @@ Each figure is the share of true values inside the 89% interval, pooled over the
 | Ratio trend | With a programme | 0.887 (0.006) | 0.880 (0.010) | 0.889 (0.006) | 0.891 (0.007) |
 | Ratio trend | Without | 0.886 (0.007) | 0.879 (0.012) | 0.884 (0.007) | 0.886 (0.008) |
 
-For the 15 shared and national quantities over all fits, 89% coverage ran from 0.850 to 0.930 in the centred run and from 0.860 to 0.935 in the non-centred run. Each has a standard error near 0.02. The 50% intervals held between 46% and 51% of the true state values in both runs.
+For the 20 shared and national quantities over all fits, 89% coverage ran from 0.850 to 0.935 in the centred run and from 0.860 to 0.935 in the non-centred run. Each has a standard error near 0.02. The 50% intervals held between 46% and 51% of the true state values in both runs.
 
 The rank test flagged no quantity in the centred run and one in the non-centred run, South Carolina's ratio, at a p-value below 0.01. Chance alone would flag about 1.7 of the 173. Among the fits that passed, it flagged four quantities in the centred run and the same one in the non-centred run.
 
@@ -610,7 +612,7 @@ Across all 200 fits, the ranks of a few related quantities lean one way, by the 
 
 The lean comes from the fits that failed validation. In the 161 simulations whose non-centred fit passed, the mean rank fraction was 0.525 for the prevalence level and 0.490 for the ratios of states with a programme. In the 39 whose non-centred fit failed, the same figures were 0.63 and 0.40.
 
-The two forms gave almost the same ranks on the same counts, with a correlation of 0.99. In those 39 simulations, the draws of both forms sit on the same side of the true values. Draws that explored the whole posterior would not. Both forms probably miss the same part of the posterior there, and validation of the non-centred fits flagged it. The centred form passed validation in 11 of the 39, so its 80 passing fits keep some of the lean.
+The two forms gave almost the same ranks on the same counts, with a correlation of 0.99. In those 39 simulations, the draws of both forms sit on the same side of the true values. Draws that explored the whole posterior would not. Both forms probably miss the same part of the posterior there, and validation of the non-centred fits flagged it. The centred form passed validation in 11 of the 39. Its 80 passing fits lean at least as much as all 200: the mean rank fraction of the prevalence level is 0.571 in the 80 and 0.547 in the 200.
 
 A slow test compares the simulator's prior draws with the model's on the tracked design, for all 173 quantities. It finds no difference, so a mismatch between the two is an unlikely cause.
 
@@ -744,7 +746,7 @@ uv run python scripts/check_state_ratio_calibration.py --jobs 4 --draws 4000 --t
 ```
 
 ```bash
-uv run python scripts/fit_state_ratio_model.py
+uv run python scripts/fit_state_ratio_model.py --draws 1500 --tune 1500 --target-accept 0.95
 ```
 
 ```bash
@@ -752,19 +754,19 @@ uv run python scripts/fit_state_ratio_model.py --level-form centred --draws 4000
 ```
 
 ```bash
-uv run python scripts/fit_state_ratio_model.py --level-form centred
+uv run python scripts/fit_state_ratio_model.py --level-form centred --draws 1500 --tune 1500 --target-accept 0.95
 ```
 
-The held-out checks ran beside the other runs, so two jobs shared the machine and each took longer than it would alone. The held-out checks took 44 minutes and the ten scenario fits 12 minutes. The full fit, checks 8 and 9, and checks 10 and 11 took about a minute each. The calibration runs took 61 and 49 minutes. Without `--check`, the held-out command runs all six checks. The fit command without its three options uses the default settings, which failed numerical validation here in both forms. The fit and calibration commands return a non-zero status when a fit fails numerical validation, as the two fits at the default settings and both calibration runs did.
+The held-out checks ran beside the other runs, so two jobs shared the machine and each took longer than it would alone. The held-out checks took 44 minutes and the ten scenario fits 12 minutes. The full fit, checks 8 and 9, and checks 10 and 11 took about a minute each. The calibration runs took 61 and 49 minutes. Without `--check`, the held-out command runs all six checks. The two fit commands with 1,500 draws use the default settings of 19 December 2026, which failed numerical validation here in both forms. Those runs gave no sampler options. The commands now state the values, because the default changed on 23 December 2026. The fit and calibration commands return a non-zero status when a fit fails numerical validation, as the two fits at the default settings and both calibration runs did.
 
 The table of certificate counts by race was [replaced on 23 December 2026](20260803-cdc-wonder-state-level-feasibility.md#hidden-counts) to protect hidden counts. The counts and births that check 10 reads are the same in both tables. We did not rerun the check, because its saved fit is not kept. Its settings and manifest still name the old table.
 
-Each manifest records the hash of every input and source file. The runs come from three revisions of the code. A code review changed some files between the second and the third.
+Each manifest records the hash of every input file and of the main source files. The runs come from three revisions of the code. A code review changed some files between the second and the third. The commits named below, and in the manifests, belong to pull request #159. It was merged as one commit, `43c0542`, so a clone of the main branch does not hold them.
 
-- **The centred full fits** used uncommitted code on base revision `13316aa`, as did the centred runs of the checks and scenarios. That code added the rule on the coverage of earlier and other totals. Their hashes match the files of commit `34e99f2`. The outputs of the centred checks and scenarios are in the repository history at commit `32be791`.
+- **The centred full fits** used uncommitted code on base revision `13316aa`, as did the centred runs of the checks and scenarios. That code added the rule on the coverage of earlier and other totals. Their hashes match the files of commit `34e99f2`. The outputs of the centred checks and scenarios are at commit `32be791`.
 - **The calibration runs** used uncommitted code on base revision `34e99f2`. That code added the calibration and the option for the form of the state levels. It left the centred form unchanged: a refit of the centred full fit with the option in place reproduced the retained parameter table to every digit. The centred calibration ran before the option existed. Its settings record no level form, and its hash for the calibration script matches no committed file. The script has gained only the option since. The hashes of the non-centred calibration match the files of commit `3be9a88`.
 - **Fixes after a code review**, in commit `32be791`, changed `state_ratio_data.py`, `state_ratio_calibration.py` and the calibration script. The input rules now reject a total whose period ends before it starts. No tracked total has such a period. The calibration now checks `--rank-draws` and the surveillance likelihood before any fit, and keeps the finished simulations when one fails. Neither change alters a figure of the calibration runs.
-- **The runs with the non-centred default** used uncommitted code on base revision `32be791`. That code made the non-centred form the default. It also raised the draws and the target acceptance of the slow recovery test, whose fits fell just below the effective sample size threshold in the non-centred form. The hashes of these runs match the files committed with this revision of the note.
+- **The runs with the non-centred default** used uncommitted code on base revision `32be791`. That code made the non-centred form the default. It also raised the draws and the target acceptance of the slow recovery test, whose fits fell just below the effective sample size threshold in the non-centred form. The hashes of these runs match the files of the merged commit `43c0542`.
 
 Repeats of the fit and of shorter held-out runs gave identical tables while the compiled model stayed in the local compile cache. With an empty cache the model was compiled again and the draws differed, as they would with another seed. The two non-centred full fits here repeated the draws of the earlier non-centred fits to every digit. Expect small differences from the figures here on another machine.
 

@@ -71,12 +71,13 @@ from dspopulations_us_birth_certificates.intervals import (
     interval_percent,
 )
 from dspopulations_us_birth_certificates.selection.state_ratio import (
-    _EXTRA_VARIANCE_FLOOR,
+    EXTRA_VARIANCE_FLOOR,
     StateRatioSpecification,
-    _count_draws,
-    _draws,
-    _hidden_range_draws,
+    extra_cv_draws,
+    hidden_range_draws,
     ratio_trend_draws,
+    replicate_counts,
+    stacked_draws,
 )
 from dspopulations_us_birth_certificates.selection.state_ratio_data import (
     CASE_FINDING,
@@ -195,6 +196,22 @@ def forward_rules(
     )
 
 
+def programme_codes(inputs: StateRatioInputs, named: Sequence[str]) -> list[str]:
+    """Postal codes of the states to leave out, one fit for each.
+
+    With no name, every state with a fitted window. A code that has no such
+    window, or that appears twice, is an error. Call this before the first
+    fit, so that a wrong code does not stop a run part of the way through.
+    """
+    fitted = sorted(str(code) for code in inputs.windows["geography_code"].unique())
+    codes = [code.upper() for code in named] or fitted
+    if missing := set(codes) - set(fitted):
+        raise ValueError(f"no fitted surveillance window for: {sorted(missing)}")
+    if len(set(codes)) != len(codes):
+        raise ValueError(f"a state is named twice: {codes}")
+    return codes
+
+
 def withhold_surveillance(
     inputs: StateRatioInputs, codes: Sequence[str]
 ) -> tuple[StateRatioInputs, WithheldWindows]:
@@ -274,67 +291,20 @@ def _type_effects(
     out = rng.normal(0.0, sigma, size=(n_draw, len(levels)))
     out[:, levels.index(reference)] = 0.0
     if f"{name}_effect" in idata["posterior"]:
-        draws = _draws(idata, f"{name}_effect")
+        draws = stacked_draws(idata, f"{name}_effect")
         contrasts = idata["posterior"][f"{name}_contrast"].values
         for column, value in enumerate(contrasts):
             out[:, levels.index(str(value))] = draws[:, column]
     return out
 
 
-def _extra_cv(
-    idata: Any, name: str, specification: StateRatioSpecification
-) -> np.ndarray | None:
-    if specification.likelihood == "poisson":
-        return None
-    return _draws(idata, name)
-
-
-def _replicate(
-    rng: np.random.Generator, expected: np.ndarray, extra_cv: np.ndarray | None
-) -> np.ndarray:
-    if extra_cv is None:
-        return rng.poisson(expected)
-    return _count_draws(rng, expected, extra_cv[:, None])
-
-
-def _log_probability(
-    count: np.ndarray, expected: np.ndarray, extra_cv: np.ndarray | None
-) -> np.ndarray:
-    """Log probability of each count under each draw."""
-    if extra_cv is None:
-        return stats.poisson.logpmf(count, expected)
-    size = (1.0 / (extra_cv**2 + _EXTRA_VARIANCE_FLOOR))[:, None]
-    return stats.nbinom.logpmf(count, size, size / (size + expected))
-
-
-def _log_mean(log_values: np.ndarray) -> np.ndarray:
-    """Log of the mean over draws, the first axis."""
-    return special.logsumexp(log_values, axis=0) - np.log(log_values.shape[0])
-
-
-def _position(replicated: np.ndarray, count: np.ndarray) -> np.ndarray:
-    """Share of predicted counts below the observed count, ties counted half."""
-    return (replicated < count).mean(axis=0) + 0.5 * (replicated == count).mean(axis=0)
-
-
-def _log_error(predicted: np.ndarray, count: np.ndarray) -> np.ndarray:
-    """Log of predicted over observed. Undefined for a count of zero."""
-    safe = np.where(count > 0, count, np.nan)
-    return np.log(predicted / safe)
-
-
-def _window_draws(
+def _programme_effects(
     idata: Any,
-    withheld: WithheldWindows,
     spec: StateRatioSpecification,
     rng: np.random.Generator,
+    n_draw: int,
 ) -> tuple[np.ndarray, np.ndarray]:
-    """Expected count draws for windows, and their programme-type effects."""
-    windows = withheld.windows
-    prevalence = _draws(idata, "surveillance_prevalence")
-    n_draw = len(prevalence)
-    if withheld.weights.shape != (len(windows), prevalence.shape[2]):
-        raise ValueError("withheld weights must have one row per window and year")
+    """Effect draws for every outcome group, and for every case finding."""
     sigma = spec.priors.programme_type_sigma
     outcome = _type_effects(
         idata, "outcome", OUTCOME_GROUPS, spec.reference_outcome, sigma, rng, n_draw
@@ -348,6 +318,48 @@ def _window_draws(
         rng,
         n_draw,
     )
+    return outcome, method
+
+
+def _log_probability(
+    count: np.ndarray, expected: np.ndarray, extra_cv: np.ndarray | None
+) -> np.ndarray:
+    """Log probability of each count under each draw."""
+    if extra_cv is None:
+        return stats.poisson.logpmf(count, expected)
+    size = (1.0 / (extra_cv**2 + EXTRA_VARIANCE_FLOOR))[:, None]
+    return stats.nbinom.logpmf(count, size, size / (size + expected))
+
+
+def _log_mean(log_values: np.ndarray) -> np.ndarray:
+    """Log of the mean over draws, the first axis."""
+    return special.logsumexp(log_values, axis=0) - np.log(log_values.shape[0])
+
+
+def predictive_position(replicated: np.ndarray, count: np.ndarray) -> np.ndarray:
+    """Share of predicted counts below the observed count, ties counted half."""
+    return (replicated < count).mean(axis=0) + 0.5 * (replicated == count).mean(axis=0)
+
+
+def log_error(predicted: np.ndarray, count: np.ndarray) -> np.ndarray:
+    """Log of predicted over observed. Undefined for a count of zero."""
+    safe = np.where(count > 0, count, np.nan)
+    return np.log(predicted / safe)
+
+
+def expected_window_draws(
+    idata: Any,
+    withheld: WithheldWindows,
+    spec: StateRatioSpecification,
+    rng: np.random.Generator,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Expected count draws for windows, and their programme-type effects."""
+    windows = withheld.windows
+    prevalence = stacked_draws(idata, "surveillance_prevalence")
+    n_draw = len(prevalence)
+    if withheld.weights.shape != (len(windows), prevalence.shape[2]):
+        raise ValueError("withheld weights must have one row per window and year")
+    outcome, method = _programme_effects(idata, spec, rng, n_draw)
     state = windows["state_idx"].to_numpy(dtype=int)
     window_mean = np.einsum("dwy,wy->dw", prevalence[:, state, :], withheld.weights)
     effect = (
@@ -370,9 +382,9 @@ def predict_windows(
     spec = specification or StateRatioSpecification()
     rng = np.random.default_rng(seed)
     windows = withheld.windows
-    expected, _ = _window_draws(idata, withheld, spec, rng)
-    extra_cv = _extra_cv(idata, "surveillance_extra_cv", spec)
-    replicated = _replicate(rng, expected, extra_cv)
+    expected, _ = expected_window_draws(idata, withheld, spec, rng)
+    extra_cv = extra_cv_draws(idata, "surveillance_extra_cv", spec)
+    replicated = replicate_counts(rng, expected, extra_cv)
     lower, upper = equal_tail_interval(replicated, prob=prob, axis=0)
     cases = windows["cases"].to_numpy(dtype=float)
     percent = interval_percent(prob)
@@ -392,8 +404,8 @@ def predict_windows(
     out[f"predicted_lower_{percent}"] = lower
     out[f"predicted_upper_{percent}"] = upper
     out["covered"] = (cases >= lower) & (cases <= upper)
-    out["position"] = _position(replicated, cases)
-    out["log_error"] = _log_error(expected.mean(axis=0), cases)
+    out["position"] = predictive_position(replicated, cases)
+    out["log_error"] = log_error(expected.mean(axis=0), cases)
     out["log_score"] = _log_mean(_log_probability(cases, expected, extra_cv))
     return out
 
@@ -405,8 +417,8 @@ def _cell_draws(
     specification: StateRatioSpecification,
 ) -> tuple[np.ndarray, np.ndarray | None]:
     """Expected count draws for cells in years after the fitted years."""
-    prevalence = _draws(idata, "surveillance_prevalence")
-    ratio = _draws(idata, "ratio")
+    prevalence = stacked_draws(idata, "surveillance_prevalence")
+    ratio = stacked_draws(idata, "ratio")
     trend = ratio_trend_draws(idata, len(training.states))
     last = training.certificate_years[-1]
     state = cells["state_idx"].to_numpy(dtype=int)
@@ -422,7 +434,7 @@ def _cell_draws(
         * prevalence[:, state, year - training.years[0]]
         * carried
     )
-    return expected, _extra_cv(idata, "certificate_extra_cv", specification)
+    return expected, extra_cv_draws(idata, "certificate_extra_cv", specification)
 
 
 def predict_cells(
@@ -442,8 +454,8 @@ def predict_cells(
     spec = specification or StateRatioSpecification()
     rng = np.random.default_rng(seed)
     expected, extra_cv = _cell_draws(idata, training, withheld, spec)
-    replicated = _replicate(rng, expected, extra_cv)
-    hidden_chance, _ = _hidden_range_draws(rng, expected, extra_cv)
+    replicated = replicate_counts(rng, expected, extra_cv)
+    hidden_chance, _ = hidden_range_draws(rng, expected, extra_cv)
     lower, upper = equal_tail_interval(replicated, prob=prob, axis=0)
     hidden = withheld["hidden"].to_numpy(dtype=bool)
     cases = withheld["cases"].astype("Float64").to_numpy(dtype=float, na_value=np.nan)
@@ -460,8 +472,8 @@ def predict_cells(
         np.where(hidden, np.nan, (cases >= lower) & (cases <= upper)), dtype="boolean"
     )
     out["hidden_probability"] = hidden_chance.mean(axis=0)
-    out["position"] = np.where(hidden, np.nan, _position(replicated, cases))
-    out["log_error"] = _log_error(expected.mean(axis=0), cases)
+    out["position"] = np.where(hidden, np.nan, predictive_position(replicated, cases))
+    out["log_error"] = log_error(expected.mean(axis=0), cases)
     out["log_score"] = np.where(hidden, hidden_score, visible_score)
     return out
 
@@ -483,7 +495,7 @@ def predict_year_totals(
     spec = specification or StateRatioSpecification()
     rng = np.random.default_rng(seed)
     expected, extra_cv = _cell_draws(idata, training, withheld, spec)
-    replicated = _replicate(rng, expected, extra_cv)
+    replicated = replicate_counts(rng, expected, extra_cv)
     actual: dict[int, int] = {}
     if training.national is not None:
         actual = {
@@ -580,6 +592,12 @@ def predict_registry_years(
     The certificate counts are in the fit. So are release totals from the
     same programmes for most of these years. These comparisons are therefore
     not independent of the fit.
+
+    The fit estimates ``surveillance_extra_cv`` from totals of four or five
+    years. This function applies the same value to one year. If the extra
+    spread is independent between years, one year has about ``sqrt(5)`` times
+    as much, as ``simulate_shared_year_windows`` assumes. The intervals here
+    would then be too narrow.
     """
     spec = specification or StateRatioSpecification()
     rng = np.random.default_rng(seed)
@@ -590,20 +608,20 @@ def predict_registry_years(
         raise ValueError("every registry year needs a certificate count in the fit")
     weights = np.zeros((len(registry), len(inputs.years)))
     weights[np.arange(len(registry)), year - inputs.years[0]] = 1.0
-    registry_expected, effect = _window_draws(
+    registry_expected, effect = expected_window_draws(
         idata, WithheldWindows(registry, weights), spec, rng
     )
-    registry_replicated = _replicate(
-        rng, registry_expected, _extra_cv(idata, "surveillance_extra_cv", spec)
+    registry_replicated = replicate_counts(
+        rng, registry_expected, extra_cv_draws(idata, "surveillance_extra_cv", spec)
     )
-    prevalence = _draws(idata, "surveillance_prevalence")[
+    prevalence = stacked_draws(idata, "surveillance_prevalence")[
         :, state, year - inputs.years[0]
     ]
-    ratio = _draws(idata, "ratio")[:, state, year - first]
+    ratio = stacked_draws(idata, "ratio")[:, state, year - first]
     certificate_births = registry["certificate_births"].to_numpy(dtype=float)
     certificate_expected = certificate_births * prevalence * ratio
-    certificate_replicated = _replicate(
-        rng, certificate_expected, _extra_cv(idata, "certificate_extra_cv", spec)
+    certificate_replicated = replicate_counts(
+        rng, certificate_expected, extra_cv_draws(idata, "certificate_extra_cv", spec)
     )
     # Certificate prevalence over the prevalence this registry would count.
     fitted_ratio = ratio / np.exp(effect)
@@ -649,8 +667,10 @@ def predict_registry_years(
     years[f"registry_predicted_lower_{percent}"] = lower
     years[f"registry_predicted_upper_{percent}"] = upper
     years["registry_covered"] = (registry_cases >= lower) & (registry_cases <= upper)
-    years["registry_position"] = _position(registry_replicated, registry_cases)
-    years["registry_log_error"] = _log_error(
+    years["registry_position"] = predictive_position(
+        registry_replicated, registry_cases
+    )
+    years["registry_log_error"] = log_error(
         registry_expected.mean(axis=0), registry_cases
     )
     years["observed_ratio"] = observed_ratio
@@ -719,7 +739,7 @@ def predict_registry_years(
                     f"predicted_upper_{percent}": float(high),
                     "covered": bool(low <= actual <= high) if known else None,
                     "position": float(
-                        _position(predicted[:, None], np.array([actual]))[0]
+                        predictive_position(predicted[:, None], np.array([actual]))[0]
                     )
                     if known
                     else np.nan,
@@ -766,22 +786,10 @@ def compare_linked_studies(
     if not studies:
         raise ValueError("name at least one linked study")
     rng = np.random.default_rng(seed)
-    ratio = _draws(idata, "ratio")
+    ratio = stacked_draws(idata, "ratio")
     n_draw = len(ratio)
     trend = ratio_trend_draws(idata, len(inputs.states))
-    sigma = spec.priors.programme_type_sigma
-    outcome = _type_effects(
-        idata, "outcome", OUTCOME_GROUPS, spec.reference_outcome, sigma, rng, n_draw
-    )
-    method = _type_effects(
-        idata,
-        "case_finding",
-        CASE_FINDING,
-        spec.reference_case_finding,
-        sigma,
-        rng,
-        n_draw,
-    )
+    outcome, method = _programme_effects(idata, spec, rng, n_draw)
 
     def effect_of(outcome_group: str, case_finding: str) -> np.ndarray:
         return (
@@ -897,7 +905,7 @@ def add_pooled_rate_reference(
     out["reference_mean"] = out["live_births"].to_numpy(dtype=float) * out[
         "geography_code"
     ].map(rate).to_numpy(dtype=float)
-    out["reference_log_error"] = _log_error(
+    out["reference_log_error"] = log_error(
         out["reference_mean"].to_numpy(dtype=float),
         out["cases"].to_numpy(dtype=float),
     )
@@ -1074,12 +1082,16 @@ __all__ = [
     "add_pooled_rate_reference",
     "compare_linked_studies",
     "compare_log_scores",
+    "expected_window_draws",
     "forward_rules",
+    "log_error",
     "predict_cells",
     "predict_registry_years",
     "predict_release_totals",
     "predict_windows",
     "predict_year_totals",
+    "predictive_position",
+    "programme_codes",
     "sample_posterior",
     "summarise_cells",
     "summarise_registry_years",
