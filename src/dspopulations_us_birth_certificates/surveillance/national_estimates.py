@@ -45,15 +45,14 @@ from dspopulations_us_birth_certificates.ingest.layouts import sha256
 
 from .schema import (
     CONDITION_TRISOMY_21,
-    ESTIMATE_COLUMNS,
     coerce_estimates,
+    read_estimates_csv,
     rows_to_estimates,
 )
 from .sources import (
     DEFAULT_MANIFEST_DIR,
     DEFAULT_RAW_ROOT,
     Source,
-    fetch,
     sources_by_family,
 )
 
@@ -318,19 +317,6 @@ def extract_brief(path: Path) -> pd.DataFrame:
     return rows_to_estimates(rows)
 
 
-def read_transcribed(path: Path = TRANSCRIBED_PATH) -> pd.DataFrame:
-    """Read transcribed estimates into the shared schema."""
-    frame = pd.read_csv(path, dtype=str, keep_default_na=False, na_values=[""])
-    if tuple(frame.columns) != ESTIMATE_COLUMNS:
-        raise ValueError(f"{path} columns do not follow ESTIMATE_COLUMNS")
-    flags = {"True": True, "False": False}
-    unknown = set(frame["cases_suppressed"].dropna()) - set(flags)
-    if unknown:
-        raise ValueError(f"{path}: cases_suppressed must be True or False: {unknown}")
-    frame["cases_suppressed"] = frame["cases_suppressed"].map(flags)
-    return coerce_estimates(frame)
-
-
 def _national_sources(manifest_dir: Path) -> dict[str, Source]:
     return {s.source_id: s for s in sources_by_family(FAMILY, manifest_dir)}
 
@@ -340,25 +326,22 @@ def load_national_estimates(
     raw_root: Path = DEFAULT_RAW_ROOT,
     manifest_dir: Path = DEFAULT_MANIFEST_DIR,
     transcribed_path: Path = TRANSCRIBED_PATH,
-    fetch_missing: bool = False,
 ) -> pd.DataFrame:
     """Return all national trisomy 21 estimates in the shared schema.
 
-    The brief rows come from the cached PDF; set ``fetch_missing`` to
-    download it first. The journal rows come from the transcribed CSV.
+    The brief rows come from the cached PDF and the journal rows from the
+    transcribed CSV.
     """
     sources = _national_sources(manifest_dir)
     brief = sources[BRIEF_SOURCE_ID]
     path = brief.path(raw_root)
-    if fetch_missing:
-        path = fetch(brief, raw_root)
-    elif not path.exists():
+    if not path.exists():
         raise FileNotFoundError(
-            f"{path} is missing; call with fetch_missing=True to download it"
+            f"{path} is missing; scripts/build_surveillance_database.py downloads it"
         )
-    elif sha256(path) != brief.sha256:
+    if sha256(path) != brief.sha256:
         raise ValueError(f"Cached source hash differs: {path}")
-    transcribed = read_transcribed(transcribed_path)
+    transcribed = read_estimates_csv(transcribed_path)
     unknown = set(transcribed["source_id"].dropna()) - set(sources)
     if unknown:
         raise ValueError(f"Transcribed rows cite unknown sources: {sorted(unknown)}")
@@ -617,6 +600,5 @@ __all__ = [
     "TranscriptionCheck",
     "extract_brief",
     "load_national_estimates",
-    "read_transcribed",
     "verify_transcribed",
 ]

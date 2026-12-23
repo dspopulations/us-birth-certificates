@@ -47,6 +47,9 @@ NOTES = (
     "trends can reflect reporting and testing."
 )
 
+# Table rows carry a group code, such as "K" or "K02". Rows of page links do not.
+_GROUP_CODE = re.compile(r"[A-Z](\d{2}[a-z]?)?\s")
+
 
 def _number(text: str) -> float | None:
     cleaned = text.replace(",", "").strip()
@@ -60,7 +63,8 @@ def read_group_table(path: Path) -> dict[str, dict[str, str]]:
 
     The first table has a heading row of periods ("2008 to 2022", then
     single years). Detail rows start with an empty cell and carry the group
-    label in the second cell.
+    label in the second cell. A group row without one cell for each period, or
+    a repeated group, is rejected.
     """
     soup = BeautifulSoup(path.read_bytes(), "html.parser")
     table = soup.find("table")
@@ -75,15 +79,20 @@ def read_group_table(path: Path) -> dict[str, dict[str, str]]:
     if not periods or not all(re.fullmatch(r"\d{4}( to \d{4})?", p) for p in periods):
         raise ValueError(f"{path}: unexpected heading {header}")
     out: dict[str, dict[str, str]] = {}
-    for row in rows[1:]:
+    for number, row in enumerate(rows[1:], start=2):
         cells = [
             " ".join(c.get_text(" ", strip=True).split())
             for c in row.find_all(["td", "th"])
         ]
         if cells and cells[0] == "":
             cells = cells[1:]
-        if len(cells) != len(periods) + 1:
+        if not cells or not _GROUP_CODE.match(cells[0]):
             continue
+        if len(cells) != len(periods) + 1 or cells[0] in out:
+            raise ValueError(
+                f"{path}: row {number} labelled {cells[0]!r} repeats a group or "
+                f"does not have {len(periods)} values: {cells[1:]}"
+            )
         out[cells[0]] = dict(zip(periods, cells[1:], strict=True))
     return out
 
@@ -125,6 +134,8 @@ def parse_mbdr(path: Path, source_id: str) -> pd.DataFrame:
             cases = _number(count_text)
             if cases is None:
                 raise ValueError(f"{path}: missing count for {period}")
+            if period not in rates[label] or births_key not in births:
+                raise ValueError(f"{path}: {label} {period} has no rate or live births")
             rows.append(
                 {
                     "source_id": source_id,
@@ -142,8 +153,8 @@ def parse_mbdr(path: Path, source_id: str) -> pd.DataFrame:
                     "stratum_label": "All resident live births",
                     "cases": int(cases),
                     "cases_suppressed": False,
-                    "live_births": births.get(births_key),
-                    "prevalence_per_10000": _number(rates[label].get(period, "")),
+                    "live_births": births[births_key],
+                    "prevalence_per_10000": _number(rates[label][period]),
                     "prevalence_type": "crude",
                     "pregnancy_outcomes": "live births",
                     "source_page": f"{path.name}; {RATES_FILENAME}; {BIRTHS_FILENAME}",

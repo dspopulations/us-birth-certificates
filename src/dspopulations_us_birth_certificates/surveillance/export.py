@@ -36,10 +36,7 @@ from openpyxl.utils import get_column_letter
 
 from dspopulations_us_birth_certificates.data_utils import iter_rows
 from dspopulations_us_birth_certificates.file_io import write_atomically
-from dspopulations_us_birth_certificates.surveillance.schema import (
-    CONDITION_TRISOMY_21,
-    coerce_estimates,
-)
+from dspopulations_us_birth_certificates.surveillance.schema import CONDITION_TRISOMY_21
 
 DEFAULT_ESTIMATES = Path("data/surveillance/down-syndrome-estimates.csv")
 DEFAULT_SOURCES = Path("data/surveillance/sources.csv")
@@ -120,17 +117,6 @@ class ReleaseSheet:
     source_title: str
     url: str
     rows: tuple[AreaRow, ...]
-
-
-def read_estimates(path: Path = DEFAULT_ESTIMATES) -> pd.DataFrame:
-    """Read ``down-syndrome-estimates.csv`` into the shared schema types."""
-    frame = pd.read_csv(path, dtype=str, keep_default_na=False, na_values=[""])
-    flags = {"True": True, "False": False}
-    unknown = set(frame["cases_suppressed"].dropna()) - set(flags)
-    if unknown:
-        raise ValueError(f"{path}: cases_suppressed must be True or False: {unknown}")
-    frame["cases_suppressed"] = frame["cases_suppressed"].map(flags)
-    return coerce_estimates(frame)
 
 
 def printed_count(
@@ -316,7 +302,6 @@ __all__ = [
     "ReleaseSheet",
     "build_workbook",
     "printed_count",
-    "read_estimates",
     "release_sheets",
     "write_workbook",
 ]

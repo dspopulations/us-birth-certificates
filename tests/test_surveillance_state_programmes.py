@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import zipfile
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -23,29 +24,42 @@ from dspopulations_us_birth_certificates.surveillance.tx_tbdr import (
 from dspopulations_us_birth_certificates.surveillance.wi_epht import parse_wi_epht
 from dspopulations_us_birth_certificates.surveillance.xlsx import read_sheet_cells
 
+PERIODS = ("2018 to 2019", "2018", "2019")
 
-def _group_page(values: list[str]) -> str:
-    head = "".join(f"<td>{h}</td>" for h in ["2018 to 2019", "2018", "2019"])
+
+def _group_page(values: list[str], periods: tuple[str, ...] = PERIODS) -> str:
+    head = "".join(f"<td>{h}</td>" for h in periods)
     cells = "".join(f"<td>{v}</td>" for v in values)
     return (
         "<html><table>"
         f"<tr><td>Diagnostic Grouping</td>{head}</tr>"
-        "<tr><td>K Chromosomal Anomalies</td><td>9</td><td>4</td><td>5</td></tr>"
+        f"<tr><td>K Chromosomal Anomalies</td>{'<td>9</td>' * len(periods)}</tr>"
         f"<tr><td></td><td>K02 Down Syndrome</td>{cells}</tr>"
+        "<tr><td>View Single-year Tables</td><td>1992-2009</td></tr>"
         "</table><table><tr><td>Notes:</td></tr></table></html>"
     )
 
 
-def test_parse_mbdr_joins_counts_rates_and_births(tmp_path: Path):
-    (tmp_path / "bdeftcausebrk.asp.html").write_text(_group_page(["30", "14", "16"]))
-    (tmp_path / RATES_FILENAME).write_text(_group_page(["15", "14", "16"]))
-    (tmp_path / BIRTHS_FILENAME).write_text(
+def _write_mbdr(root: Path, *, counts: str, rates: str, years: list[str]) -> Path:
+    path = root / "bdeftcausebrk.asp.html"
+    path.write_text(counts)
+    (root / RATES_FILENAME).write_text(rates)
+    births = "".join(f"<tr><td>{y}</td><td>10,000</td></tr>" for y in years)
+    (root / BIRTHS_FILENAME).write_text(
         "<table><tr><td>Birth Year</td><td>Resident Live Births Born in Michigan</td></tr>"
-        "<tr><td>All Years</td><td>20,000</td></tr>"
-        "<tr><td>2018</td><td>10,000</td></tr><tr><td>2019</td><td>10,000</td></tr>"
-        "</table>"
+        f"<tr><td>All Years</td><td>20,000</td></tr>{births}</table>"
     )
-    frame = parse_mbdr(tmp_path / "bdeftcausebrk.asp.html", "mi")
+    return path
+
+
+def test_parse_mbdr_joins_counts_rates_and_births(tmp_path: Path):
+    path = _write_mbdr(
+        tmp_path,
+        counts=_group_page(["30", "14", "16"]),
+        rates=_group_page(["15", "14", "16"]),
+        years=["2018", "2019"],
+    )
+    frame = parse_mbdr(path, "mi")
     assert schema.validate_estimates(frame) == []
     annual = frame[frame["table_id"] == "annual"].set_index("period_start")
     assert annual.loc[2019, "cases"] == 16
@@ -56,6 +70,39 @@ def test_parse_mbdr_joins_counts_rates_and_births(tmp_path: Path):
         2019,
         30,
     )
+
+
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        pytest.param(
+            {"counts": _group_page(["30", "14"])},
+            "row 3 labelled 'K02 Down Syndrome'",
+            id="count_row_short",
+        ),
+        pytest.param(
+            {"rates": _group_page(["15", "14"], PERIODS[:2])},
+            "K02 Down Syndrome 2019 has no rate or live births",
+            id="no_rate_for_a_year",
+        ),
+        pytest.param(
+            {"years": ["2018"]},
+            "K02 Down Syndrome 2019 has no rate or live births",
+            id="no_births_for_a_year",
+        ),
+    ],
+)
+def test_parse_mbdr_rejects_a_row_or_year_with_missing_values(
+    tmp_path: Path, change: dict[str, Any], message: str
+):
+    pages: dict[str, Any] = {
+        "counts": _group_page(["30", "14", "16"]),
+        "rates": _group_page(["15", "14", "16"]),
+        "years": ["2018", "2019"],
+    }
+    path = _write_mbdr(tmp_path, **(pages | change))
+    with pytest.raises(ValueError, match=message):
+        parse_mbdr(path, "mi")
 
 
 def _xlsx(path: Path, rows: list[list[str]]) -> None:
@@ -102,6 +149,22 @@ def test_parse_tbdr_table_2a_reads_carried_labels(tmp_path: Path):
     assert list(frame["period_start"]) == [2021, 2022]
     assert list(frame["cases"]) == [579, 532]
     assert frame["live_births"].isna().all()
+
+
+@pytest.mark.parametrize(
+    "row",
+    [
+        pytest.param(["", "2022*", "532", "13.65"], id="marked_year"),
+        pytest.param(["", "20222", "532", "13.65"], id="footnote_read_as_a_digit"),
+        pytest.param(["", "2022", "532"], id="missing_rate"),
+        pytest.param(["", "2022"], id="year_only"),
+    ],
+)
+def test_parse_tbdr_rejects_a_row_it_cannot_read(tmp_path: Path, row: list[str]):
+    path = tmp_path / "tbdr.xlsx"
+    _xlsx(path, [["Down syndrome (trisomy 21)", "2021", "579", "15.49"], row])
+    with pytest.raises(ValueError, match=r"tbdr\.xlsx: row 2 under 'Down syndrome"):
+        parse_tbdr_table_2a(path, "tx")
 
 
 def test_read_sheet_cells_reads_inline_strings(tmp_path: Path):
@@ -176,6 +239,22 @@ def test_parse_pr_svpdc_reads_years_and_marks_preliminary(tmp_path: Path):
     assert "Preliminary" in rows.loc[2020, "notes"]
     assert "Preliminary" not in rows.loc[2019, "notes"]
     assert set(frame["geography_level"]) == {"territory"}
+
+
+@pytest.mark.parametrize(
+    "row",
+    [
+        pytest.param(["2021 (p)", "20", "18000", "11.1"], id="marked_year"),
+        pytest.param(["2021", "20", "18000"], id="missing_rate"),
+        pytest.param(["2021"], id="year_only"),
+    ],
+)
+def test_parse_pr_svpdc_rejects_a_row_it_cannot_read(tmp_path: Path, row: list[str]):
+    path = tmp_path / "pr.xlsx"
+    headings = ["", "Casos", "Nacimientos vivos PR", "Prevalencia (x 10,000)"]
+    _xlsx(path, [headings, ["2020", "23", "19094", "12.0"], row])
+    with pytest.raises(ValueError, match=r"pr\.xlsx: row 3 labelled '2021"):
+        parse_pr_svpdc(path, "pr")
 
 
 def test_parse_pr_svpdc_rejects_unexpected_headings(tmp_path: Path):

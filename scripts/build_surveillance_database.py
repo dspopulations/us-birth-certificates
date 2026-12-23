@@ -31,6 +31,7 @@ from pathlib import Path
 
 from dse_research_utils.environment.setup import init_script
 
+from dspopulations_us_birth_certificates.file_io import write_csv
 from dspopulations_us_birth_certificates.surveillance import build, compare
 from dspopulations_us_birth_certificates.surveillance.sources import (
     DEFAULT_MANIFEST_DIR,
@@ -75,7 +76,10 @@ def main(argv: list[str] | None = None) -> int:
             return 2
     build.fetch_all(sources, args.raw_root)
 
-    estimates = build.parse_estimates(sources, args.raw_root, args.manifest_dir)
+    parse_issues: list[dict[str, str]] = []
+    estimates = build.parse_estimates(
+        sources, args.raw_root, args.manifest_dir, issues=parse_issues
+    )
     programmes = build.parse_programmes(sources, args.raw_root)
     source_table = build.sources_table(sources)
     reported = build.load_reported_outcomes(args.reported_outcomes)
@@ -88,7 +92,8 @@ def main(argv: list[str] | None = None) -> int:
     comparison = compare.compare_with_certificates(estimates, wonder)
 
     raw_issues = (
-        build.internal_checks(estimates)
+        parse_issues
+        + build.internal_checks(estimates)
         + build.cross_source_checks(estimates, expected_sources=releases)
         + build.transcription_checks(estimates, args.raw_root, args.manifest_dir)
         + build.denominator_checks(comparison)
@@ -98,13 +103,13 @@ def main(argv: list[str] | None = None) -> int:
     stale = build.stale_known_issues(issues, known)
 
     out = args.output_dir
-    build.write_csv(estimates, out / "down-syndrome-estimates.csv")
-    build.write_csv(programmes, out / "programmes.csv")
-    build.write_csv(profiles, out / "programme-profiles.csv")
-    build.write_csv(source_table, out / "sources.csv")
-    build.write_csv(comparison, out / "state-certificate-comparison.csv")
-    build.write_csv(issues, out / "validation-issues.csv")
-    build.write_csv(reconciliation, out / "count-reconciliation.csv")
+    write_csv(estimates, out / "down-syndrome-estimates.csv")
+    write_csv(programmes, out / "programmes.csv")
+    write_csv(profiles, out / "programme-profiles.csv")
+    write_csv(source_table, out / "sources.csv")
+    write_csv(comparison, out / "state-certificate-comparison.csv")
+    write_csv(issues, out / "validation-issues.csv")
+    write_csv(reconciliation, out / "count-reconciliation.csv")
     if not args.no_database:
         build.write_database(
             out / build.DATABASE_NAME,

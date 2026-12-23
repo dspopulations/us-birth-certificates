@@ -25,12 +25,12 @@ from dspopulations_us_birth_certificates.surveillance.national_estimates import 
     TRANSCRIBED_PATH,
     extract_brief,
     load_national_estimates,
-    read_transcribed,
     verify_transcribed,
 )
 from dspopulations_us_birth_certificates.surveillance.schema import (
     ESTIMATE_COLUMNS,
     KEY_COLUMNS,
+    read_estimates_csv,
     rows_to_estimates,
     validate_estimates,
 )
@@ -54,7 +54,7 @@ ALL_CACHED = all(s.path(RAW_ROOT).exists() for s in SOURCES.values())
 
 @pytest.fixture(scope="module")
 def transcribed() -> pd.DataFrame:
-    return read_transcribed(TRANSCRIBED)
+    return read_estimates_csv(TRANSCRIBED)
 
 
 def _value(frame: pd.DataFrame, column: str, **match: object) -> Any:
@@ -335,7 +335,7 @@ def test_verify_skips_uncached_and_rejects_changed_files(tmp_path: Path) -> None
 
 
 def test_load_requires_the_cached_brief(tmp_path: Path) -> None:
-    with pytest.raises(FileNotFoundError, match="fetch_missing=True"):
+    with pytest.raises(FileNotFoundError, match="build_surveillance_database.py"):
         load_national_estimates(
             raw_root=tmp_path, manifest_dir=MANIFEST_DIR, transcribed_path=TRANSCRIBED
         )
@@ -410,4 +410,4 @@ def test_load_national_estimates_combines_all_sources() -> None:
     assert validate_estimates(frame) == []
     assert not frame.duplicated(subset=list(KEY_COLUMNS)).any()
     assert set(frame["source_id"]) == set(SOURCES)
-    assert len(frame) == 17 + len(read_transcribed(TRANSCRIBED))
+    assert len(frame) == 17 + len(read_estimates_csv(TRANSCRIBED))

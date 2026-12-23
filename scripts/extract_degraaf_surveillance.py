@@ -55,6 +55,7 @@ import pandas as pd
 from dse_research_utils.environment.setup import init_script
 
 from dspopulations_us_birth_certificates.data_utils import iter_rows
+from dspopulations_us_birth_certificates.file_io import write_csv
 
 DEFAULT_WORKBOOK = Path(
     "data/cor verwissel jaren overzicht prevalencties races usa birth cert "
@@ -559,23 +560,19 @@ def build_anchor(reporting: pd.DataFrame, counts: pd.DataFrame) -> pd.DataFrame:
         for r in iter_rows(counts)
     }
 
-    def residual_totals(mid_year: int) -> tuple[int, int] | None:
+    def residual_totals(mid_year: int) -> tuple[int, int]:
+        # A pooled row needs all five named groups in every year of its window.
+        # A year without a group 0 row is therefore a year with no such births.
         parts = [
-            by_key.get((mid_year + offset, 0))
+            by_key.get((mid_year + offset, 0), (0, 0))
             for offset in range(-WINDOW_HALF_WIDTH, WINDOW_HALF_WIDTH + 1)
         ]
-        present = [part for part in parts if part is not None]
-        if len(present) != len(parts):
-            return None
-        return (
-            sum(part[0] for part in present),
-            sum(part[1] for part in present),
-        )
+        return sum(part[0] for part in parts), sum(part[1] for part in parts)
 
     pooled = reporting[reporting.race == "pooled (5 groups)"]
     records: list[dict[str, Any]] = []
     for row in iter_rows(pooled):
-        residual = residual_totals(int(row.mid_year)) or (0, 0)
+        residual = residual_totals(int(row.mid_year))
         mean_prevalence = row.expected_5yr / row.births_5yr * 1e4
         births_all = row.births_5yr + residual[0]
         recorded_all = row.recorded_5yr + residual[1]
@@ -751,7 +748,6 @@ def main(argv: list[str] | None = None) -> int:
     trend = summarise_trend(anchor)
     report(findings, anchor, trend)
 
-    args.output_root.mkdir(parents=True, exist_ok=True)
     outputs = {
         "surveillance_prevalence_race_window.csv": surveillance,
         "reporting_fraction_window.csv": reporting,
@@ -762,7 +758,7 @@ def main(argv: list[str] | None = None) -> int:
         "workbook_multirace_treatment.csv": pd.DataFrame(findings.multirace_treatment),
     }
     for name, frame in outputs.items():
-        frame.to_csv(args.output_root / name, index=False)
+        write_csv(frame, args.output_root / name)
     print(f"\nwrote {len(outputs)} files to {args.output_root}")
 
     if args.strict and findings.has_discrepancies:

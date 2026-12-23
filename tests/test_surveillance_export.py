@@ -13,6 +13,9 @@ import pytest
 from openpyxl import load_workbook
 
 from dspopulations_us_birth_certificates.surveillance import export, schema
+from dspopulations_us_birth_certificates.surveillance.schema import read_estimates_csv
+
+from .script_loading import load_script
 
 ROOT = Path(__file__).resolve().parents[1]
 TEMPLATE_HEADER = [
@@ -152,8 +155,26 @@ def test_written_workbook_has_the_template_header(tmp_path: Path):
     assert texas[15] == "2018-2022"
 
 
+def test_script_writes_the_workbook_from_the_csv_files(tmp_path: Path):
+    _estimates().to_csv(tmp_path / "estimates.csv", index=False)
+    _sources().to_csv(tmp_path / "sources.csv", index=False)
+    path = tmp_path / "out" / "export.xlsx"
+    code = load_script("export_surveillance_workbook").main(
+        [
+            *("--estimates", str(tmp_path / "estimates.csv")),
+            *("--sources", str(tmp_path / "sources.csv")),
+            *("--output", str(path)),
+        ]
+    )
+    assert code == 0
+    ws = load_workbook(path)["2026 (2018-2022)"]
+    # The suppressed counts survive the round trip through the CSV.
+    texas = [ws.cell(3, c).value for c in range(1, 8)]
+    assert texas == ["Texas", 100, "<5", 300, "suppressed", 1, 450]
+
+
 def test_tracked_data_gives_one_sheet_per_nbdpn_pdf_release():
-    estimates = export.read_estimates(ROOT / export.DEFAULT_ESTIMATES)
+    estimates = read_estimates_csv(ROOT / export.DEFAULT_ESTIMATES)
     sources = pd.read_csv(
         ROOT / export.DEFAULT_SOURCES, dtype=str, keep_default_na=False
     )
@@ -178,7 +199,7 @@ def test_duplicate_strata_are_rejected():
 
 
 def test_published_workbook_preserves_historic_geography_and_race_definitions():
-    estimates = export.read_estimates(ROOT / export.DEFAULT_ESTIMATES)
+    estimates = read_estimates_csv(ROOT / export.DEFAULT_ESTIMATES)
     sources = pd.read_csv(ROOT / export.DEFAULT_SOURCES)
     sheets = {s.source_id: s for s in export.release_sheets(estimates, sources)}
     for year, cases in ((2012, 456), (2013, 535)):

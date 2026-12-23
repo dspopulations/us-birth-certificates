@@ -1,4 +1,7 @@
 > [!NOTE]
+> AI-assisted revision by Claude Code (Opus 5.6).
+
+> [!NOTE]
 > AI-assisted revision by Codex (GPT-6).
 
 > [!NOTE]
@@ -73,7 +76,7 @@ Totals include unknown and other race, so the last two may reflect missing race 
 
 | Area | Programme's own counts | NBDPN windows compared | Programme count against NBDPN |
 | --- | --- | ---: | --- |
-| Texas | Registry Table 2A, annual sums (2022 and 2023 editions) | 11 | −0.4% to +2.2% |
+| Texas | Registry Table 2A, annual sums (2022 and 2023 editions) | 11 | −0.4% to +2.1% |
 | New York | Open data, annual sums | 11 | −10% to +4%, within ±4% in nine windows |
 | Puerto Rico | Surveillance system workbook, annual sums | 10 | +0.3% to +3% to 2010–2014, then +18% to +26% |
 | Michigan | Registry, annual sums | 7 | 8% to 25% lower |

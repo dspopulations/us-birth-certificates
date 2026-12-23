@@ -41,7 +41,6 @@ import duckdb
 import pandas as pd
 
 from dspopulations_us_birth_certificates import data_utils
-from dspopulations_us_birth_certificates.file_io import write_atomically
 from dspopulations_us_birth_certificates.surveillance import compare, schema
 from dspopulations_us_birth_certificates.surveillance.sources import (
     DEFAULT_MANIFEST_DIR,
@@ -67,6 +66,8 @@ class FamilyParser:
     module: str
     function: str
     kind: str  # "estimates" or "programmes"
+    # The function also takes ``issues``, a list to which it adds build issues.
+    reports_issues: bool = False
 
 
 # Families map to parser functions taking ``(path, source_id)``. A family
@@ -81,6 +82,7 @@ ESTIMATE_PARSERS: dict[str, FamilyParser] = {
         "dspopulations_us_birth_certificates.surveillance.nbdpn_pdf",
         "parse_state_tables",
         "estimates",
+        reports_issues=True,
     ),
     # Internet Archive copies of older NBDPN reports. Their directories are
     # read by the programme parser below.
@@ -88,6 +90,7 @@ ESTIMATE_PARSERS: dict[str, FamilyParser] = {
         "dspopulations_us_birth_certificates.surveillance.nbdpn_pdf",
         "parse_state_tables",
         "estimates",
+        reports_issues=True,
     ),
 }
 
@@ -174,8 +177,14 @@ def parse_estimates(
     sources: list[Source],
     raw_root: Path = DEFAULT_RAW_ROOT,
     manifest_dir: Path = DEFAULT_MANIFEST_DIR,
+    *,
+    issues: list[dict[str, str]] | None = None,
 ) -> pd.DataFrame:
-    """Parse every source that belongs to a known estimates family."""
+    """Parse every source that belongs to a known estimates family.
+
+    The PDF parser adds each table with no row for a condition to ``issues``,
+    in the form that ``classify_issues`` takes. Without a list, it raises.
+    """
     frames = []
     families = {s.family for s in sources}
     for source in sources:
@@ -187,7 +196,10 @@ def parse_estimates(
             parser = ESTIMATE_PARSERS.get(source.family)
         if parser is None:
             continue
-        frames.append(_function(parser)(source.path(raw_root), source.source_id))
+        options = {"issues": issues} if parser.reports_issues else {}
+        frames.append(
+            _function(parser)(source.path(raw_root), source.source_id, **options)
+        )
     for family, loader in FAMILY_LOADERS.items():
         if family in families:
             frames.append(
@@ -355,7 +367,10 @@ def programme_profiles(
     profiles = programmes.loc[has_profile].copy()
     profiles["release"] = profiles["source_id"].map(release)
     profiles["published"] = profiles["source_id"].map(published).fillna("")
-    profiles = profiles.sort_values("published", ignore_index=True)
+    # Sources can print the same date; the ID then decides which is the latest.
+    profiles = profiles.sort_values(
+        ["published", "source_id"], kind="stable", ignore_index=True
+    )
 
     state_rows = estimates.loc[estimates["source_id"].isin(STATE_PROGRAMME_PARSERS)]
     stated = {}
@@ -522,11 +537,8 @@ def transcription_checks(
     """Confirm each typed national value appears at its cited table cell."""
     from dspopulations_us_birth_certificates.surveillance import national_estimates
 
-    typed = estimates[
-        estimates["source_id"].isin(
-            set(national_estimates.read_transcribed()["source_id"])
-        )
-    ]
+    transcribed = schema.read_estimates_csv(national_estimates.TRANSCRIBED_PATH)
+    typed = estimates[estimates["source_id"].isin(set(transcribed["source_id"]))]
     if typed.empty:
         return []
     check = national_estimates.verify_transcribed(
@@ -540,7 +552,6 @@ def transcription_checks(
     return issues
 
 
-# Pairs of sources that publish the same numbers in two formats.
 def denominator_checks(comparison: pd.DataFrame) -> list[dict[str, str]]:
     """Flag printed rates whose implied births do not fit certificate births.
 
@@ -561,6 +572,7 @@ def denominator_checks(comparison: pd.DataFrame) -> list[dict[str, str]]:
     ]
 
 
+# Pairs of sources that publish the same numbers in two formats.
 SAME_VALUES = (("nbdpn_2026_all_states_pdf", "nbdpn_2026_state_html_"),)
 
 
@@ -674,15 +686,6 @@ def _issue_keys(frame: pd.DataFrame) -> list[tuple[str, str, str]]:
     return list(zip(frame["source_id"], frame["check"], frame["detail"], strict=True))
 
 
-def write_csv(frame: pd.DataFrame, path: Path) -> None:
-    """Write a CSV atomically with Unix line endings."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    write_atomically(
-        path,
-        lambda temporary: frame.to_csv(temporary, index=False, lineterminator="\n"),
-    )
-
-
 def write_database(path: Path, tables: dict[str, pd.DataFrame]) -> None:
     """Replace the DuckDB file with one table per frame and helper views.
 
@@ -741,6 +744,5 @@ __all__ = [
     "sources_table",
     "stale_known_issues",
     "transcription_checks",
-    "write_csv",
     "write_database",
 ]

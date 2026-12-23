@@ -10,6 +10,7 @@ refusal all get exercised directly.
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -134,25 +135,56 @@ def test_page_broken_blocks_merge_into_one_series(tmp_path: Path):
     assert series["Gastroschisis"][2018] == (182, 4.83)
 
 
-def _write_workbook(
-    path: Path, rows: list[tuple[str | None, int | None, int | None, float | None]]
-) -> Path:
+def test_a_repeated_year_is_an_error(tmp_path: Path):
+    workbook = _write_workbook(
+        tmp_path / "table.xlsx",
+        [("Gastroschisis", 2016, 188, 4.74), ("Gastroschisis", 2016, 176, 4.61)],
+    )
+    with pytest.raises(ValueError, match="Gastroschisis repeats year 2016"):
+        EXTRACT.read_single_year_sheet(workbook)
+
+
+def test_years_without_a_count_are_left_out_and_reported(tmp_path: Path, monkeypatch):
+    """A summed condition loses the year when any of its parts lacks a count."""
+    palate, lip = "Cleft palate alone (without cleft lip)", "Cleft lip alone"
+    workbook = _write_workbook(
+        tmp_path / "table.xlsx",
+        [
+            (palate, 2016, 40, 1.0),
+            (None, 2017, 44, 1.1),
+            (lip, 2016, "--", "--"),
+            (None, 2017, 24, 0.6),
+        ],
+    )
+    series = EXTRACT.read_single_year_sheet(workbook)
+    assert series[lip] == {2017: (24, 0.6)}
+
+    findings = EXTRACT.Findings()
+    births = {2016: 400_000.0, 2017: 400_000.0}
+    monkeypatch.setattr(EXTRACT, "CONDITION_LABELS", {"ca_test": (palate, lip)})
+    monkeypatch.setattr(EXTRACT, "REFERENCE_LABELS", {})
+    frame = EXTRACT.build_series_frame(series, births, {}, findings)
+    assert list(frame["year"]) == [2017]
+    assert list(frame["cases"]) == [68]
+    assert findings.missing_years == [{"condition": "ca_test", "year": 2016}]
+
+
+def _write_workbook(path: Path, rows: list[tuple[str | None, Any, Any, Any]]) -> Path:
     """Write a minimal xlsx with the shape of TBDR Table 2A."""
     import zipfile
 
-    strings = [row[0] for row in rows if row[0] is not None]
+    strings = [value for row in rows for value in row if isinstance(value, str)]
     shared_index = {value: index for index, value in enumerate(dict.fromkeys(strings))}
     sheet_rows = []
     for number, (label, year, cases, rate) in enumerate(rows, start=1):
         cells = []
-        if label is not None:
-            cells.append(f'<c r="A{number}" t="s"><v>{shared_index[label]}</v></c>')
-        if year is not None:
-            cells.append(f'<c r="B{number}"><v>{year}</v></c>')
-        if cases is not None:
-            cells.append(f'<c r="C{number}"><v>{cases}</v></c>')
-        if rate is not None:
-            cells.append(f'<c r="D{number}"><v>{rate}</v></c>')
+        for column, value in zip("ABCD", (label, year, cases, rate), strict=True):
+            if isinstance(value, str):
+                cells.append(
+                    f'<c r="{column}{number}" t="s"><v>{shared_index[value]}</v></c>'
+                )
+            elif value is not None:
+                cells.append(f'<c r="{column}{number}"><v>{value}</v></c>')
         sheet_rows.append(f'<row r="{number}">{"".join(cells)}</row>')
     namespace = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
     with zipfile.ZipFile(path, "w") as archive:
@@ -275,8 +307,8 @@ def test_the_shipped_denominators_agree_with_tracked_wonder_births():
     """The real check, on the real workbook, against a source already in the repo."""
     workbook = REPO_ROOT / "data" / "1999-2022-tbdr-2-prevbyyear.xlsx"
     wonder = REPO_ROOT / "data" / "us-births-wonder-state-year-2016-2024.csv"
-    if not (workbook.exists() and wonder.exists()):
-        pytest.skip("source workbook or WONDER extract not present")
+    if not workbook.exists():
+        pytest.skip("source workbook not present")
     findings = EXTRACT.Findings()
     live, male = EXTRACT.derive_denominators(
         EXTRACT.read_single_year_sheet(workbook), findings
@@ -346,9 +378,6 @@ def test_the_shipped_pinned_table_is_loadable_and_agrees_with_the_trend_table():
 
     pinned_path = REPO_ROOT / "data" / "us-births-anomaly-panel-conditions-pinned.csv"
     trends_path = REPO_ROOT / "data" / "us-births-anomaly-surveillance-trends.csv"
-    if not (pinned_path.exists() and trends_path.exists()):
-        pytest.skip("extraction outputs not present")
-
     conditions = AnomalyPanelConditions.from_csv(pinned_path)
     controls = conditions.controls()["condition"].tolist()
     assert controls == ["ca_hypo", "ca_clpal", "ca_cleft", "ca_limb"]

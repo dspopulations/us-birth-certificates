@@ -97,15 +97,18 @@ The fields prefixed with `directory_` preserve the background outcome definition
 
 ## Checks
 
-The build runs five kinds of check:
+The build runs six kinds of check:
 
 1. Schema checks: required fields, codes, unique keys, suppression flags and printed rates against cases and live births, allowing for rounding.
 2. Internal consistency: totals printed in two tables of one source must agree. Counts within one classification must not sum to more than its total. The check sums race separately from Hispanic origin when groups overlap.
 3. Cross-format checks: when the manifest includes the 2026 NBDPN PDF and HTML files, each must produce rows. Their counts, suppression flags and bounds, live births and prevalence must agree for each group.
 4. Transcription checks: each typed national value must appear in the cited table of the cached source.
 5. Denominator checks: for a source that prints a rate but no live births, cases divided by the rate give an implied denominator. It must be within 5% of certificate live births for the same state and years.
+6. Missing row checks: each NBDPN PDF table must have a Down syndrome row. Six tables for Alaska, Ohio and Pennsylvania print none. `TABLES_WITHOUT_ROW` in `surveillance/nbdpn_pdf.py` lists them.
 
 A check that fails is reported, not corrected. `config/surveillance/known-source-issues.csv` lists confirmed errors in the published tables, each with an explanation. Any other issue is new and makes the build exit with status 1. Review a new issue against the source before adding it to that list. The build also reports known issues that it no longer finds.
+
+The Michigan, Puerto Rico and Texas parsers stop the build at a table row that they cannot read. The error names the file and the row.
 
 ## CDC WONDER tables
 
@@ -115,7 +118,7 @@ CDC WONDER hides state counts from 1 to 9. Its [terms](https://wonder.cdc.gov/da
 | --- | --- |
 | `us-births-wonder-national-year-2016-2024.csv` | National births and counts by year |
 | `us-births-wonder-state-year-2016-2024.csv` | State births and counts by year |
-| `us-births-wonder-state-pooled-2016-2024.csv` | State births and counts over all years. Counts are `withheld` for every state with a hidden year |
+| `us-births-wonder-state-pooled-2016-2024.csv` | State births and counts over all years. For a state with a hidden year, the total is `withheld` if it is 10 or more and `suppressed` if it is 1 to 9 |
 | `us-births-wonder-state-race-groups-2016-2024.csv` | State births and counts over all years for five maternal groups, as a visible sum and a number of hidden cells |
 
 Keep raw extracts in `data/raw/wonder/`, which Git ignores. To rebuild the last two tables, or to test the tracked ones, run:

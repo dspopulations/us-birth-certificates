@@ -12,7 +12,7 @@ state of residence. WONDER suppresses sub-national counts from 1 to 9 and
 shows zeros, so a suppressed year adds between 1 and 9 cases. A period with a
 suppressed year gets lower and upper bounds rather than a point count.
 
-The comparison reports two ratios:
+The comparison reports three ratios:
 
 ``coverage_ratio``
     surveillance live births divided by certificate live births for the same
@@ -143,9 +143,11 @@ def compare_with_certificates(
 ) -> pd.DataFrame:
     """Compare every total-stratum surveillance row with certificate counts.
 
-    Only rows for states and Puerto Rico can match WONDER, and only for the
-    years WONDER covers. Other rows are kept with empty certificate fields,
-    so the output shows what could not be compared.
+    Only rows for states and the District of Columbia can match WONDER, and
+    only for the years WONDER covers. Other state rows, and rows for Puerto
+    Rico and sub-state areas, are kept with empty certificate fields, so the
+    output shows what could not be compared. National, multistate and military
+    rows are left out.
     """
     totals = estimates[
         (estimates["stratum_type"] == "total")

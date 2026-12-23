@@ -22,6 +22,7 @@ certificate comparison.
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pandas as pd
@@ -35,6 +36,7 @@ from dspopulations_us_birth_certificates.surveillance.xlsx import read_sheet_cel
 PROGRAMME = "Sistema de Vigilancia y Prevención de Defectos Congénitos (SVPDC)"
 HEADINGS = ("Casos", "Nacimientos vivos PR", "Prevalencia")
 PRELIMINARY_MARK = "*"
+_YEAR = re.compile(r"(\d{4})\**")
 NOTES = (
     "Children born in Puerto Rico with Down syndrome diagnosed by karyotype, "
     "suspicion or clinical findings (product page). Pregnancy outcomes counted "
@@ -43,7 +45,12 @@ NOTES = (
 
 
 def parse_pr_svpdc(path: Path, source_id: str) -> pd.DataFrame:
-    """Return one total row per birth year, with cases and live births."""
+    """Return one total row per birth year, with cases and live births.
+
+    Below the headings, a label alone on its row is a footnote unless it is a
+    year. Any other row must give a year and all three values, or the file is
+    rejected.
+    """
     rows = read_sheet_cells(path)
     heading_row = next(
         (
@@ -61,10 +68,15 @@ def parse_pr_svpdc(path: Path, source_id: str) -> pd.DataFrame:
             continue
         cells = rows[index]
         label = cells.get(0, "")
-        year_text = label.rstrip(PRELIMINARY_MARK)
-        if not year_text.isdigit() or not {1, 2, 3} <= cells.keys():
+        match = _YEAR.fullmatch(label)
+        if match is None and cells.keys() == {0}:
             continue
-        year = int(year_text)
+        if match is None or not {1, 2, 3} <= cells.keys():
+            raise ValueError(
+                f"{path}: row {index} labelled {label!r} is not a year, count, "
+                f"live births and rate: {list(cells.values())}"
+            )
+        year = int(match[1])
         notes = NOTES
         if label.endswith(PRELIMINARY_MARK):
             notes += " Preliminary data."
