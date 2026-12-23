@@ -5,15 +5,8 @@
 
 import numpy as np
 import pandas as pd
-from dse_research_utils.math.constants import EPSILON as EPSILON
 from dse_research_utils.ml.feature_dependence import (
     distance_corr_dissimilarity as distance_corr_dissimilarity,
-)
-from dse_research_utils.ml.feature_dependence import (
-    distance_corr_dissimilarity_linkage as distance_corr_dissimilarity_linkage,
-)
-from dse_research_utils.ml.feature_dependence import (
-    distance_corr_matrix as distance_corr_matrix,
 )
 from dse_research_utils.ml.feature_dependence import (
     mutual_info_dissimilarity as mutual_info_dissimilarity,
@@ -22,21 +15,6 @@ from dse_research_utils.ml.feature_dependence import (
     spearman_distance_matrix as spearman_distance_matrix,
 )
 from dse_research_utils.statistics.descriptive import describe as _shared_describe
-from dse_research_utils.statistics.descriptive import (
-    differential_entropy_standardized as differential_entropy_standardized,
-)
-from dse_research_utils.statistics.transforms import (
-    convert_to_categorical as convert_to_categorical,
-)
-from dse_research_utils.statistics.transforms import (
-    invlogit as invlogit,
-)
-from dse_research_utils.statistics.transforms import (
-    logit as logit,
-)
-from dse_research_utils.statistics.transforms import (
-    standardize as standardize,
-)
 from pandas.api.typing import DataFrameGroupBy
 
 

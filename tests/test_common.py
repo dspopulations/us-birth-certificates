@@ -21,7 +21,6 @@ def test_run_config_from_name_dev() -> None:
     assert rc.n_trials == 10
     assert rc.num_boost_round == 500
     assert rc.early_stopping_rounds == 50
-    assert rc.cv_splits == 3
     assert rc.shap_mode == "skip"
     assert rc.shap_subsample_size is None
 
@@ -30,7 +29,6 @@ def test_run_config_from_name_test() -> None:
     rc = RunConfig.from_name("test")
     assert rc.n_trials == 50
     assert rc.num_boost_round == 10_000
-    assert rc.cv_splits == 5
     assert rc.shap_mode == "subsample"
     assert rc.shap_subsample_size == 5_000
 

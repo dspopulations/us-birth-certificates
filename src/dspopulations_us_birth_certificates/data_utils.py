@@ -3,12 +3,7 @@ from collections.abc import Iterator
 from typing import Any
 
 import duckdb
-import numpy as np
 import pandas as pd
-import pyarrow as pa
-import pyarrow.compute as pc
-
-from dspopulations_us_birth_certificates.variables import Variables as vars
 
 
 def iter_rows(frame: pd.DataFrame, *, index: bool = True) -> Iterator[Any]:
@@ -46,18 +41,19 @@ def load_predictors_data(
     confirmed_only: bool = False,
     db_path: str = "../data/us_births.db",
 ) -> pd.DataFrame:
-    # Target column name and CASE differ based on whether pending ('P') cases
-    # count as positive. confirmed_only=True drops 'P' rows entirely (target
-    # → NULL, filtered out by the WHERE clause below) so that the model
-    # trains and predicts on a cleaner C/N label; the column is renamed to
-    # ``ca_down_c_n`` so downstream code can tell the two label definitions
-    # apart.
+    """Load the recorded label and the classifier's candidate predictors.
+
+    Pending ('P') cases count as positive in ``ca_down_c_p_n``. With
+    ``confirmed_only`` they are left out and the label is ``ca_down_c_n``.
+
+    Rows come back in one fixed order, because the seeded training/validation
+    split depends on it. Many births share the date and time keys, so ``id``
+    breaks the ties.
+    """
     target_col = "ca_down_c_n" if confirmed_only else "ca_down_c_p_n"
-    p_case_sql = (
-        ""
-        if confirmed_only
-        else "WHEN COALESCE (ca_down, ca_downs) = 'P' THEN 1::UTINYINT"
-    )
+    # Without its own branch, a pending case would fall through to
+    # ``uca_downs``, which some years also hold and which counts it as a case.
+    pending_label = "NULL" if confirmed_only else "1::UTINYINT"
     # When confirmed_only is set, P rows must be dropped regardless of
     # include_unknown, so the NULL filter always applies.
     target_filter_sql = (
@@ -70,11 +66,11 @@ def load_predictors_data(
         f"""
         SELECT
             id,
-            -- (training label) indicated if C (or P unless confirmed_only),
-            -- not indicated if N; U and missing excluded from training
+            -- (training label) 1 if C (or P unless confirmed_only), 0 if N;
+            -- U and missing are 0 with include_unknown, otherwise NULL
             CASE
                 WHEN COALESCE (ca_down, ca_downs) = 'C' THEN 1::UTINYINT
-                {p_case_sql}
+                WHEN COALESCE (ca_down, ca_downs) = 'P' THEN {pending_label}
                 WHEN COALESCE (ca_down, ca_downs) = 'N' THEN 0::UTINYINT
                 WHEN COALESCE (ca_down, ca_downs) = 'U' AND {include_unknown} THEN 0::UTINYINT
                 WHEN uca_downs = 1 THEN 1::UTINYINT
@@ -141,7 +137,7 @@ def load_predictors_data(
             END AS wtgain,
             -- maternal body mass index
             CASE
-                WHEN bmi >= 13.0 AND bmi < 69.9 THEN bmi
+                WHEN bmi >= 13.0 AND bmi <= 69.9 THEN bmi
                 -- we ignore "Unknown or not stated" as we treat this variable as numeric rather than categorical
                 ELSE NULL
             END
@@ -406,144 +402,10 @@ def load_predictors_data(
             us_births
         WHERE year >= {from_year} AND year <= {to_year} {target_filter_sql}
         ORDER BY
-            year, dob_mm, dob_wk, dob_tt
+            year, dob_mm, dob_wk, dob_tt, id
         """
     ).df()
 
     con.close()
 
     return df
-
-
-def constrain_pa_series_to_uint8(
-    series: pd.Series, min: int = 0, max: int = 255
-) -> pd.Series:
-    arr = pa.array(series, type=pa.float64())
-    arr_i8 = constrain_pa_array_to_uint8(arr, min=min, max=max)
-    return pd.Series(arr_i8, dtype="uint8[pyarrow]")
-
-
-def constrain_pa_series_to_uint16(
-    series: pd.Series, min: int = 0, max: int = 65535
-) -> pd.Series:
-    arr = pa.array(series, type=pa.float64())
-    arr_i16 = constrain_pa_array_to_uint16(arr, min=min, max=max)
-    return pd.Series(arr_i16, dtype="uint16[pyarrow]")
-
-
-def constrain_pa_array_to_uint8(
-    arr: pa.Array, min: int = 0, max: int = 255
-) -> pa.Array:
-    trunc = pc.round(arr, ndigits=0, round_mode="towards_zero")
-    is_finite = pc.is_finite(trunc)
-    lo = pa.scalar(min, type=pa.float64())
-    hi = pa.scalar(max, type=pa.float64())
-    ge_lo = pc.greater_equal(trunc, lo)
-    le_hi = pc.less_equal(trunc, hi)
-    in_range = pc.and_kleene(ge_lo, le_hi)
-    keep = pc.and_kleene(is_finite, in_range)
-    trunc_masked = pc.if_else(keep, trunc, pa.scalar(None, type=pa.float64()))
-    arr_i8 = pc.cast(trunc_masked, pa.uint8(), safe=False)
-    return arr_i8
-
-
-def constrain_pa_array_to_uint16(
-    arr: pa.Array, min: int = 0, max: int = 65535
-) -> pa.Array:
-    trunc = pc.round(arr, ndigits=0, round_mode="towards_zero")
-    is_finite = pc.is_finite(trunc)
-    lo = pa.scalar(min, type=pa.float64())
-    hi = pa.scalar(max, type=pa.float64())
-    ge_lo = pc.greater_equal(trunc, lo)
-    le_hi = pc.less_equal(trunc, hi)
-    in_range = pc.and_kleene(ge_lo, le_hi)
-    keep = pc.and_kleene(is_finite, in_range)
-    trunc_masked = pc.if_else(keep, trunc, pa.scalar(None, type=pa.float64()))
-    arr_i16 = pc.cast(trunc_masked, pa.uint16(), safe=False)
-    return arr_i16
-
-
-def map_mrace(row):
-    """
-
-    We set `mrace_c` as follows:
-
-    - if `mrace15` is available, use `mrace15`, 1:1, 2:2, 3:3, 4-14:4, 15:5, otherwise,
-    - if `mracerec` is available, use `mracerec`, 1:1, 2:2, 3:3, 4:4, otherwise,
-    - if `mbrace` is available, use `mbrace`, 1:1, 2:2, 3:3, 4-14:4, 21-24:5, otherwise,
-    - if `mrace` is available, use `mrace`, 1:1, 2:2, 3:3, 4-78:4, otherwise,
-    - missing.
-
-    """
-    if not pd.isna(row.get(vars.MRACE15)):
-        v = row[vars.MRACE15]
-        if v in [1, 2, 3]:
-            return v
-        elif 4 <= v <= 14:
-            return 4
-        elif v == 15:
-            return 5
-    elif not pd.isna(row.get(vars.MRACEREC)):
-        v = row[vars.MRACEREC]
-        if v in [1, 2, 3, 4]:
-            return v
-    elif not pd.isna(row.get(vars.MBRACE)):
-        v = row[vars.MBRACE]
-        if v in [1, 2, 3]:
-            return v
-        elif 4 <= v <= 14:
-            return 4
-        elif 21 <= v <= 24:
-            return 5
-    elif not pd.isna(row.get(vars.MRACE)):
-        v = row[vars.MRACE]
-        if v in [1, 2, 3]:
-            return v
-        elif 4 <= v <= 78:
-            return 4
-    return np.nan
-
-
-def map_mhisp(row):
-    """
-    - if `mhispx` is available, then 0:0, 1:1, 2:2, 3:3, 4-6:4, 9:5, otherwise
-    - if `mhisp_r` is available, then 0:0, 1:1, 2:2, 3:3, 4-5:4, 9:5, otherwise
-    - if `umhisp` is available, then 0:0, 1:1, 2:2, 3:3, 4-5:4, 9:5, otherwise
-    - if `orracem` is available, then 6-8:0, 1:1, 2:2, 3:3, 4-5:4, 9:5, otherwise
-    - missing
-    """
-    if not pd.isna(row.get(vars.MHISPX)):
-        v = row[vars.MHISPX]
-        if v in [0, 1, 2, 3]:
-            return v
-        elif 4 <= v <= 6:
-            return 4
-        elif v == 9:
-            return 5
-    elif not pd.isna(row.get(vars.MHISP_R)):
-        v = row[vars.MHISP_R]
-        if v in [0, 1, 2, 3]:
-            return v
-        elif 4 <= v <= 5:
-            return 4
-        elif v == 9:
-            return 5
-    elif not pd.isna(row.get(vars.UMHISP)):
-        v = row[vars.UMHISP]
-        if v in [0, 1, 2, 3]:
-            return v
-        elif 4 <= v <= 5:
-            return 4
-        elif v == 9:
-            return 5
-    elif not pd.isna(row.get(vars.ORRACEM)):
-        v = row[vars.ORRACEM]
-        if v in [6, 7, 8]:
-            return 0
-        elif v in [1, 2, 3]:
-            return v
-        elif 4 <= v <= 5:
-            return 4
-        elif v == 9:
-            return 5
-    return np.nan

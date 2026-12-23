@@ -36,15 +36,6 @@ class LGBMClassifierPipeline(EstimatorPipeline):
             "verbosity": cfg.train_config.get("verbosity", 1),
         }
 
-    def configure_estimator(self) -> dict[str, Any]:
-        """LightGBM uses parameter dicts rather than estimator objects; return it."""
-        return self._full_params()
-
-    def train_fold(self, fold_idx: int) -> Any:
-        raise NotImplementedError(
-            "train_fold lands with cross_validate in a follow-up PR."
-        )
-
     def train_final(self) -> lgb.Booster:
         cli_output.section("Train final model")
         ctx = self.context
@@ -68,6 +59,8 @@ class LGBMClassifierPipeline(EstimatorPipeline):
 
         rc = ctx.run_config
         params = self._full_params()
+        # The Optuna search sets this to False. With the same parameters, this
+        # fit therefore differs slightly from the winning trial.
         params.setdefault("feature_pre_filter", True)
 
         cli_output.print_params("LightGBM parameters", params)
@@ -82,6 +75,9 @@ class LGBMClassifierPipeline(EstimatorPipeline):
             num_boost_round=rc.num_boost_round,
             valid_sets=[train_data, valid_data],
             valid_names=["train", "valid"],
+            # Early stopping watches both metrics in ``base_params``, so
+            # training ends when either stalls. The nested evaluation in
+            # ``evaluation.py`` stops on average precision alone.
             callbacks=[
                 lgb.early_stopping(stopping_rounds=rc.early_stopping_rounds),
                 lgb.log_evaluation(
@@ -126,7 +122,7 @@ class LGBMClassifierPipeline(EstimatorPipeline):
         """Load a previously saved LightGBM booster into the context.
 
         Use this to regenerate diagnostics (metrics, SHAP, plots) without
-        retraining — e.g. via ``scripts/fit_model.py --load-model <path>``.
+        retraining, for example with ``scripts/fit_model.py --load-model``.
         ``best_iteration`` is taken from the booster's tree count since
         ``save_model(..., num_iteration=best)`` already truncates the file.
         """

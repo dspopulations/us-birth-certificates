@@ -16,6 +16,10 @@ execute:
 ---
 
 ::: {.callout-note title="AI-assisted"}
+AI-assisted revision by Claude Code (Opus 5.6).
+:::
+
+::: {.callout-note title="AI-assisted"}
 AI-assisted revision by Codex (GPT-6) on 7 October 2026.
 :::
 
@@ -29,6 +33,9 @@ from pathlib import Path
 
 import pandas as pd
 from dspopulations_us_birth_certificates.report_readers import read_csv_artefact, read_json_artefact
+
+# Show each rationale and label in full.
+pd.set_option("display.max_colwidth", None)
 
 
 def load_json(path, missing):
@@ -80,6 +87,9 @@ pd.Series(
         "n_numeric_features": len(config.get("numeric_features", [])),
         "n_categorical_features": len(config.get("categorical_features", [])),
         "training_split": (config.get("train_config") or {}).get("training_split"),
+        "parameter_source": (config.get("train_config") or {}).get(
+            "parameter_source", "not recorded"
+        ),
     }
 ).rename("value").to_frame()
 ```
@@ -105,17 +115,17 @@ pd.DataFrame(rows) if rows else "No selection history recorded."
 # Recorded-label metrics
 
 These metrics evaluate the training label. They do not validate true Down
-syndrome status among unrecorded births. When tuning and reporting use the same
-validation split, the scores are tuning diagnostics rather than an untouched
-test-set evaluation.
+syndrome status among unrecorded births.
 
+The validation births are not an untouched test set. They decide when training
+stops, and the hyperparameters come from a search on the same or overlapping
+births. This also holds when a run reuses saved parameters. The scores are
+therefore tuning diagnostics and tend to be too high. The table states how each
+run used its validation births.
 
 ```{python}
 #| label: metrics-table
-if metrics:
-    pd.Series(metrics).rename("value").to_frame()
-else:
-    "No metrics recorded."
+pd.Series(metrics).rename("value").to_frame() if metrics else "No metrics recorded."
 ```
 
 ## Precision among the top K scores
@@ -147,6 +157,20 @@ table.head(25) if isinstance(table, pd.DataFrame) else table
 
 ## Permutation importance
 
+Each score is the fall in average precision when the values of one feature are
+shuffled among births. A higher score means that the model relies more on the
+feature. It does not show that the feature causes Down syndrome or its
+recording. Features that carry the same information can each score low.
+
+The calculation uses a sample of the validation births: all births with a
+recorded diagnosis, the unrecorded births with the highest scores and a random
+sample of the other births. Each birth in the random sample gets a weight equal
+to the number of births that it stands for. The scores then estimate the fall
+in average precision on all validation births. The shuffled values come from
+the sample itself, which leaves a small bias. Runs made before these weights
+were added do not estimate that fall, and even the signs of their scores can be
+wrong.
+
 ```{python}
 #| label: permutation-importance
 path = Path("permutation_importance.csv")
@@ -155,6 +179,11 @@ table.head(25) if isinstance(table, pd.DataFrame) else table
 ```
 
 ## SHAP importance
+
+A SHAP value is the contribution of one feature to one birth's score, in log
+odds. The table gives the mean absolute value. It uses the same sample without
+weights, so births with a record and births with high scores count for far more
+than their share of all births.
 
 ```{python}
 #| label: shap-importance
@@ -165,37 +194,31 @@ table.head(25) if isinstance(table, pd.DataFrame) else table
 
 # Plots
 
-::: {.panel-tabset}
-
-## ROC curve
-
-![](plots/roc_curve.png)
-
-## Precision-recall curve
-
-![](plots/precision_recall_curve.png)
-
-## Permutation importances
-
-![](plots/permutation_importances.png)
-
-## Dendrogram
-
-![](plots/dendrogram.png)
-
-## Correlation heatmap
-
-![](plots/correlation_heatmap.png)
-
-## SHAP bar
-
-![](plots/shap_bar.png)
-
-## SHAP beeswarm
-
-![](plots/shap_beeswarm.png)
-
-:::
+```{python}
+#| label: plots
+#| output: asis
+plots = {
+    "ROC curve": "roc_curve",
+    "Precision-recall curve": "precision_recall_curve",
+    "Permutation importances": "permutation_importances",
+    "Dendrogram": "dendrogram",
+    "Correlation heatmap": "correlation_heatmap",
+    "SHAP bar": "shap_bar",
+    "SHAP beeswarm": "shap_beeswarm",
+}
+present = {
+    title: path
+    for title, stem in plots.items()
+    if (path := Path("plots") / f"{stem}.png").is_file()
+}
+if present:
+    print("::: {.panel-tabset}\n")
+    for title, path in present.items():
+        print(f"## {title}\n\n![]({path.as_posix()})\n")
+    print(":::")
+else:
+    print("This run saved no plots.")
+```
 
 # Environment
 

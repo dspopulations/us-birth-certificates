@@ -1,11 +1,9 @@
 """Tune a registered ModelDefinition with Optuna.
 
 Separates hyperparameter search from fitting so the expensive Optuna
-loop only runs when the feature set or search space changes. Writes:
-
-- output/tuning/<model_id>/best_params.json
-- output/tuning/<model_id>/trials.csv
-- output/tuning/<model_id>/study.pkl
+loop only runs when the feature set or search space changes. Writes
+``best_params.json``, ``trials.csv`` and ``run_config.json`` to
+``output/tuning/<model_id>/``.
 
 Copy the best_params.json contents into the model's ``params`` class
 attribute (reviewable commit); ``fit_model.py --no-optimize --model-id

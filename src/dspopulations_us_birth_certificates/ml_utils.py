@@ -11,6 +11,10 @@ from sklearn.metrics import (
     roc_curve,
 )
 
+from dspopulations_us_birth_certificates.explain.calibration import (
+    precision_recall_at_k,
+)
+
 
 def score_metrics(y_true, p_valid):
     """
@@ -68,52 +72,6 @@ def _as_binary_y(y_true):
     return y.astype(np.int8)
 
 
-def precision_recall_at_k(y_true, p_valid, K: int = 10000):
-    """
-    Compute precision and recall at top K predictions.
-
-    Parameters
-    ----------
-    y_true : array-like of shape (n_samples,)
-        True binary labels.
-    p_valid : array-like of shape (n_samples,)
-        Predicted probabilities or scores.
-    K : int
-        Number of top predictions to consider.
-
-    Returns
-    -------
-    precision_at_k : float
-        Precision at top K predictions.
-    recall_at_k : float
-        Recall at top K predictions.
-    tp : int
-        Number of true positives in top K.
-    fp : int
-        Number of false positives in top K.
-    n_pos : int
-        Total number of positive samples.
-    K : int
-        Number of top predictions considered.
-    """
-    y = _as_binary_y(y_true)
-    p = np.asarray(p_valid)
-
-    n = len(y)
-    K = min(int(K), n)
-
-    order = np.argsort(-p)
-    y_top = y[order[:K]]
-
-    tp = int(y_top.sum())
-    fp = int(K - tp)
-    n_pos = int((y == 1).sum())
-
-    precision = tp / K if K else 0.0
-    recall = tp / n_pos if n_pos else 0.0
-    return precision, recall, tp, fp, n_pos, K
-
-
 def precision_recall_at_threshold(y_true, p_valid, thr: float = 0.01):
     """
     Compute precision and recall at a given threshold.
@@ -160,16 +118,17 @@ def get_metrics(y_true, p_valid, K: int = 10000, thr: float = 0.01):
         Number of top predictions to consider for precision/recall at K.
     thr : float
         Threshold for precision/recall calculation.
-    tp : int
-        Number of true positives in top K.
-    fp : int
-        Number of false positives in top K.
-    n_pos : int
-        Total number of positive samples.
+
     Returns
     -------
     metrics_df : pd.DataFrame
         DataFrame containing validation metrics.
+    p_valid_fpr, p_valid_tpr, p_valid_thresholds : arrays
+        The ROC curve.
+    tp, fp : int
+        Numbers of true and false positives in the top K.
+    n_pos : int
+        Total number of positive samples.
     """
 
     (
@@ -181,9 +140,10 @@ def get_metrics(y_true, p_valid, K: int = 10000, thr: float = 0.01):
         p_valid_thresholds,
     ) = score_metrics(y_true, p_valid)
 
-    precision_at_k, recall_at_k, tp, fp, n_pos, K = precision_recall_at_k(
-        y_true, p_valid, K=K
-    )
+    y = _as_binary_y(y_true)
+    top_k = precision_recall_at_k(y, p_valid, ks=[K]).iloc[0]
+    K, tp = int(top_k["K"]), int(top_k["tp"])
+    fp, n_pos = K - tp, int(y.sum())
 
     prec, rec, f1 = precision_recall_at_threshold(y_true, p_valid, thr=thr)
 
@@ -202,8 +162,8 @@ def get_metrics(y_true, p_valid, K: int = 10000, thr: float = 0.01):
                 p_valid_auc,
                 p_valid_ap,
                 p_valid_ll,
-                precision_at_k,
-                recall_at_k,
+                top_k["precision_at_k"],
+                top_k["recall_at_k"],
                 prec,
                 rec,
             ],
@@ -221,11 +181,18 @@ def build_explain_set(
     n_neg_rand=100_000,
     n_neg_hard=100_000,
     seed=42,
+    return_weights=False,
 ):
     """
     Build a validation set for explanation by combining all positives,
     a random sample of negatives, and a sample of hard negatives (highest predicted
     probabilities among negatives).
+
+    The sample holds far more positives and high-scoring negatives than the
+    validation set does. An average precision computed on it without weights
+    does not estimate the validation average precision. Its fall when a feature
+    is permuted can even have the wrong sign, because the negatives that would
+    rise into the top ranks are mostly outside the sample.
 
     Parameters
     ----------
@@ -243,6 +210,8 @@ def build_explain_set(
         Number of hard negatives to include.
     seed : int
         Random seed for reproducibility.
+    return_weights : bool
+        Also return the inverse sampling weights.
 
     Returns
     -------
@@ -250,6 +219,10 @@ def build_explain_set(
         Explanation feature set.
     y_explain : pd.Series
         Explanation target values.
+    weights : np.ndarray
+        Only with ``return_weights``. The number of validation rows that each
+        sampled row stands for. Positives and hard negatives are all in the
+        sample, so each stands for itself. The other negatives share the rest.
     """
     rng = np.random.default_rng(seed)
 
@@ -282,15 +255,20 @@ def build_explain_set(
     X_eval = X_valid.iloc[idx].astype(np.float64).replace({pd.NA: np.nan}).copy()
     X_eval[categorical] = X_eval[categorical].astype("category")
     y_eval = pd.Series(yv[idx], index=X_valid.index[idx])
-    return X_eval, y_eval
+    if not return_weights:
+        return X_eval, y_eval
+
+    weights = np.ones(idx.size)
+    drawn = ~np.isin(idx, np.concatenate([idx_pos, idx_neg_hard]))
+    if drawn.any():
+        weights[drawn] = (idx_neg.size - n_neg_hard) / drawn.sum()
+    return X_eval, y_eval, weights
 
 
-def ap_scorer(estimator, X, y):
-    """
-    Average precision scorer for sklearn's cross-validation and hyperparameter tuning utilities.
-    """
+def ap_scorer(estimator, X, y, sample_weight=None):
+    """Average precision in the form that sklearn's inspection tools call."""
     proba = estimator.predict_proba(X)[:, 1]
-    return average_precision_score(y, proba)
+    return average_precision_score(y, proba, sample_weight=sample_weight)
 
 
 class LGBMEstimator:
@@ -331,6 +309,7 @@ def group_permutation_importance(
     n_repeats: int = 5,
     random_state: int = 0,
     use_predict_proba: bool = True,
+    sample_weight: np.ndarray | None = None,
 ):
     """
     Compute group permutation importance.
@@ -341,9 +320,7 @@ def group_permutation_importance(
         Must implement predict_proba(X) -> (n,2) or predict(X) -> (n,).
         Your LGBMWrapper works.
     X : DataFrame
-        Evaluation data. Every row is held out and scored; the explanation
-        sample built by ``build_explain_set`` defines that population and
-        its prevalence.
+        Evaluation data. Every row is held out and scored.
     y : Series/array
         Labels (0/1).
     groups : dict
@@ -356,6 +333,9 @@ def group_permutation_importance(
         Seed.
     use_predict_proba : bool
         If True, scorer uses predict_proba[:,1], else uses predict.
+    sample_weight : array
+        Passed to the scorer. Use the weights from ``build_explain_set`` to
+        estimate the importance on the full validation set.
 
     Returns
     -------
@@ -419,7 +399,9 @@ def group_permutation_importance(
         return fitted.predict(frame)
 
     def _score(target: np.ndarray, prediction: np.ndarray) -> float:
-        return float(scorer(target, prediction))
+        if sample_weight is None:
+            return float(scorer(target, prediction))
+        return float(scorer(target, prediction, sample_weight=sample_weight))
 
     result = heldout_permutation_deltas(
         estimator,

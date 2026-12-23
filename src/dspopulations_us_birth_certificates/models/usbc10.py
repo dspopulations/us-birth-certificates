@@ -1,16 +1,18 @@
-"""USBC10 model family — the three variants explored in the notebook.
+"""USBC10 model family: certificate predictors of a recorded diagnosis.
 
-Each variant records its own ``selection_steps``; ``selection_history()``
+Each variant records its own ``selection_steps``. ``selection_history()``
 on the base class walks the MRO to give the full decision chain.
 
-- ``USBC10_M0`` — all initial predictors from 2016–2024 NVSS natality.
-- ``USBC10_M1`` — ``M0`` minus 18 features whose permutation importance
-  was near zero in the 00010-predictors-10-c notebook run.
-- ``USBC10_M2`` — ``M1`` held stable (no further removals yet) for a
-  second-look evaluation with more boosting rounds.
+- ``USBC10_M0``: all initial predictors.
+- ``USBC10_M1``: ``M0`` without the features in ``_M1_FEATURES_REMOVED``.
+- ``USBC10_M2``: the features of ``M1``, kept as a separate comparison fit.
 
-These are project-local definitions. The pipeline and registry machinery
-live in ``base_model.py`` and ``base_pipeline.py``.
+The April 2026 feature selection in every family used permutation importance
+on an enriched validation sample without sampling weights. Those scores do not
+estimate the loss of average precision on the full validation set, and even
+their signs can be wrong. ``build_explain_set`` explains why, and the pipeline
+now weights the sample. The selected features stay as they were, so that the
+published fits can be repeated. A new selection should use weighted scores.
 """
 
 from __future__ import annotations
@@ -36,12 +38,11 @@ DEFAULT_BASE_PARAMS: dict = {
     "force_col_wise": True,
 }
 
-# Hyperparameters from output/tuning/usbc10_m1/best_params.json — Optuna
-# reporting-profile search (200 trials, 50K boost rounds, 9 yr) on the
-# post-PR-#26 USBC10_M1 feature set. The earlier values predated the apgar
-# fix and were tuned against a feature set that included a near-constant
-# apgar5 column. Re-tune by `python scripts/tune_model.py usbc10_m1
-# --profile reporting`.
+# From an Optuna search on USBC10_M1 with the reporting profile (200 trials,
+# 50,000 boosting rounds, nine years). To repeat it, run
+# `python scripts/tune_model.py usbc10_m1 --profile reporting`.
+# `_USBC11_PARAMS` holds the same values. That is not a copying error: in both
+# searches the best trial was the second random start-up draw of seed 47.
 _USBC10_PARAMS: dict = {
     "learning_rate": 0.01720685773741596,
     "num_leaves": 64,
@@ -55,7 +56,7 @@ _USBC10_PARAMS: dict = {
 }
 
 
-# Shared with usbc11.py — same training-loop knobs across both families.
+# Shared with usbc11.py.
 DEFAULT_TRAIN_CONFIG: dict = {
     "training_split": 0.8,
     "verbosity": 1,
@@ -118,13 +119,11 @@ _M0_CATEGORICAL: tuple[str, ...] = (
 )
 
 
-# Features dropped between M0 and M1. Re-derived under PR #26's apgar5/apgar10
-# fix on 2026-04-23: 23 features fall below the AP-loss < 1e-4 threshold and
-# `fagecomb` is added on correlation grounds (dcor 0.75 with `mage_c`, which
-# absorbs its signal). See notes/20260422-1132-retune-afterapgar-fix.md and
-# the per-class SelectionStep below for the full per-feature reasoning.
+# Features dropped between M0 and M1 on 2026-04-23. The importance threshold was
+# a loss of 1e-4 in average precision, measured without sampling weights (see
+# the module docstring).
 _M1_FEATURES_REMOVED: tuple[str, ...] = (
-    # 23 importance-based drops (permutation AP loss < 1e-4):
+    # Unweighted importance below the threshold:
     "sex",
     "ca_mnsb",
     "ld_augm",
@@ -148,8 +147,7 @@ _M1_FEATURES_REMOVED: tuple[str, ...] = (
     "rf_fedrg",
     "ca_clpal",
     "apgar10",
-    # Correlation-based drop: dcor 0.75 with mage_c, which has 142x its
-    # permutation importance — fagecomb is essentially a redundant signal.
+    # Distance correlation of 0.75 with mage_c, which scored far higher:
     "fagecomb",
 )
 
@@ -184,14 +182,14 @@ class USBC10_M0(ModelDefinition):
         ShapScatterSpec(
             x_feature="year",
             colour_by_feature="mage_c",
-            description="Year vs maternal age — tracks the trend over time.",
+            description="Year coloured by maternal age.",
         ),
     )
     notes = "All initial predictors; baseline for the USBC10 family."
 
 
 class USBC10_M1(USBC10_M0):
-    """``M0`` minus 24 predictors (post-PR-#26 re-derivation, 2026-04-23)."""
+    """``M0`` without the features dropped on 2026-04-23."""
 
     model_id = "usbc10_m1"
     year_range = (2016, 2025)
@@ -202,50 +200,38 @@ class USBC10_M1(USBC10_M0):
         SelectionStep(
             step_date=date(2026, 4, 23),
             rationale=(
-                "Re-derived under PR #26's apgar5/apgar10 fix. Drops 23 "
-                "features whose permutation AP loss is < 1e-4 in the post-fix "
-                "USBC10_M0 test-profile fit, plus `fagecomb` (numeric) on "
-                "correlation grounds: dcor 0.75 with `mage_c`, which has "
-                "~140x its permutation importance, so fagecomb's signal is "
-                "redundant once mage_c is in. Notable changes vs the original "
-                "2026-04-17 prune: `apgar5` is newly retained (its variance "
-                "was destroyed by the pre-PR-#26 SQL bug); `apgar10` stays "
-                "dropped with stronger evidence (now actively harmful at "
-                "permutation importance -1.33e-4); 6 features (`sex`, "
-                "`ld_augm`, `ld_indl`, `fracehisp`, `rf_fedrg`, `fagecomb`) "
-                "are newly dropped because they no longer act as surrogates "
-                "for the apgar5 variance the bugged data lacked. See "
-                "notes/20260422-1132-retune-afterapgar-fix.md for the full "
-                "rationale and per-feature numbers."
+                "Selected again after the correction of the Apgar scores. Drops "
+                "the features whose permutation loss of average precision was "
+                "below 1e-4 in a test-profile fit of USBC10_M0. Also drops "
+                "`fagecomb`, which has a distance correlation of 0.75 with "
+                "`mage_c` and scored far lower. Keeps `apgar5`, which the "
+                "earlier data had reduced to almost one value. The importances "
+                "came from an enriched sample without sampling weights, so they "
+                "do not estimate the loss on the full validation set."
             ),
             features_removed=_M1_FEATURES_REMOVED,
         ),
     )
-    notes = "Post-apgar-fix USBC10_M1: 24 predictors after the PR #26 re-prune."
+    notes = "USBC10_M0 with 24 predictors, selected after the Apgar correction."
 
 
 class USBC10_M2(USBC10_M1):
-    """Stable feature set from M1 — a second-look evaluation."""
+    """The features of M1, kept as a separate comparison fit."""
 
     model_id = "usbc10_m2"
     # Retain the historical comparison variant's original period.
     year_range = (2016, 2024)
     variant_of = "usbc10_m1"
-    # Same features as M1 for now; the selection_steps records that this
-    # was a deliberate "hold" rather than a forgotten edit.
     selection_steps = (
         SelectionStep(
             step_date=date(2026, 4, 17),
             rationale=(
-                "Re-evaluate M1's feature set under longer boosting (step 4's "
-                "reporting preset). No further removals until paired per-fold "
-                "comparison (step 6) says otherwise."
+                "Keep M1's features and fit them again with the longer boosting "
+                "of the reporting profile."
             ),
         ),
     )
-    # fagecomb-coloured scatters were dropped here when USBC10_M1's prune
-    # removed fagecomb itself — the SHAP explanation has no such column to
-    # index, and the scatter helpers would raise on access.
+    # A scatter plot can use only features that the variant keeps.
     shap_scatter_specs = USBC10_M1.shap_scatter_specs + (
         ShapScatterSpec(
             x_feature="bmi",
@@ -263,4 +249,4 @@ class USBC10_M2(USBC10_M1):
             description="CCHD coloured by NICU admission.",
         ),
     )
-    notes = "Held feature set from M1; longer boosting for a publication-grade run."
+    notes = "The features of USBC10_M1, fitted with longer boosting."

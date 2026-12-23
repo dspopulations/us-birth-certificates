@@ -1,13 +1,9 @@
-"""USBC11 C-only variants — clinical feature set, confirmed-only label.
+"""USBC11 confirmed-only variants: clinical features, ``ca_down = 'C'``.
 
-``USBC11_M0_CN`` mirrors ``USBC11_M0``'s clinical + maternal-age feature
-set but trains on ``ca_down = 'C'`` (confirmed) only, dropping ``'P'``
-(pending) rows.
-
-``USBC11_M1_CN`` drops features whose permutation importance was below
-the AP-loss < 1e-4 threshold in the post-apgar-fix ``USBC11_M0_CN``
-test-profile fit. Pairs with ``USBC10_M1_CN`` for the four-way
-{C+P, C-only} × {full, clinical-only} comparison.
+``USBC11_M0_CN`` has the features of ``USBC11_M0`` and leaves pending (``'P'``)
+births out of the training data. ``USBC11_M1_CN`` drops features that scored low
+in ``USBC11_M0_CN``. ``usbc10.py`` describes the limits of the scores. With
+USBC10, these variants compare two labels and two feature sets.
 """
 
 from __future__ import annotations
@@ -20,10 +16,8 @@ from dspopulations_us_birth_certificates.models.common import (
 )
 from dspopulations_us_birth_certificates.models.usbc11 import USBC11_M0
 
-# Hyperparameters from output/tuning/usbc11_m0_base_cn/best_params.json —
-# Optuna test-profile search (50 trials × 10K boost rounds, 9 yr) on the
-# post-PR-#26 USBC11_M0_CN 42-feature set. Replaced on ``USBC11_M1_CN``
-# by the reporting-profile retune under the pruned feature set.
+# From an Optuna search on USBC11_M0_CN with the test profile (50 trials,
+# 10,000 boosting rounds, nine years).
 _USBC11_CN_PARAMS: dict = {
     "learning_rate": 0.015064508020214277,
     "num_leaves": 87,
@@ -36,11 +30,11 @@ _USBC11_CN_PARAMS: dict = {
     "lambda_l2": 3.480596257324116e-06,
 }
 
-# Hyperparameters from output/tuning/usbc11_m1_cn/best_params.json —
-# Optuna reporting-profile search (200 trials, 50K boost rounds, 9 yr)
-# on the post-PR-#26 USBC11_M1_CN 20-feature set. The high learning
-# rate + large num_leaves trade depth for breadth on a sparse target
-# (1,597 positives) — best_iteration=99 in the final fit.
+# From an Optuna search on USBC11_M1_CN with the reporting profile (200 trials,
+# 50,000 boosting rounds, nine years). The learning rate is high and the final
+# fit stopped at iteration 99. Its validation rows held 1,597 positives. To
+# repeat the search, run
+# `python scripts/tune_model.py usbc11_m1_cn --profile reporting`.
 _USBC11_M1_CN_PARAMS: dict = {
     "learning_rate": 0.05025496780779066,
     "num_leaves": 205,
@@ -54,19 +48,9 @@ _USBC11_M1_CN_PARAMS: dict = {
 }
 
 
-# Features dropped between USBC11_M0_CN and USBC11_M1_CN. Re-derived
-# under PR #26's apgar5/apgar10 fix on 2026-04-24 against the post-fix
-# USBC11_M0_CN test-profile fit
-# (output/fit_model_test/20260424-220729/). 22 categorical features fall
-# below the AP-loss < 1e-4 threshold; no numeric features drop. The
-# apgar5 ~ apgar10 and rf_fedrg ~ rf_artec correlation pairs are both
-# resolved by importance alone (the weaker side of each pair is already
-# sub-threshold). Eight features have strongly-negative permutation
-# importance under the C-only label (rf_phype, rf_gdiab, rf_ppterm,
-# rf_fedrg, rf_artec, ld_augm, ca_cleft, ca_clpal), i.e. permuting them
-# improves AP. The rf_phype signal is the same co-linearity-with-mage_c
-# artefact already flagged in compare-confirmed-only.md §2 and
-# re-confirmed under the USBC10 C-only retune.
+# Features dropped between USBC11_M0_CN and USBC11_M1_CN on 2026-04-24. Their
+# permutation loss of average precision was below 1e-4, measured without
+# sampling weights (see ``usbc10.py``).
 _M1_CN_FEATURES_REMOVED: tuple[str, ...] = (
     "sex",
     "rf_gdiab",
@@ -101,7 +85,7 @@ _M1_CN_CATEGORICAL: tuple[str, ...] = prune_features(
 
 
 class USBC11_M0_CN(USBC11_M0):
-    """C-only variant of USBC11_M0 — pending rows dropped from training."""
+    """USBC11_M0 trained without pending births."""
 
     model_id = "usbc11_m0_cn"
     variant_of = "usbc11_m0"
@@ -116,24 +100,21 @@ class USBC11_M0_CN(USBC11_M0):
         SelectionStep(
             step_date=date(2026, 4, 21),
             rationale=(
-                "Restrict the training positive class to ca_down = 'C' "
-                "(confirmed); drop 'P' (pending) rows. Same rationale as "
-                "USBC10_M0_CN but with USBC11's clinical + maternal-age "
-                "feature set — the paired comparison with USBC10_M0_CN "
-                "isolates the non-clinical-predictor contribution under a "
-                "cleaner label."
+                "Count only confirmed cases (ca_down = 'C') as positive and "
+                "leave pending cases ('P') out of the data, for the reasons "
+                "given for USBC10_M0_CN. Comparing the two shows the effect of "
+                "the sociodemographic features under this label."
             ),
         ),
     )
     notes = (
-        "C-only training variant of USBC11_M0 (clinical + maternal age). "
-        "Paired with USBC10_M0_CN for the four-way comparison across "
-        "{C+P, C-only} × {full, clinical-only} feature sets."
+        "USBC11_M0 trained on confirmed cases only. With USBC10_M0_CN it "
+        "completes the comparison of two labels and two feature sets."
     )
 
 
 class USBC11_M1_CN(USBC11_M0_CN):
-    """``USBC11_M0_CN`` minus 22 predictors (post-PR-#26 re-derivation)."""
+    """``USBC11_M0_CN`` without the features dropped on 2026-04-24."""
 
     model_id = "usbc11_m1_cn"
     year_range = (2016, 2025)
@@ -141,34 +122,26 @@ class USBC11_M1_CN(USBC11_M0_CN):
     numeric_features = _M1_CN_NUMERIC
     categorical_features = _M1_CN_CATEGORICAL
     params = _USBC11_M1_CN_PARAMS
-    # Separate writeback columns from M0_CN.
+    # Separate columns, so that the database can hold both variants.
     predictions_column = "p_ds_lb_pred_14"
     missing_flag_column = "ds_pred_missing_14"
     selection_steps = (
         SelectionStep(
             step_date=date(2026, 4, 24),
             rationale=(
-                "Re-derived under PR #26's apgar5/apgar10 fix. Drop 22 "
-                "categorical predictors whose permutation AP loss was "
-                "below 1e-4 in the post-fix USBC11_M0_CN test-profile fit "
-                "(output/fit_model_test/20260424-220729/). No numeric "
-                "features drop. Notable drops: rf_phype, rf_gdiab, "
-                "rf_ppterm, rf_fedrg, rf_artec, ld_augm, ca_cleft, "
-                "ca_clpal have strongly-negative importance (permuting "
-                "them improves AP) — rf_phype in particular replicates "
-                "the co-linearity-with-mage_c artefact flagged in "
-                "compare-confirmed-only.md §2 and the USBC10_M1_CN post-"
-                "fix retune. rf_pdiab stays above the threshold under "
-                "C-only here (1.86e-4) while it dropped under USBC11_M1; "
-                "`wic` likewise flips from drop under C+P to keep under "
-                "C-only (3.68e-4). See "
-                "notes/20260422-1132-retune-afterapgar-fix.md for the "
-                "full per-feature numbers."
+                "Drop the categorical features whose permutation loss of average "
+                "precision was below 1e-4 in a test-profile fit of USBC11_M0_CN, "
+                "after the correction of the Apgar scores. All numeric features "
+                "stay. Unlike USBC11_M1, this keeps `rf_pdiab` and `wic`. The "
+                "importances came from an enriched sample without sampling "
+                "weights, so they do not estimate the loss on the full "
+                "validation set. Their negative values do not show that a "
+                "feature harms the model."
             ),
             features_removed=_M1_CN_FEATURES_REMOVED,
         ),
     )
     notes = (
-        "Post-apgar-fix USBC11_M1_CN: 20 predictors after the PR #26 "
-        "re-prune (5 numeric + 15 categorical)."
+        "USBC11_M0_CN with 20 predictors (5 numeric and 15 categorical), "
+        "selected after the Apgar correction."
     )

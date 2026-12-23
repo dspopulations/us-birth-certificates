@@ -2,16 +2,22 @@
 
 Fit a LightGBM model for Down syndrome live-birth prediction.
 
-Thin CLI over ``LGBMClassifierPipeline`` in the package. The pipeline
-owns data loading, splitting, training, metrics, permutation, SHAP,
-and artefact saving. This script just resolves configuration from CLI
-flags and profile presets, runs optional Optuna tuning, and invokes the
-pipeline.
+``LGBMClassifierPipeline`` loads and splits the data, trains, scores and saves.
+This script resolves the configuration, runs an optional Optuna search and can
+write the scores to the database.
 
-When Optuna tuning is enabled, the current implementation uses the same
-deterministic stratified split for tuning, early stopping, and reported
-validation metrics. Treat those metrics as tuning-set diagnostics rather
-than as an untouched test-set estimate.
+The data are loaded and split once. Tuning, early stopping and the reported
+validation metrics use the same split, and the same seed selects the same
+births in a later run on the same data. The metrics are tuning diagnostics. Use
+``scripts/evaluate_classifier.py`` to score untouched test rows.
+
+Hyperparameters
+---------------
+``--load-model`` reuses a saved model. Otherwise ``--optimize`` (the default)
+searches for new parameters. With ``--no-optimize`` they come from
+``--prior-best-params``, then from the registered ``--model-id``, then from
+``DEFAULT_PRIOR_BEST_PARAMS``. The outputs record the choice as
+``parameter_source``.
 
 Configuration profiles
 ----------------------
@@ -25,7 +31,7 @@ the library agree on what each name means.
   boost rounds, SHAP on a 5 000-row subsample. Use for pre-PR
   validation.
 - ``reporting``: full run, 2016–2024, 200 Optuna trials, 50 000 boost
-  rounds, full permutation + SHAP. Check validation limits before reporting results.
+  rounds, full permutation + SHAP. A ``--model-id`` supplies its own years.
 
 Individual flags always override profile defaults.
 
@@ -50,95 +56,33 @@ from pathlib import Path
 
 import dse_research_utils.environment.setup as setup
 import dse_research_utils.metadata.packages as package_metadata
-import joblib
 import lightgbm as lgb
 import numpy as np
-import optuna
 import pandas as pd
-from sklearn.model_selection import train_test_split
 
-from dspopulations_us_birth_certificates import PACKAGE_LIST, cli_output, data_utils
-from dspopulations_us_birth_certificates.data_utils import check_identifier
-from dspopulations_us_birth_certificates.file_io import write_text_atomically
+from dspopulations_us_birth_certificates import PACKAGE_LIST, cli_output, tuning
+from dspopulations_us_birth_certificates.data_utils import (
+    check_identifier,
+    required_row,
+)
+from dspopulations_us_birth_certificates.file_io import write_json
 from dspopulations_us_birth_certificates.models import (
     MODELS,
     ModelConfig,
     RunConfig,
 )
-from dspopulations_us_birth_certificates.models.common import RunConfigName
+from dspopulations_us_birth_certificates.models.common import (
+    RunConfigName,
+    prune_features,
+)
 from dspopulations_us_birth_certificates.models.lgbm_pipeline import (
     LGBMClassifierPipeline,
 )
 from dspopulations_us_birth_certificates.paths import resolve_output_root
-from dspopulations_us_birth_certificates.variables import Variables as vars
+from dspopulations_us_birth_certificates.provenance import portable_path
 
-optuna.logging.set_verbosity(optuna.logging.WARNING)
-
-
-DEFAULT_NUMERIC: tuple[str, ...] = (
-    vars.YEAR,
-    vars.DBWT,
-    vars.WTGAIN,
-    vars.BMI,
-    vars.MAGE_C,
-    vars.FAGECOMB,
-)
-
-DEFAULT_CATEGORICAL: tuple[str, ...] = (
-    vars.BFACIL3,
-    vars.SEX,
-    vars.PRECARE,
-    vars.GESTREC10,
-    vars.RF_PDIAB,
-    vars.RF_GDIAB,
-    vars.RF_PHYPE,
-    vars.RF_GHYPE,
-    vars.RF_EHYPE,
-    vars.RF_PPTERM,
-    vars.RF_INFTR,
-    vars.RF_FEDRG,
-    vars.RF_ARTEC,
-    vars.LD_INDL,
-    vars.LD_AUGM,
-    vars.ME_PRES,
-    vars.DMETH_REC,
-    vars.APGAR5,
-    vars.APGAR10,
-    vars.AB_AVEN1,
-    vars.AB_AVEN6,
-    vars.AB_NICU,
-    vars.AB_SURF,
-    vars.AB_ANTI,
-    vars.AB_SEIZ,
-    vars.CA_ANEN,
-    vars.CA_MNSB,
-    vars.CA_CCHD,
-    vars.CA_CDH,
-    vars.CA_OMPH,
-    vars.CA_GAST,
-    vars.CA_LIMB,
-    vars.CA_CLEFT,
-    vars.CA_CLPAL,
-    vars.CA_HYPO,
-    vars.CA_DISOR,
-    vars.MEDUC,
-    vars.MRACEHISP,
-    vars.FEDUC,
-    vars.FRACEHISP,
-    vars.PAY_REC,
-    vars.WIC,
-)
-
-DEFAULT_BASE_PARAMS: dict = {
-    "objective": "binary",
-    "metric": ["average_precision", "binary_logloss"],
-    "boosting_type": "gbdt",
-    "max_bin": 255,
-    "scale_pos_weight": 1,
-    "force_col_wise": True,
-}
-
-DEFAULT_TARGET_VAR = "ca_down_c_p_n"
+# A fit without ``--model-id`` starts from this model's features and settings.
+BASELINE_MODEL_ID = "usbc10_m0"
 
 DEFAULT_PRIOR_BEST_PARAMS: dict = {
     "learning_rate": 0.009461164726049449,
@@ -271,7 +215,10 @@ def parse_args(argv: list[str] | None = None) -> FitConfig:
         "--optimize",
         action=argparse.BooleanOptionalAction,
         default=True,
-        help="Run Optuna search; when disabled, use --prior-best-params.",
+        help=(
+            "Run an Optuna search. When disabled, use --prior-best-params, or "
+            "the parameters registered for --model-id."
+        ),
     )
     p.add_argument(
         "--prior-best-params",
@@ -379,126 +326,58 @@ def parse_args(argv: list[str] | None = None) -> FitConfig:
     )
 
 
-@dataclass(frozen=True)
-class _FeatureSpec:
-    """Target/feature/year-range resolution shared by tuning and model-config building."""
+def _build_model_config(
+    config: FitConfig, params: dict, parameter_source: str
+) -> ModelConfig:
+    """Describe the model to fit, with the source of its hyperparameters.
 
-    target_var: str
-    numeric: tuple[str, ...]
-    categorical: tuple[str, ...]
-    year_range: tuple[int, int]
-    include_unknown: bool
-    confirmed_only: bool
-
-
-def _resolve_feature_spec(config: FitConfig) -> _FeatureSpec:
-    """Resolve target/features/year-range from a ``--model-id`` or CLI ad-hoc args.
-
-    Single source for the model-id-vs-ad-hoc decision that both
-    ``_build_model_config`` and ``_load_xy_for_tuning`` need, so the two
-    can't drift out of sync with each other.
+    ``--model-id`` takes everything except ``params``, the split fraction and
+    the thread count from the registered definition. Without it, the command
+    line chooses the years, the unknown-status rule and dropped features of an
+    ad-hoc variant of the baseline model.
     """
-    if config.model_id is not None:
-        definition = MODELS[config.model_id]
-        return _FeatureSpec(
-            target_var=definition.target_var,
-            numeric=tuple(definition.numeric_features),
-            categorical=tuple(definition.categorical_features),
-            year_range=definition.year_range,
-            include_unknown=definition.include_unknown,
-            confirmed_only=definition.confirmed_only,
+    base = MODELS[config.model_id or BASELINE_MODEL_ID].to_config()
+    if config.model_id is None:
+        dropped = tuple(config.drop_features)
+        base = replace(
+            base,
+            model_id=f"fit_model_{config.profile or 'default'}",
+            numeric_features=prune_features(base.numeric_features, dropped),
+            categorical_features=prune_features(base.categorical_features, dropped),
+            year_range=(config.start_year, config.end_year),
+            include_unknown=config.include_unknown,
+            selection_history=(),
+            shap_scatter_specs=(),
+            notes=f"Run produced by scripts/fit_model.py with profile={config.profile!r}.",
         )
-    # --drop-features is ignored under --model-id (see CLI help), so it only
-    # applies to the ad-hoc feature lists here.
-    return _FeatureSpec(
-        target_var=DEFAULT_TARGET_VAR,
-        numeric=tuple(f for f in DEFAULT_NUMERIC if f not in config.drop_features),
-        categorical=tuple(
-            f for f in DEFAULT_CATEGORICAL if f not in config.drop_features
-        ),
-        year_range=(config.start_year, config.end_year),
-        include_unknown=config.include_unknown,
-        confirmed_only=False,
-    )
-
-
-def _build_model_config(config: FitConfig, params: dict) -> ModelConfig:
-    """Build a ModelConfig from either a named variant or CLI ad-hoc args.
-
-    When ``config.model_id`` is set, the definition from ``MODELS`` provides
-    the base model identity and metadata from ``definition.to_config()``,
-    including ``base_params``, ``selection_history``, ``shap_scatter_specs``,
-    and ``notes`` — fields with no ad-hoc equivalent, so this branch stays
-    separate from ``_resolve_feature_spec``. Tuned ``params`` and the CLI's
-    ``training_split`` / ``num_threads`` still override the definition's
-    training defaults because those are tuning-time knobs, not part of the
-    variant's identity.
-    """
-    if config.model_id is not None:
-        definition = MODELS[config.model_id]
-        base = definition.to_config()
-        train_config = dict(base.train_config)
-        train_config["training_split"] = config.training_split
-        train_config.update(_evaluation_split_metadata(config))
-        if config.num_threads is not None:
-            train_config["num_threads"] = config.num_threads
-        return ModelConfig(
-            model_id=base.model_id,
-            variant_of=base.variant_of,
-            target_var=base.target_var,
-            numeric_features=base.numeric_features,
-            categorical_features=base.categorical_features,
-            base_params=dict(base.base_params),
-            params=dict(params) if params else dict(base.params),
-            train_config=train_config,
-            year_range=base.year_range,
-            include_unknown=base.include_unknown,
-            confirmed_only=base.confirmed_only,
-            selection_history=base.selection_history,
-            shap_scatter_specs=base.shap_scatter_specs,
-            notes=base.notes,
-            predictions_column=base.predictions_column,
-            missing_flag_column=base.missing_flag_column,
-        )
-
-    spec = _resolve_feature_spec(config)
-    train_config: dict = {
+    train_config = {
+        **base.train_config,
         "training_split": config.training_split,
-        "verbosity": 1,
-        "log_period": 10,
+        "parameter_source": parameter_source,
         **_evaluation_split_metadata(config),
     }
     if config.num_threads is not None:
         train_config["num_threads"] = config.num_threads
-    return ModelConfig(
-        model_id=f"fit_model_{config.profile or 'default'}",
-        variant_of=None,
-        target_var=spec.target_var,
-        numeric_features=spec.numeric,
-        categorical_features=spec.categorical,
-        base_params=dict(DEFAULT_BASE_PARAMS),
-        params=dict(params),
-        train_config=train_config,
-        year_range=spec.year_range,
-        include_unknown=spec.include_unknown,
-        selection_history=(),
-        shap_scatter_specs=(),
-        notes=f"Run produced by scripts/fit_model.py with profile={config.profile!r}.",
-    )
+    return replace(base, params=params, train_config=train_config)
 
 
 def _evaluation_split_metadata(config: FitConfig) -> dict[str, object]:
-    """Describe how the train/validation split should be interpreted."""
-    tuning_uses_split = bool(
-        config.select_hyperparameters and config.load_model is None
-    )
-    role = "early_stopping_and_reported_metrics"
-    if tuning_uses_split:
+    """Describe how the validation split was used.
+
+    No run of this script has a validation set that is independent of tuning.
+    Registered and saved parameters come from searches on overlapping births.
+    """
+    tuned_here = config.select_hyperparameters and config.load_model is None
+    if config.load_model is not None:
+        role = "reported_metrics"
+    elif tuned_here:
         role = "optuna_tuning_early_stopping_and_reported_metrics"
+    else:
+        role = "early_stopping_and_reported_metrics"
     return {
         "evaluation_split_role": role,
-        "hyperparameter_tuning_uses_validation_split": tuning_uses_split,
-        "validation_independent_of_hyperparameter_tuning": not tuning_uses_split,
+        "hyperparameter_tuning_uses_validation_split": tuned_here,
+        "validation_independent_of_hyperparameter_tuning": False,
     }
 
 
@@ -516,98 +395,6 @@ def _build_run_config(config: FitConfig) -> RunConfig:
         n_trials=config.optimize_trials,
         shap_mode=shap_mode,
     )
-
-
-def optimize_hyperparameters(
-    X: pd.DataFrame,
-    y: pd.Series,
-    categorical: list[str],
-    model_config: ModelConfig,
-    config: FitConfig,
-) -> dict:
-    """Run an Optuna search against a stratified split. Returns best params."""
-    cli_output.section("Hyperparameter search (Optuna)")
-    cli_output.info(
-        f"Trials=[bold]{config.optimize_trials}[/bold], "
-        f"num_boost_round=[bold]{config.num_boost_round}[/bold], "
-        f"early_stopping_rounds=[bold]{config.early_stopping_rounds}[/bold]"
-    )
-    X_train, X_valid, y_train, y_valid = train_test_split(
-        X,
-        y,
-        test_size=1 - config.training_split,
-        stratify=y,
-        random_state=config.random_seed,
-    )
-    cli_output.print_split_summary(X_train, X_valid, y_train, y_valid)
-    train_data = lgb.Dataset(
-        X_train, label=y_train, categorical_feature=categorical, free_raw_data=False
-    )
-    valid_data = lgb.Dataset(
-        X_valid,
-        label=y_valid,
-        categorical_feature=categorical,
-        reference=train_data,
-        free_raw_data=False,
-    )
-    n_cores = joblib.cpu_count(only_physical_cores=True)
-    base_params: dict = {
-        **model_config.base_params,
-        "seed": config.random_seed,
-        "num_threads": config.num_threads or max(1, n_cores - 2),
-        "verbosity": -1,
-    }
-
-    def objective(trial: optuna.Trial) -> float:
-        trial_params = {
-            "feature_pre_filter": False,
-            "learning_rate": trial.suggest_float(
-                "learning_rate", 0.005, 0.75, log=True
-            ),
-            "num_leaves": trial.suggest_int("num_leaves", 32, 512, log=True),
-            "min_data_in_leaf": trial.suggest_int(
-                "min_data_in_leaf", 500, 10000, log=True
-            ),
-            "min_gain_to_split": trial.suggest_float("min_gain_to_split", 0.0, 1.0),
-            "feature_fraction": trial.suggest_float("feature_fraction", 0.6, 1.0),
-            "bagging_fraction": trial.suggest_float("bagging_fraction", 0.6, 1.0),
-            "bagging_freq": trial.suggest_int("bagging_freq", 1, 10),
-            "lambda_l1": trial.suggest_float("lambda_l1", 1e-8, 10.0, log=True),
-            "lambda_l2": trial.suggest_float("lambda_l2", 1e-8, 10.0, log=True),
-        }
-        params = {**base_params, **trial_params}
-        pruning_cb = optuna.integration.LightGBMPruningCallback(
-            trial, "average_precision"
-        )
-        gbm = lgb.train(
-            params,
-            train_data,
-            num_boost_round=config.num_boost_round,
-            valid_sets=[valid_data],
-            callbacks=[
-                lgb.early_stopping(stopping_rounds=config.early_stopping_rounds),
-                lgb.log_evaluation(period=0),
-                pruning_cb,
-            ],
-        )
-        return gbm.best_score["valid_0"]["average_precision"]
-
-    study = optuna.create_study(
-        direction="maximize",
-        sampler=optuna.samplers.TPESampler(seed=config.random_seed),
-        pruner=optuna.pruners.HyperbandPruner(),
-    )
-    study.optimize(objective, n_trials=config.optimize_trials, show_progress_bar=True)
-    cli_output.section("Tuning complete")
-    cli_output.print_optuna_summary(study)
-    return study.best_params
-
-
-def load_prior_best_params(path: Path | None) -> dict:
-    if path is None:
-        return dict(DEFAULT_PRIOR_BEST_PARAMS)
-    with path.open() as f:
-        return json.load(f)
 
 
 def _recover_loaded_params(model_path: Path) -> dict:
@@ -635,30 +422,6 @@ def _recover_loaded_params(model_path: Path) -> dict:
     return dict(params)
 
 
-def _load_xy_for_tuning(
-    config: FitConfig,
-) -> tuple[pd.DataFrame, pd.Series, list[str]]:
-    """Load the predictors frame once for tuning (outside the pipeline).
-
-    Resolves target/features/year-range via ``_resolve_feature_spec`` so
-    tuning operates on the same data the pipeline will see.
-    """
-    spec = _resolve_feature_spec(config)
-    df = data_utils.load_predictors_data(
-        from_year=spec.year_range[0],
-        to_year=spec.year_range[1],
-        include_unknown=spec.include_unknown,
-        confirmed_only=spec.confirmed_only,
-        db_path=str(config.duckdb_path),
-    )
-    categorical = list(spec.categorical)
-    features = categorical + list(spec.numeric)
-    X = df[features].copy()
-    y = df[spec.target_var].replace({pd.NA: 0, np.nan: 0}).astype(np.int32)
-    X[categorical] = X[categorical].astype("category")
-    return X, y, categorical
-
-
 def write_predictions_to_duckdb(
     df: pd.DataFrame,
     gbm: lgb.Booster,
@@ -669,6 +432,21 @@ def write_predictions_to_duckdb(
     predictions_column: str,
     missing_flag_column: str,
 ) -> None:
+    """Replace one model's scores and selection flags in ``us_births``.
+
+    The flag marks the highest-scoring births without a recorded diagnosis. In
+    each year and month it marks ``ceil(1.5 * recorded)`` births. The 1.5 is an
+    assumption: that certificates record 40% of cases, so 60 are unrecorded for
+    each 40 recorded. The flagged births are a selection by the classifier, not
+    verified missed cases.
+
+    Only births with ``down_ind = 0`` can be flagged. Births with unknown
+    status have no ``down_ind``. Some models train on them as negatives, but
+    they are never flagged.
+
+    The scores and flags are complete before the table changes. One transaction
+    then replaces the old values, so a failure leaves them as they were.
+    """
     import duckdb
 
     check_identifier(predictions_column, "predictions column")
@@ -676,162 +454,166 @@ def write_predictions_to_duckdb(
 
     X_full = df[features].copy()
     X_full[categorical] = X_full[categorical].astype("category")
-    df = df.copy()
-    df[predictions_column] = gbm.predict(X_full, num_iteration=gbm.best_iteration)
-
-    tmp_pred = f"_{predictions_column}_tmp"
-    tmp_flag = "_ds_pred_missing_ids"
-    check_identifier(tmp_pred, "temp prediction column")
+    scores = pd.DataFrame(
+        {
+            "id": df["id"],
+            "score": gbm.predict(X_full, num_iteration=gbm.best_iteration),
+        }
+    )
 
     con = duckdb.connect(str(duckdb_path))
     try:
+        con.register("scores_frame", scores)
+        # Temporary tables are private to this connection and vanish with it.
         con.execute(
-            f"ALTER TABLE us_births ADD COLUMN IF NOT EXISTS "
-            f"{predictions_column} DOUBLE;"
-        )
-        con.execute(
-            f"ALTER TABLE us_births ADD COLUMN IF NOT EXISTS "
-            f"{missing_flag_column} BOOLEAN DEFAULT FALSE"
-        )
-        con.execute(f"UPDATE us_births SET {predictions_column} = NULL")
-        con.execute(f"UPDATE us_births SET {missing_flag_column} = FALSE")
-        con.execute(f"DROP TABLE IF EXISTS {tmp_pred}")
-        con.execute(f"CREATE TABLE {tmp_pred} (id BIGINT, {predictions_column} DOUBLE)")
-        con.execute(
-            f"INSERT INTO {tmp_pred} (id, {predictions_column}) "
-            f"SELECT id, {predictions_column} FROM df"
-        )
-        con.execute(
-            f"""
-            UPDATE us_births b
-            SET {predictions_column} = p.{predictions_column}
-            FROM {tmp_pred} p
-            WHERE b.id = p.id;
+            """
+            CREATE TEMP TABLE new_scores AS
+            SELECT s.id, s.score, b.year, b.dob_mm, b.down_ind
+            FROM scores_frame s JOIN us_births b ON b.id = s.id
             """
         )
-        # Flag likely missing DS cases as ``<missing_flag_column>`` using a
-        # year×month quota of ceil(1.5 × recorded), picking the top
-        # non-recorded births by ``<predictions_column>``. Multiplier 1.5
-        # encodes the ~60% under-reporting rate observed across surveillance
-        # studies (recorded ≈ 40%, missed ≈ 60% → total ≈ recorded + 1.5 ×
-        # recorded = 2.5 × recorded). Downstream analyses can then select
-        # R = down_ind=1, R' = down_ind=1 OR <missing_flag_column>.
-        #
-        # TODO: revisit per-year multipliers calibrated against
-        # surveillance-based live-birth estimates — the 60% rate is close to
-        # constant but varies slightly by year. Uniform 1.5× is a sufficient
-        # v1 approximation.
-        con.execute(f"DROP TABLE IF EXISTS {tmp_flag}")
-        con.execute(
-            f"""
-            CREATE TABLE {tmp_flag} AS
-            WITH year_month_quota AS (
-                SELECT year, dob_mm,
-                       CAST(CEIL(COUNT(*) * 1.5) AS BIGINT) AS n_select
-                FROM us_births
-                WHERE id IN (SELECT id FROM {tmp_pred})
-                  AND down_ind = 1
-                  AND {predictions_column} IS NOT NULL
-                GROUP BY year, dob_mm
-            ),
-            ranked AS (
-                SELECT b.id,
-                       ROW_NUMBER() OVER (
-                           PARTITION BY b.year, b.dob_mm
-                           ORDER BY b.{predictions_column} DESC
-                       ) AS rn,
-                       q.n_select
-                FROM us_births b
-                JOIN year_month_quota q
-                  ON q.year = b.year AND q.dob_mm = b.dob_mm
-                WHERE b.id IN (SELECT id FROM {tmp_pred})
-                  AND b.down_ind = 0
-                  AND b.{predictions_column} IS NOT NULL
+        matched, distinct = required_row(
+            con.execute(
+                "SELECT COUNT(*), COUNT(DISTINCT id) FROM new_scores"
+            ).fetchone()
+        )
+        if not matched == distinct == len(scores):
+            raise ValueError(
+                "Each scored birth must match one row of us_births by id: "
+                f"{len(scores):,} scored, {matched:,} matched, {distinct:,} distinct"
             )
-            SELECT id FROM ranked WHERE rn <= n_select
-            """
-        )
+        # ``id`` settles equal scores, so a rerun flags the same births.
         con.execute(
-            f"""
-            UPDATE us_births b
-            SET {missing_flag_column} = TRUE
-            FROM {tmp_flag} t
-            WHERE b.id = t.id
+            """
+            CREATE TEMP TABLE flagged AS
+            WITH quota AS (
+                SELECT year, dob_mm, CAST(CEIL(COUNT(*) * 1.5) AS BIGINT) AS n_select
+                FROM new_scores
+                WHERE down_ind = 1
+                GROUP BY year, dob_mm
+            )
+            SELECT s.id
+            FROM new_scores s JOIN quota q USING (year, dob_mm)
+            WHERE s.down_ind = 0
+            QUALIFY ROW_NUMBER() OVER (
+                PARTITION BY s.year, s.dob_mm ORDER BY s.score DESC, s.id
+            ) <= q.n_select
             """
         )
-        con.execute(f"DROP TABLE {tmp_flag}")
-        con.execute(f"DROP TABLE IF EXISTS {tmp_pred}")
+
+        con.execute("BEGIN TRANSACTION")
+        try:
+            con.execute(
+                f"ALTER TABLE us_births ADD COLUMN IF NOT EXISTS "
+                f"{predictions_column} DOUBLE"
+            )
+            con.execute(
+                f"ALTER TABLE us_births ADD COLUMN IF NOT EXISTS "
+                f"{missing_flag_column} BOOLEAN DEFAULT FALSE"
+            )
+            # Clear only the rows that need it. Most births are outside the
+            # scored years, and each updated row adds to the transaction.
+            con.execute(
+                f"""
+                UPDATE us_births
+                SET {predictions_column} = NULL, {missing_flag_column} = FALSE
+                WHERE ({predictions_column} IS NOT NULL
+                       OR {missing_flag_column} IS DISTINCT FROM FALSE)
+                  AND id NOT IN (SELECT id FROM new_scores)
+                """
+            )
+            con.execute(
+                f"""
+                UPDATE us_births b
+                SET {predictions_column} = s.score,
+                    {missing_flag_column} = s.id IN (SELECT id FROM flagged)
+                FROM new_scores s
+                WHERE b.id = s.id
+                """
+            )
+            con.execute("COMMIT")
+        except BaseException:
+            con.execute("ROLLBACK")
+            raise
     finally:
         con.close()
 
 
-def _resolve_best_params(config: FitConfig) -> dict:
-    """Resolve the LightGBM hyperparameters to fit with.
+def _starting_params(config: FitConfig) -> tuple[dict, str]:
+    """Return the hyperparameters known before the data are loaded, and their source.
 
-    One of three mutually exclusive paths: reuse a loaded model's own
-    params (``--load-model``), run an Optuna search (``--optimize``, the
-    default), or load a prior ``best_params.json`` (``--no-optimize``).
+    A search in this run starts from an empty dictionary.
     """
     if config.load_model is not None:
-        cli_output.section("Loading saved model")
-        cli_output.info(
-            f"Loading [blue]{config.load_model}[/blue]; skipping tuning + fit."
+        params = _recover_loaded_params(config.load_model)
+        source = (
+            f"loaded model {portable_path(config.load_model)}" if params else "unknown"
         )
-        # Surface the hyperparameters actually used by the loaded booster so
-        # ``best_params.json``, ``config.json``, and the manifest describe the
-        # run faithfully. Prefer a sibling ``best_params.json`` if present
-        # (richer than whatever LightGBM echoes back via booster.params).
-        best_params = _recover_loaded_params(config.load_model)
-        cli_output.print_params("Recovered params", best_params)
-        return best_params
+    elif config.select_hyperparameters:
+        params, source = {}, "Optuna search in this run"
+    elif config.prior_best_params_path is not None:
+        params = json.loads(config.prior_best_params_path.read_text(encoding="utf-8"))
+        source = f"file {portable_path(config.prior_best_params_path)}"
+    elif config.model_id is not None:
+        params = dict(MODELS[config.model_id].params)
+        source = f"registered model {config.model_id}"
+    else:
+        params, source = dict(DEFAULT_PRIOR_BEST_PARAMS), "DEFAULT_PRIOR_BEST_PARAMS"
+    return params, source
 
-    if config.select_hyperparameters:
-        X, y, categorical = _load_xy_for_tuning(config)
-        ad_hoc = _build_model_config(config, params={})
-        return optimize_hyperparameters(X, y, categorical, ad_hoc, config)
 
-    best_params = load_prior_best_params(config.prior_best_params_path)
-    cli_output.section("Using prior best params")
-    cli_output.print_params("Prior best params", best_params)
-    return best_params
+def _resolved_run_config(config: FitConfig, model_config: ModelConfig) -> dict:
+    """The command's settings, with the values that the model really used.
+
+    ``--model-id`` overrides the years, the unknown-status rule and
+    ``--drop-features``, so the command-line values would mislead.
+    """
+    return {
+        **config.__dict__,
+        "output_dir": config.output_dir.resolve(),
+        "start_year": model_config.year_range[0],
+        "end_year": model_config.year_range[1],
+        "include_unknown": model_config.include_unknown,
+        "drop_features": [] if config.model_id else config.drop_features,
+        "target_var": model_config.target_var,
+        "confirmed_only": model_config.confirmed_only,
+        "parameter_source": model_config.train_config["parameter_source"],
+        "params": model_config.params,
+    }
 
 
 def _run_post_fit_steps(
-    pipeline: LGBMClassifierPipeline,
-    config: FitConfig,
-    model_config: ModelConfig,
-    df: pd.DataFrame,
-) -> None:
-    """Metrics, importance, SHAP, artefacts, manifest, report, and optional DuckDB writeback."""
+    pipeline: LGBMClassifierPipeline, config: FitConfig, df: pd.DataFrame
+) -> bool:
+    """Score, explain, save and report the fit, then write predictions if asked.
+
+    Returns ``False`` when a requested report did not render.
+    """
     pipeline.compute_metrics()
     if config.run_permutation:
         pipeline.permutation_importance_analysis()
     pipeline.shap_analysis()
     pipeline.save_artefacts(save_plots=config.save_plots)
     pipeline.write_manifest()
-    pipeline.report(render=config.render)
+    rendered = pipeline.report(render=config.render)
 
-    if not config.write_predictions:
-        return
-    cli_output.section("Write predictions to DuckDB")
-    gbm = pipeline.context.final_model
-    features = list(model_config.categorical_features) + list(
-        model_config.numeric_features
-    )
-    write_predictions_to_duckdb(
-        df,
-        gbm,
-        features,
-        list(model_config.categorical_features),
-        config.duckdb_path,
-        predictions_column=model_config.predictions_column,
-        missing_flag_column=model_config.missing_flag_column,
-    )
-    cli_output.success(
-        f"Wrote predictions to {config.duckdb_path} "
-        f"(columns {model_config.predictions_column}, "
-        f"{model_config.missing_flag_column})"
-    )
+    if config.write_predictions:
+        cli_output.section("Write predictions to DuckDB")
+        model = pipeline.context.config
+        write_predictions_to_duckdb(
+            df,
+            pipeline.context.final_model,
+            [*model.categorical_features, *model.numeric_features],
+            list(model.categorical_features),
+            config.duckdb_path,
+            predictions_column=model.predictions_column,
+            missing_flag_column=model.missing_flag_column,
+        )
+        cli_output.success(
+            f"Wrote predictions to {config.duckdb_path} "
+            f"(columns {model.predictions_column}, {model.missing_flag_column})"
+        )
+    return rendered
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -854,55 +636,50 @@ def main(argv: list[str] | None = None) -> int:
     cli_output.section("Fit configuration")
     cli_output.print_fit_config(config)
 
-    # --load-model regenerates diagnostics from a saved booster rather than
-    # tuning + fitting; see _resolve_best_params for the other two paths
-    # (Optuna search, or a prior best_params.json).
-    best_params = _resolve_best_params(config)
-
-    (config.output_dir / "best_params.json").write_text(
-        json.dumps(best_params, indent=2)
+    params, source = _starting_params(config)
+    pipeline = LGBMClassifierPipeline(
+        config=_build_model_config(config, params, source),
+        run_config=_build_run_config(config),
+        output_dir=config.output_dir,
     )
-
-    model_config = _build_model_config(config, params=best_params)
-    run_config = _build_run_config(config)
+    ctx = pipeline.context
 
     cli_output.section("Resolved model + run configuration")
-    cli_output.print_model_config(model_config)
-    cli_output.print_run_config(run_config)
-
-    pipeline = LGBMClassifierPipeline(
-        config=model_config, run_config=run_config, output_dir=config.output_dir
-    )
+    cli_output.print_model_config(ctx.config)
+    cli_output.print_run_config(ctx.run_config)
+    cli_output.info(f"Hyperparameters: {source}")
 
     df = pipeline.load_data(db_path=str(config.duckdb_path))
     pipeline.prepare_features(df)
+
+    if config.load_model is not None:
+        cli_output.section("Loading saved model")
+        cli_output.info(f"[blue]{config.load_model}[/blue]; skipping tuning and fit")
+        cli_output.warning(
+            "The validation rows were held out from this model only if it was "
+            "fitted with the same data, years, seed and split. Compare the ids "
+            "in predictions_valid.parquet."
+        )
+    elif config.select_hyperparameters:
+        ctx.config.params = dict(tuning.run_study(ctx).best_params)
+
+    write_json(ctx.config.params, config.output_dir / "best_params.json")
+    write_json(
+        _resolved_run_config(config, ctx.config),
+        config.output_dir / "run_config.json",
+        default=str,
+    )
 
     if config.load_model is not None:
         pipeline.load_final_model(config.load_model)
     else:
         pipeline.train_final()
 
-    _run_post_fit_steps(pipeline, config, model_config, df)
-
-    # Persist the full resolved config alongside artefacts for reproducibility.
-    write_text_atomically(
-        config.output_dir / "run_config.json",
-        json.dumps(
-            {
-                **{
-                    k: (str(v) if isinstance(v, Path) else v)
-                    for k, v in config.__dict__.items()
-                },
-                "output_dir": str(config.output_dir.resolve()),
-            },
-            indent=2,
-        ),
-        encoding="utf-8",
-    )
+    rendered = _run_post_fit_steps(pipeline, config, df)
 
     cli_output.section("Done")
     cli_output.success(f"Artefacts in {config.output_dir}")
-    return 0
+    return 0 if rendered else 1
 
 
 if __name__ == "__main__":

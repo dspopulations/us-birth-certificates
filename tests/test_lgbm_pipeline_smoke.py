@@ -1,12 +1,8 @@
 """End-to-end smoke test for ``LGBMClassifierPipeline``.
 
-Runs the pipeline end-to-end against ``synthetic_predictors_frame`` using
-a minimal ad-hoc ``ModelConfig`` and the ``dev`` ``RunConfig`` preset,
-then asserts that the expected artefacts land and that the trained model
-beats the base-rate AP.
-
-The USBC10-variant assertions land in step 5; the manifest assertions in
-step 8.
+Runs the pipeline against ``synthetic_predictors_frame`` with a small
+``ModelConfig`` and the ``dev`` ``RunConfig`` preset. Checks that the artefacts
+exist and that the model beats the base-rate AP.
 """
 
 from __future__ import annotations
@@ -26,6 +22,13 @@ from dspopulations_us_birth_certificates.models.lgbm_pipeline import (
 )
 
 from .conftest import SYNTHETIC_CATEGORICAL, SYNTHETIC_NUMERIC, SYNTHETIC_TARGET
+
+
+@pytest.fixture
+def births(synthetic_predictors_frame: pd.DataFrame) -> pd.DataFrame:
+    """The synthetic predictors with the birth ``id`` that the loader supplies."""
+    ids = np.arange(len(synthetic_predictors_frame)) + 2_024_000_000_001
+    return synthetic_predictors_frame.assign(id=ids)
 
 
 def _smoke_config() -> ModelConfig:
@@ -56,14 +59,10 @@ def _smoke_config() -> ModelConfig:
     )
 
 
-def test_fit_on_synthetic_fixture(
-    synthetic_predictors_frame: pd.DataFrame, tmp_output_dir: Path
-) -> None:
+def test_fit_on_synthetic_fixture(births: pd.DataFrame, tmp_output_dir: Path) -> None:
     """End-to-end pipeline run on the synthetic fixture.
 
-    Skips ``load_data`` (DuckDB not available in CI) by driving individual
-    pipeline methods. ``permutation`` and ``shap`` are skipped to keep the
-    test under a few seconds.
+    Permutation importance and SHAP are left out for speed.
     """
     model_config = _smoke_config()
     # Use dev preset but shrink further for test speed and disable SHAP.
@@ -78,7 +77,7 @@ def test_fit_on_synthetic_fixture(
     pipeline = LGBMClassifierPipeline(
         config=model_config, run_config=run_config, output_dir=tmp_output_dir
     )
-    pipeline.prepare_features(synthetic_predictors_frame)
+    pipeline.prepare_features(births)
     pipeline.train_final()
     pipeline.compute_metrics()
     # Skip permutation_importance_analysis (slow) and shap_analysis (mode=skip).
@@ -112,7 +111,8 @@ def test_fit_on_synthetic_fixture(
     assert metrics["n_valid"] > 0
     assert metrics["n_positive_valid"] > 0
     assert metrics["evaluation_split_role"] == "early_stopping_and_reported_metrics"
-    assert metrics["validation_independent_of_hyperparameter_tuning"] is True
+    # Independence from tuning must be claimed by the caller, never assumed.
+    assert metrics["validation_independent_of_hyperparameter_tuning"] is False
     base_rate = metrics["n_positive_valid"] / metrics["n_valid"]
     # AP should beat the base rate by a comfortable margin given the
     # injected signal (num_age and cat_risk both drive the target).
@@ -128,7 +128,7 @@ def test_fit_on_synthetic_fixture(
 
 
 def test_pipeline_preserves_train_valid_shapes(
-    synthetic_predictors_frame: pd.DataFrame, tmp_output_dir: Path
+    births: pd.DataFrame, tmp_output_dir: Path
 ) -> None:
     """``prepare_features`` produces correctly shaped train/valid splits."""
     model_config = _smoke_config()
@@ -136,12 +136,12 @@ def test_pipeline_preserves_train_valid_shapes(
     pipeline = LGBMClassifierPipeline(
         config=model_config, run_config=run_config, output_dir=tmp_output_dir
     )
-    pipeline.prepare_features(synthetic_predictors_frame)
+    pipeline.prepare_features(births)
 
     ctx = pipeline.context
     assert ctx.X_train is not None
     assert ctx.X_valid is not None
-    n_total = len(synthetic_predictors_frame)
+    n_total = len(births)
     assert len(ctx.X_train) + len(ctx.X_valid) == n_total
     assert list(ctx.X_train.columns) == list(SYNTHETIC_CATEGORICAL) + list(
         SYNTHETIC_NUMERIC
@@ -153,7 +153,7 @@ def test_pipeline_preserves_train_valid_shapes(
 
 
 def test_grouped_permutation_importance_outputs(
-    synthetic_predictors_frame: pd.DataFrame,
+    births: pd.DataFrame,
     tmp_output_dir: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -206,7 +206,7 @@ def test_grouped_permutation_importance_outputs(
     pipeline = LGBMClassifierPipeline(
         config=model_config, run_config=run_config, output_dir=tmp_output_dir
     )
-    pipeline.prepare_features(synthetic_predictors_frame)
+    pipeline.prepare_features(births)
     pipeline.train_final()
     pipeline.compute_metrics()
     pipeline.permutation_importance_analysis()
@@ -225,16 +225,3 @@ def test_grouped_permutation_importance_outputs(
 
     grouped_csv = pd.read_csv(grouped_path)
     assert {"candidate_stage", "interpretation_flag"}.issubset(grouped_csv.columns)
-
-
-def test_cross_validate_not_implemented_in_step4(
-    synthetic_predictors_frame: pd.DataFrame, tmp_output_dir: Path
-) -> None:
-    """``cross_validate`` is a follow-up; step 4 raises explicitly."""
-    pipeline = LGBMClassifierPipeline(
-        config=_smoke_config(),
-        run_config=RunConfig.from_name("dev"),
-        output_dir=tmp_output_dir,
-    )
-    with pytest.raises(NotImplementedError, match="cross_validate"):
-        pipeline.cross_validate()

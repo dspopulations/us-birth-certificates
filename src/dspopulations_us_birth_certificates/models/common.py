@@ -43,7 +43,6 @@ _PRESETS: dict[str, dict[str, Any]] = {
         "n_trials": 10,
         "num_boost_round": 500,
         "early_stopping_rounds": 50,
-        "cv_splits": 3,
         "shap_mode": "skip",
         "shap_subsample_size": None,
     },
@@ -51,7 +50,6 @@ _PRESETS: dict[str, dict[str, Any]] = {
         "n_trials": 50,
         "num_boost_round": 10_000,
         "early_stopping_rounds": 200,
-        "cv_splits": 5,
         "shap_mode": "subsample",
         "shap_subsample_size": 5_000,
     },
@@ -59,7 +57,6 @@ _PRESETS: dict[str, dict[str, Any]] = {
         "n_trials": 200,
         "num_boost_round": 50_000,
         "early_stopping_rounds": 200,
-        "cv_splits": 5,
         "shap_mode": "full",
         "shap_subsample_size": None,
     },
@@ -74,7 +71,6 @@ class RunConfig:
     n_trials: int
     num_boost_round: int
     early_stopping_rounds: int
-    cv_splits: int
     shap_mode: ShapMode
     shap_subsample_size: int | None = None
     random_seed: int = 47
@@ -187,9 +183,8 @@ class ModelConfig:
 class ModelFitContext:
     """Mutable state threaded through pipeline steps.
 
-    Each step reads / writes fields on this object. Large arrays
-    (``shap_values``, per-fold models) are stored on the context but not
-    serialised — pipelines decide when to persist them to ``output_dir``.
+    Each step reads and writes fields on this object. Large arrays stay in
+    memory until the pipeline saves them to ``output_dir``.
     """
 
     config: ModelConfig
@@ -199,8 +194,8 @@ class ModelFitContext:
     y_train: Any = None
     X_valid: Any = None
     y_valid: Any = None
-    fold_models: list[Any] = field(default_factory=list)
-    fold_predictions: list[Any] = field(default_factory=list)
+    # Birth ``id`` of each validation row, in the same order.
+    valid_ids: Any = None
     final_model: Any = None
     best_iteration: int | None = None
     p_valid: Any = None

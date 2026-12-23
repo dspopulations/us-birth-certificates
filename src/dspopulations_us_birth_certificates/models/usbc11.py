@@ -1,39 +1,25 @@
-"""USBC11 model family — clinical + maternal-age feature set only.
+"""USBC11 model family: clinical features and maternal age only.
 
-A diagnostic variant of USBC10 that removes sociodemographic features
-(race/ethnicity, education, payer, paternal age) to probe whether the
-flat race/payer distributions seen in the usbc10 predicted-missing
-pool (see ``docs/analysis/predicted.qmd``) are a training-set artefact
-of selection bias on the ``down_ind`` target rather than a genuine
-signal that under-ascertainment has become demographically neutral.
+This diagnostic variant of USBC10 removes parental sociodemographic features:
+race and ethnicity, education, payer and paternal age. It tests whether the
+distribution of race and payer among the births that USBC10 selects comes from
+who gets a recorded diagnosis, because the training label is a recorded one.
 
-Rationale is documented in ``selection_steps`` below and draws on:
+Recording varies with some of these features:
 
-- Boulet et al. (2011) — conditional-on-DS birth-certificate sensitivity
-  varies systematically with maternal race, education, and hospital
-  characteristics.
-- Egan et al. (2004, 2011) — percentage of expected DS live births
-  reported varies by maternal age, region, education, race.
-- Salemi et al. (2017) — no sensitivity improvement after the 2003 form
-  redesign; the bias is structural.
+- Boulet et al. (2011): the sensitivity of birth certificates varies with
+  maternal race, education and hospital characteristics.
+- Egan et al. (2004, 2011): the reported share of expected live births varies
+  with maternal age, region, education and race.
+- Salemi et al. (2017): sensitivity did not improve after the 2003 certificate.
 
-The experiment: train on the same ``down_ind = 1`` target with the same
-year×month ``ceil(1.5 × recorded)`` quota, but on a feature set that
-excludes variables whose predictive signal routes through the recording
-process rather than through DS biology. The resulting predicted-missing
-cohort's distribution across the held-out sociodemographic variables
-is a less-contaminated estimate of who is being under-ascertained.
+Both families use the same label and the same quota for each year and month.
+A distribution from USBC11 depends less on features tied to recording. It still
+describes births selected by a classifier, not verified missed cases.
 
-``USBC11_M0`` is re-derived from ``USBC10_M0``'s full 48-feature set
-minus the 6 sociodemographic features (see PR #26 and
-``notes/20260422-1132-retune-afterapgar-fix.md``). Earlier versions of
-the class inherited from ``USBC10_M1`` and therefore silently adopted
-its pre-apgar-fix prune; that inheritance is severed here so the USBC11
-family is independent of USBC10_M1's bugged-data prune decisions.
-
-``USBC11_M1`` drops predictors whose permutation importance was below
-the AP-loss < 1e-4 threshold in the post-apgar-fix ``USBC11_M0`` test-
-profile fit.
+``USBC11_M0`` starts from ``USBC10_M0``, so it does not inherit the feature
+selection of ``USBC10_M1``. ``USBC11_M1`` drops features that scored low in
+``USBC11_M0``. ``usbc10.py`` describes the limits of the scores.
 """
 
 from __future__ import annotations
@@ -51,10 +37,9 @@ from dspopulations_us_birth_certificates.models.usbc10 import (
     USBC10_M0,
 )
 
-# Hyperparameters from output/tuning/usbc11_m0_base/best_params.json —
-# Optuna test-profile search on the post-PR-#26 USBC11_M0 42-feature set.
-# Intended as a starting point; the reporting-profile M1 retune replaces
-# these via `_USBC11_M1_PARAMS` on ``USBC11_M1``.
+# From an Optuna search on USBC11_M0 with the test profile. They equal
+# `_USBC10_PARAMS`, because in both searches the best trial was the second
+# random start-up draw of seed 47.
 _USBC11_PARAMS: dict = {
     "learning_rate": 0.01720685773741596,
     "num_leaves": 64,
@@ -67,9 +52,8 @@ _USBC11_PARAMS: dict = {
     "lambda_l2": 1.7978023398871819,
 }
 
-# Hyperparameters from output/tuning/usbc11_m1/best_params.json — Optuna
-# reporting-profile search (200 trials, 50K boost rounds, 9 yr) on the
-# post-PR-#26 USBC11_M1 23-feature set. Re-tune by
+# From an Optuna search on USBC11_M1 with the reporting profile (200 trials,
+# 50,000 boosting rounds, nine years). To repeat it, run
 # `python scripts/tune_model.py usbc11_m1 --profile reporting`.
 _USBC11_M1_PARAMS: dict = {
     "learning_rate": 0.009887010227021193,
@@ -101,13 +85,9 @@ _M0_CATEGORICAL: tuple[str, ...] = prune_features(
 )
 
 
-# Features dropped between USBC11_M0 and USBC11_M1. Re-derived under
-# PR #26's apgar5/apgar10 fix on 2026-04-24 against the post-fix
-# USBC11_M0 test-profile fit (output/fit_model_test/20260424-200531/).
-# 19 categorical features fall below the AP-loss < 1e-4 threshold; no
-# numeric features drop. The apgar5 ~ apgar10 and rf_fedrg ~ rf_artec
-# correlation pairs are both resolved by the importance threshold alone
-# (the weaker side of each pair is already sub-threshold).
+# Features dropped between USBC11_M0 and USBC11_M1 on 2026-04-24. Their
+# permutation loss of average precision was below 1e-4, measured without
+# sampling weights (see ``usbc10.py``).
 _M1_FEATURES_REMOVED: tuple[str, ...] = (
     "rf_pdiab",
     "rf_gdiab",
@@ -135,13 +115,7 @@ _M1_CATEGORICAL: tuple[str, ...] = prune_features(_M0_CATEGORICAL, _M1_FEATURES_
 
 
 class USBC11_M0(USBC10_M0):
-    """Clinical + maternal age only — diagnostic variant of USBC10_M0.
-
-    Inherits from ``USBC10_M0`` (not ``USBC10_M1``) so USBC11 sits on
-    the pre-pruning baseline and its post-apgar-fix M1 prune is decided
-    against the usbc11-specific feature distribution, independent of
-    the USBC10 C+P prune.
-    """
+    """USBC10_M0 without parental sociodemographic features."""
 
     model_id = "usbc11_m0"
     variant_of = "usbc10_m0"
@@ -156,21 +130,15 @@ class USBC11_M0(USBC10_M0):
         SelectionStep(
             step_date=date(2026, 4, 24),
             rationale=(
-                "Remove sociodemographic features (race/ethnicity, education, "
-                "payer) and paternal age from USBC10_M0's 48-feature set. "
-                "Training on down_ind = 1 conflates P(DS | X) with "
-                "P(recorded | DS, X); demographic features are informative "
-                "about recording sensitivity (Boulet 2011; Egan 2011), so "
-                "including them entrenches the selection bias. Clinical "
-                "features are causally downstream of DS and less entangled "
-                "with recording, so a clinical+maternal-age model gives a "
-                "less-contaminated estimate of P(DS | X). The predicted-"
-                "missing cohort's distribution across held-out demographic "
-                "variables is then interpretable as a diagnostic of who is "
-                "being under-ascertained at national scale. Re-derived on "
-                "2026-04-24 from USBC10_M0 directly, severing the earlier "
-                "inheritance from USBC10_M1 so USBC11's prune is independent "
-                "of USBC10's pre-PR-#26 (bugged-apgar) prune decisions."
+                "Remove race and ethnicity, education, payer and paternal age "
+                "from the features of USBC10_M0. The training label is a "
+                "recorded diagnosis, so it mixes the chance of Down syndrome "
+                "with the chance that a certificate records it. Recording "
+                "varies with these features (Boulet et al., 2011; Egan et al., "
+                "2011), so a model that uses them can learn who gets a record. "
+                "Clinical features are less closely tied to recording. The "
+                "removed features then help to describe the births that the "
+                "model selects."
             ),
             features_removed=_SOCIODEMO_FEATURES_REMOVED,
         ),
@@ -198,15 +166,13 @@ class USBC11_M0(USBC10_M0):
         ),
     )
     notes = (
-        "Clinical + maternal age only. Diagnostic companion to usbc10_m1 for "
-        "probing whether flat race/payer distributions in the predicted-"
-        "missing pool reflect genuine demographic neutrality or selection "
-        "bias on the training target."
+        "Clinical features and maternal age only. Comparing it with USBC10 shows "
+        "how far race, education and payer affect which births are selected."
     )
 
 
 class USBC11_M1(USBC11_M0):
-    """``USBC11_M0`` minus 19 predictors with near-zero permutation importance."""
+    """``USBC11_M0`` without the features dropped on 2026-04-24."""
 
     model_id = "usbc11_m1"
     year_range = (2016, 2025)
@@ -218,21 +184,16 @@ class USBC11_M1(USBC11_M0):
         SelectionStep(
             step_date=date(2026, 4, 24),
             rationale=(
-                "Drop 19 categorical predictors whose permutation AP loss was "
-                "below 1e-4 in the post-PR-#26 USBC11_M0 test-profile fit "
-                "(output/fit_model_test/20260424-200531/). apgar10 sits in "
-                "this list both on its 1.63e-5 importance and on its dcor "
-                "0.86 with apgar5 (which stays); rf_artec and rf_fedrg are "
-                "both sub-threshold (5.63e-5 and 2.67e-5) and dcor 0.80, so "
-                "the pair falls out entirely. No numeric features drop — "
-                "mage_c, dbwt, wtgain, bmi, and year all clear the threshold. "
-                "See notes/20260422-1132-retune-afterapgar-fix.md for "
-                "per-feature importances and the correlation-pair analysis."
+                "Drop the categorical features whose permutation loss of average "
+                "precision was below 1e-4 in a test-profile fit of USBC11_M0. "
+                "All numeric features stay. The importances came from an "
+                "enriched sample without sampling weights, so they do not "
+                "estimate the loss on the full validation set."
             ),
             features_removed=_M1_FEATURES_REMOVED,
         ),
     )
     notes = (
-        "Post-apgar-fix USBC11_M1: 23 predictors after the PR #26 re-prune "
-        "(5 numeric + 18 categorical)."
+        "USBC11_M0 with 23 predictors (5 numeric and 18 categorical), selected "
+        "after the Apgar correction."
     )
