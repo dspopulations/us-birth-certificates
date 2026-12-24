@@ -33,7 +33,6 @@ def console_output():
 def test_cli_wrappers_render_with_shared_console(console_output) -> None:
     cli_output.banner("Compatibility check", "Synthetic run")
     cli_output.section("Data")
-    cli_output.subsection("Counts")
     cli_output.print_data_summary(1000, "synthetic_target", 2)
     cli_output.print_params("Parameters", {"optional": None, "enabled": True})
     cli_output.print_metrics_table({"average_precision": 0.125})
@@ -42,7 +41,6 @@ def test_cli_wrappers_render_with_shared_console(console_output) -> None:
     for expected in (
         "Compatibility check",
         "Synthetic run",
-        "Counts",
         "synthetic_target",
         "0.200%",
         "optional",

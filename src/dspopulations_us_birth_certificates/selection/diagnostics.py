@@ -678,7 +678,7 @@ def posterior_predictive_by_stratum(
 
 def age_curve_check(
     idata: xr.DataTree,
-    cells: pd.DataFrame | None = None,  # noqa: ARG001 — reserved for future use
+    cells: pd.DataFrame | None = None,  # Reserved for future use
     *,
     hdi_prob: float = DEFAULT_ETI_PROB,
 ) -> Figure:

@@ -620,11 +620,6 @@ def _close_open_limits(text: str) -> str:
     return "".join(out)
 
 
-_ALL_LIVE_BIRTHS = re.compile(
-    r"^all gestational ages and birth weights?$", re.IGNORECASE
-)
-
-
 def _depths(text: str) -> list[int]:
     """Return the bracket depth before each character."""
     depth = 0

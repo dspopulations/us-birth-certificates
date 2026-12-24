@@ -58,33 +58,6 @@ def _validate_probability(value: float, *, name: str) -> float:
     return value
 
 
-def calibrated_false_positive_rate(
-    *,
-    target_share_among_recorded: float,
-    recorded_count: float,
-    non_ds_exposure: float,
-) -> float:
-    """Convert a target false-coded share among recorded flags to model ``f``.
-
-    ``f`` is a probability per non-DS birth, not a share among recorded flags.
-    The conversion is population-specific because it also depends on the
-    recorded-flag rate in the audited population and era.
-    """
-    target = _validate_probability(
-        target_share_among_recorded, name="target_share_among_recorded"
-    )
-    recorded_count = float(recorded_count)
-    non_ds_exposure = float(non_ds_exposure)
-    if not np.isfinite(recorded_count) or recorded_count < 0.0:
-        raise ValueError("recorded_count must be finite and non-negative")
-    if not np.isfinite(non_ds_exposure) or non_ds_exposure <= 0.0:
-        raise ValueError("non_ds_exposure must be finite and positive")
-    calibrated = target * recorded_count / non_ds_exposure
-    if calibrated >= 1.0:
-        raise ValueError("the requested calibration implies f >= 1")
-    return calibrated
-
-
 def load_exact_age_counts(
     db_path: Path | str,
     *,

@@ -2,8 +2,8 @@
 
 Describe model-based ethnicity contrasts from a saved selection fit.
 
-Reports crude and maternal-age-standardised rates, reduction and recording
-summaries. Standardisation uses a common national age distribution within the
+Reports crude rates, recording, and the crude and maternal-age-standardised
+reduction. Standardisation uses a common national age distribution within the
 fitted model. It does not identify a causal race effect or separate recording
 from prenatal reduction.
 

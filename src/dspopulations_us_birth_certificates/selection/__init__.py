@@ -48,7 +48,6 @@ from dspopulations_us_birth_certificates.selection.core_reporting import (
     render_core_all,
 )
 from dspopulations_us_birth_certificates.selection.data import (
-    DEFAULT_DB_PATH,
     DEFAULT_YEAR_RANGE,
     prepare_cells,
     summarise_cells,
@@ -61,8 +60,6 @@ from dspopulations_us_birth_certificates.selection.io import (
 from dspopulations_us_birth_certificates.selection.model import (
     SPECS,
     build_model,
-    extract_true_counts,
-    posterior_subgroup_rate,
 )
 from dspopulations_us_birth_certificates.selection.priors import (
     AGE_LEVELS,
@@ -93,7 +90,6 @@ __all__ = [
     "AgeModel",
     "CORE_MODEL_REGISTRY",
     "CORE_REDUCTION_MODEL_ID",
-    "DEFAULT_DB_PATH",
     "DEFAULT_YEAR_RANGE",
     "EDU_LEVELS",
     "MODEL_ID",
@@ -121,12 +117,10 @@ __all__ = [
     "core_model_names",
     "core_year_summary",
     "diagnostics",
-    "extract_true_counts",
     "get_core_model_definition",
     "inv_logit",
     "latest_fit_dir",
     "logit",
-    "posterior_subgroup_rate",
     "prepare_cells",
     "prepare_core_age_year_cells",
     "preset_names",

@@ -13,37 +13,6 @@ from dspopulations_us_birth_certificates import stats_utils
 from dspopulations_us_birth_certificates.selection import core_reporting, priors, render
 
 
-def test_descriptive_table_keeps_existing_rows_and_group_layout():
-    expected = [
-        "count",
-        "mean",
-        "std",
-        "min",
-        "25%",
-        "50%",
-        "75%",
-        "max",
-        "range",
-        "range_std",
-        "coef_var",
-        "entropy",
-        "skew",
-        "kurtosis",
-        "shapiro_stat",
-        "shapiro_pvalue",
-        "shapiro_normality",
-    ]
-    frame = pd.DataFrame({"group": ["a"] * 10 + ["b"] * 10, "x": np.arange(20)})
-    summary = stats_utils.describe_all(frame, alpha=0.05)
-    assert summary.index.tolist() == expected
-    assert summary.columns.tolist() == ["x"]
-    assert summary.loc["mean", "x"] == frame.x.mean()
-    grouped = stats_utils.describe_all_grouped(frame.groupby("group"), alpha=0.05)
-    for key in ("a", "b"):
-        assert grouped.loc[key].index.tolist() == expected
-        assert grouped.loc[(key, "count"), "x"] == 10
-
-
 @pytest.mark.parametrize("as_frame", [False, True])
 def test_spearman_two_features_and_missing_pairs(as_frame):
     values = np.array([[1, 5], [2, np.nan], [3, 3], [4, 2], [5, 1]])

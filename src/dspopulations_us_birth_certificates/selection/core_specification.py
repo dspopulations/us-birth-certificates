@@ -108,7 +108,7 @@ class CoreFitSpecification:
         exact = "maternal_age" in cells
         if exact != (self.definition.age_model == "single_year"):
             raise ValueError("cell ages do not match the model definition")
-        model = build_core_reduction_model(
+        return build_core_reduction_model(
             cells,
             self.priors,
             n_year=self.year_range[1] - self.year_range[0] + 1,
@@ -121,5 +121,3 @@ class CoreFitSpecification:
             **{"anchor_" + k: v for k, v in asdict(self.anchor_settings).items()},
             **{"panel_" + k: v for k, v in asdict(self.panel_settings).items()},
         )
-        model.dsp_specification = self.to_config().to_dict()
-        return model

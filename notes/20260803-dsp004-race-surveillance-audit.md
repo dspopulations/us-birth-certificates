@@ -13,7 +13,7 @@
 
 Fit results below predate the [September model fixes](20260905-dsp-code-review-fixes.md). They have not been regenerated for this review. Use them to trace decisions, and refit before citing estimates or intervals.
 
-Status, 23 December 2026: the [December refits](20261219-dsp-refits.md) replace the August fits. None of them is specific to race. No person has reviewed them.
+Status, 23 December 2026: the [December refits](20261219-dsp-refits.md) replace the August fits. None of them is specific to race. No person has reviewed them. The audit script, `audit_core_race_surveillance.py`, accepted only the August fits, so it was removed on 23 December 2026. Git history holds it. To see it, run `git show 4e85b9f:scripts/audit_core_race_surveillance.py`.
 
 The initial audit compared model race allocations with surveillance rows treated as annual estimates. The workbook audit showed that those rows describe centred five-year windows. The earlier annual contrasts, failure labels and proposed thresholds are superseded and have been removed.
 

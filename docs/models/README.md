@@ -122,9 +122,11 @@ This reproduces the historical specification's settings with the current code, n
 
 ## Race calibration remains unresolved
 
-`scripts/audit_core_race_surveillance.py` compares race-specific surveillance windows with the saved DSP004 fit of 2016–2024. One window has every year in the fit. It is centred on 2018. The window centred on 2016 needs years before the fit starts. The source pools numerator and denominator counts across each window; an equal-year mean of rates is not the same quantity.
+An audit in August 2026 compared race-specific surveillance windows with the DSP004 fit of 2016–2024. One window has every year in the fit. It is centred on 2018. The window centred on 2016 needs years before the fit starts. The source pools numerator and denominator counts across each window; an equal-year mean of rates is not the same quantity.
 
-Category mapping, denominator differences, source covariance and overlap with national evidence remain unresolved. The script writes `calibration_eligible=false` for every window. Its comparisons do not establish temporal replication or authorise a race-specific calibration. See the [audit note](../../notes/20260803-dsp004-race-surveillance-audit.md).
+Category mapping, denominator differences, source covariance and overlap with national evidence remain unresolved. The audit marked every window as unsuitable for calibration. Its comparisons do not establish temporal replication or authorise a race-specific calibration. See the [audit note](../../notes/20260803-dsp004-race-surveillance-audit.md).
+
+The repository no longer holds the audit script, because it accepted only the August 2026 fits. For a later fit, write a new audit that reads the fit's `validation.json`. First agree the window, case definition, race groups and birth denominators.
 
 ## State ratio model
 

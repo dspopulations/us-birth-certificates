@@ -137,7 +137,7 @@ The probability and weight columns are statistical inputs, not NCHS diagnostic l
 
 The reduction series appears numerically consistent with `1 - surveillance_prevalence / age_expected_prevalence` in the grounded years. This is a reconstruction, not a documented original derivation. Changing the age-risk curve without revisiting that denominator can make the inputs inconsistent. The [source workbook note](../notes/20260803-degraaf-surveillance-workbook-extraction.md) explains the separate surveillance anchor used by DSP007–DSP010.
 
-A further extraction, `us-births-degraaf-prevalence-recording-2000-2024.csv`, is not an import reference table and is no longer published. It distinguishes raw surveillance prevalence from regression-filled estimates that reuse certificate counts. Set beside other tables, those counts gave small ones. `scripts/audit_core_race_surveillance.py` needs a local copy in `data/unpublished/`, which Git ignores. See the [corrected extraction note](../notes/20260628-degraaf-corrected-prevalence-extraction.md).
+A further extraction, `us-births-degraaf-prevalence-recording-2000-2024.csv`, is not an import reference table and is no longer published. It distinguishes raw surveillance prevalence from regression-filled estimates that reuse certificate counts. Set beside other tables, those counts gave small ones. No current script reads it. See the [corrected extraction note](../notes/20260628-degraaf-corrected-prevalence-extraction.md).
 
 Published state and national surveillance tables are built separately into `data/surveillance/` by `scripts/build_surveillance_database.py`. They are not import inputs. See the [surveillance data guide](surveillance-data.md).
 
@@ -156,8 +156,14 @@ The saved SAS baseline contains 59 rows with no year and partially populated sou
 
 ## Side outputs
 
-`uv run python scripts/make_all.py` exports `data/us_births_all.parquet` from the combined CDC candidate for 2014–2024. Despite its name, it is a modelling subset, not the core pipeline.
+Parquet and SPSS files are optional exports. The import does not need them. They hold individual records, so the natality data restrictions apply.
 
-`uv run python scripts/export_spss.py` exports 2014–2022 annual files and `us_births_all.parquet` to SPSS and ZIP files. It keeps the `.sav` files. It refuses to overwrite an existing ZIP, and it checks this before it writes either file. These record-level outputs retain the natality data restrictions.
+```bash
+uv run python scripts/export_natality.py --years 2014-2024 --annual-dir data
+uv run python scripts/export_natality.py --years 2014-2024 --output data/us_births_all.parquet
+uv run python scripts/export_spss.py
+```
 
-Use `scripts/export_natality.py --years 2014-2024 --annual-dir data` for optional annual exports. Add `--overwrite` only when replacing an existing export is intended. Parquet is not an import dependency.
+The first two commands read the combined CDC candidate. Add `--overwrite` only to replace an existing export. Despite its name, `us_births_all.parquet` holds 2014–2024 only.
+
+The third command writes SPSS and ZIP files from the 2014–2022 annual files and `us_births_all.parquet`, so export those first. It keeps the `.sav` files. It refuses to overwrite an existing ZIP, and it checks this before it writes either file.

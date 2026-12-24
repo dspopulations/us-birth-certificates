@@ -41,12 +41,15 @@ The fitting commands (`fit_model.py`, `fit_selection_model.py`, `fit_core_reduct
 | `check_state_ratio_heldout.py` | `state_ratio/heldout/<timestamp>/` |
 | `fit_state_ratio_scenarios.py` | `state_ratio/scenarios/<timestamp>/` |
 | `check_state_ratio_calibration.py` | `state_ratio/calibration/<timestamp>/` |
+| `evaluate_classifier.py` | `nested_classifier/<label>/<timestamp>/` |
+| `run_selection_sensitivity.py` | `selection_sensitivity/<timestamp>/` |
+| `derive_recording_rates.py` | `recording_rates/` |
+| `compare_study_area_recording.py` | `study_area_recording/<timestamp>/` |
 | `run_all_selection_variants.py` | Selection runs as above, with logs in `selection/_run_logs/` |
 | `run_dsp009_drift_scenarios.py` | `selection_core_reduction/drift_scenarios/<timestamp>/` |
 | `run_dsp_sensitivities.py` | `selection_core_reduction/sensitivity_grids/<timestamp>/` |
 | `compare_core_reduction_models.py` | `selection_core_reduction/comparisons/<baseline>-vs-<extension>/<timestamp>/` |
 | `compare_core_reduction_sensitivities.py` | `selection_core_reduction/sensitivities/<model_id>/<timestamp>/` |
-| `audit_core_race_surveillance.py` | `selection_core_reduction/audits/DSP004-race-surveillance/<timestamp>/` |
 | `audit_core_reduction_assumptions.py` | `core_reduction_assumption_audit/<timestamp>/` |
 | `audit_anchored_chain_health.py` | `anchored_chain_audit/<timestamp>/` |
 | `selection_yearly.py`, `year_trends.py`, `year_standardised.py`, `year_age_interaction.py`, `previous_model_yearly.py`, `totals_triangulation.py`, `summary_figures.py`, `cooccurring_class_prior.py`, `model_dag_figure.py` | `figures/` |
@@ -104,6 +107,14 @@ uv run python scripts/fit_core_reduction_model.py --help
 
 The [model inventory](models/README.md#sampler-settings) gives the sampler settings that passed for each model. DSP007–DSP010 require the extracted surveillance anchor. DSP010 also requires the anomaly panel and its condition table. See the [source extraction note](../notes/20260803-degraaf-surveillance-workbook-extraction.md) and [panel note](../notes/20260804-dsp010-anomaly-panel-recording-factor.md) for source requirements.
 
+Three scripts prepare or check these inputs:
+
+- `extract_degraaf_surveillance.py` writes the surveillance anchor to `output/degraaf_surveillance/`. It needs a workbook that this repository does not hold.
+- `extract_surveillance_anomaly_trends.py` fits the Texas trends for the DSP010 condition table. It needs the registry workbook named in the script. It also replaces two tracked CSV files in `data/`, unless you pass `--no-install`.
+- `audit_certificate_revision_era.py` compares the recorded Down syndrome item across certificate versions for 1989–2024. It needs the anchor, and it writes four tables to `output/certificate_revision_audit/`.
+
+`DSPOP_OUTPUT_ROOT` does not move these three folders. Use `--output-root` instead.
+
 Core runs write to `output/selection_core_reduction/<model_id>/<timestamp>/`. Inspect `validation.json`, `manifest.json`, the saved configuration and predictive checks before using estimates. An 89% interval on an expected count does not describe all uncertainty in the unknown realised count. Old fits without the current provenance and validation remain unvalidated.
 
 `validation.json` also counts the iterations that reached the sampler's maximum tree depth. The sampler ends each trajectory when it starts to turn back. A trajectory that reaches the depth limit ends before that, so sampling is less efficient. The count gives a warning, not a failure. `max_treedepth_source` names the sample statistic counted: `reached_max_treedepth` from the PyMC sampler or `maxdepth_reached` from nutpie. Without either flag, the count uses `n_steps` and the limit nutpie records in `max_treedepth`. An iteration counts when its steps reach `2**max_treedepth - 1`. That count is an upper bound, because it also includes trajectories that turned back in their last doubling.
@@ -147,6 +158,16 @@ uv run python scripts/run_selection_sensitivity.py
 ```
 
 The fit command writes `validation.json` and exits with status 2 when the numerical checks fail. The fit is kept.
+
+Three scripts read a saved fit. The first two print tables and use the latest variant C fit unless you name another:
+
+```bash
+uv run python scripts/selection_coefficients.py
+uv run python scripts/demographics_by_ethnicity.py
+uv run python scripts/render_selection_diagnostics.py --fit-dir output/selection/C/full/<timestamp>
+```
+
+`selection_coefficients.py` sets each demographic coefficient beside its prior. `demographics_by_ethnicity.py` gives rates, reduction and recording by maternal race and Hispanic origin. It gives the reduction before and after adjustment for maternal age. `render_selection_diagnostics.py` draws the diagnostic figures and tables again. All three depend on the fit's priors.
 
 The sensitivity command fits the full three-stage model against the same recorded counts in every scenario. It changes baseline prevalence, recording, termination or false positives one family at a time. These stress tests are specified in `selection/sensitivity.py`; they are not confidence ranges from external studies. Defaults use four chains with 1,500 tuning and 1,500 retained draws per chain. Results go to `selection_sensitivity/<timestamp>/` under the resolved output root. `--scenarios` selects named cases and `--output-dir` selects an exact new directory.
 

@@ -44,10 +44,6 @@ from typing import TYPE_CHECKING, Literal
 import numpy as np
 import pandas as pd
 
-from dspopulations_us_birth_certificates.intervals import (
-    eti_quantiles,
-    interval_label,
-)
 from dspopulations_us_birth_certificates.selection.priors import (
     N_AGE,
     N_EDU,
@@ -65,7 +61,6 @@ if TYPE_CHECKING:
 Spec = Literal["theta_only", "theta_s", "single_eta", "full"]
 
 SPECS: tuple[Spec, ...] = ("theta_only", "theta_s", "single_eta", "full")
-ETI_LO_Q, ETI_HI_Q = eti_quantiles()
 
 
 def year_slice_for_anchor(start_year: int, n_year: int) -> slice:
@@ -353,74 +348,3 @@ def build_model(
                 )
 
     return model
-
-
-# --------------------------------------------------------------------------- #
-# Posterior extraction helpers                                                #
-# --------------------------------------------------------------------------- #
-
-
-def extract_true_counts(idata, cells: pd.DataFrame) -> pd.DataFrame:
-    """Per-cell posterior mean + project-standard ETI of true DS livebirth counts."""
-    p_ds_lb = idata.posterior["p_ds_lb"]
-    N = cells["N_cell"].to_numpy()
-    true_counts = p_ds_lb * N
-    summary = pd.DataFrame(
-        {
-            "true_count_mean": true_counts.mean(dim=("chain", "draw")).values,
-            "true_count_lo": true_counts.quantile(
-                ETI_LO_Q, dim=("chain", "draw")
-            ).values,
-            "true_count_hi": true_counts.quantile(
-                ETI_HI_Q, dim=("chain", "draw")
-            ).values,
-            "N_cell": N,
-            "R_cell": cells["R_cell"].to_numpy(),
-        }
-    )
-    for col in (
-        "year_idx",
-        "age_idx",
-        "race_idx",
-        "edu_idx",
-        "payer_idx",
-    ):
-        if col in cells.columns:
-            summary[col] = cells[col].to_numpy()
-    return summary
-
-
-def posterior_subgroup_rate(
-    idata,
-    cells: pd.DataFrame,
-    group_col: str,
-    quantity: str = "true_rate",
-) -> pd.DataFrame:
-    """N-weighted posterior rate aggregated by a single subgroup column.
-
-    ``quantity`` is one of ``"true_rate"`` (``theta_LB . eta``) or
-    ``"recorded_rate"`` (``p_recorded``). ``s`` is not retained on
-    the posterior (per-cell, dropped at idata-write time for size),
-    so a sensitivity option is intentionally not offered here.
-    """
-    key = {
-        "true_rate": "p_ds_lb",
-        "recorded_rate": "p_recorded",
-    }[quantity]
-    q = idata.posterior[key]
-    N = cells["N_cell"].to_numpy()
-    groups = cells[group_col].to_numpy()
-    out = []
-    for g in np.unique(groups):
-        mask = groups == g
-        group_rate = (q[:, :, mask] * N[mask]).sum(dim="cell") / N[mask].sum()
-        out.append(
-            {
-                group_col: g,
-                "mean": group_rate.mean().item(),
-                "lo": group_rate.quantile(ETI_LO_Q).item(),
-                "hi": group_rate.quantile(ETI_HI_Q).item(),
-                "interval": interval_label(),
-            }
-        )
-    return pd.DataFrame(out)

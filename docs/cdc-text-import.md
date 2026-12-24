@@ -95,8 +95,8 @@ uv run python scripts/export_natality.py --years 2014-2024 --annual-dir data
 uv run python scripts/export_natality.py --years 2014-2024 --output data/us_births_all.parquet
 ```
 
-Existing files require `--overwrite`. `--database` selects another read-only source. `scripts/make_all.py` keeps its established 2014–2024 output name and now exports from the combined CDC candidate. `scripts/export_spss.py` can consume these optional annual and combined Parquet files. The SPSS reader converts decimal BMI values to numeric values so SPSS does not treat BMI as text. Its pandas/SPSS step still needs memory for a whole input file. Record-level exports remain subject to the NCHS data restrictions.
+Existing files require `--overwrite`. `--database` selects another read-only source. `scripts/export_spss.py` can consume these optional annual and combined Parquet files. The SPSS reader converts decimal BMI values to numeric values so SPSS does not treat BMI as text. Its pandas/SPSS step still needs memory for a whole input file. Record-level exports remain subject to the NCHS data restrictions.
 
 The five external reference tables have no 2025 rows. The [data guide](data-preparation.md#lookup-tables) says which values stay NULL and what that prevents.
 
-The live analysis database was replaced with a copy of the accepted CDC candidate on 6 November 2026. Keep the saved pre-CDC database for historical validation and the accepted candidate for read-only checks. Pass the candidate path explicitly to analysis commands that accept a database path. The [migration record](../plans/2026-11-06-cdc-text-import-migration.md) records the completed import work and remaining reference-data research.
+The live analysis database was replaced with a copy of the accepted CDC candidate on 6 November 2026. Keep the saved pre-CDC database for historical validation and the accepted candidate for read-only checks. Pass the candidate path explicitly to analysis commands that accept a database path. The [historical audit](../notes/20261106-cdc-historical-import-audit.md) records the completed import.
