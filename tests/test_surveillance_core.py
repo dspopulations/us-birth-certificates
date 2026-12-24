@@ -9,6 +9,7 @@ invented numbers, so the tests need no network or cached files.
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 import pandas as pd
@@ -694,6 +695,40 @@ def test_overlapping_database_writes_publish_complete_files(tmp_path, monkeypatc
             [(20,)],
             [(30,)],
         )
+    assert list(tmp_path.iterdir()) == [path]
+
+
+def test_database_publish_retries_a_windows_access_denial(tmp_path, monkeypatch):
+    import duckdb
+
+    from dspopulations_us_birth_certificates.surveillance import build
+
+    class WindowsAccessDenied(PermissionError):
+        winerror = 5
+
+    path = tmp_path / "surveillance.db"
+    replace = os.replace
+    refused = False
+
+    def refuse_first_publish(source, destination):
+        nonlocal refused
+        if Path(destination) == path and not refused:
+            refused = True
+            raise WindowsAccessDenied("Database is briefly in use")
+        replace(source, destination)
+
+    monkeypatch.setattr(os, "replace", refuse_first_publish)
+    build.write_database(
+        path,
+        {
+            "estimates": schema.rows_to_estimates([_row(cases=20)]),
+            "programme_profiles": pd.DataFrame(columns=list(build.PROFILE_COLUMNS)),
+        },
+    )
+
+    assert refused
+    with duckdb.connect(str(path), read_only=True) as db:
+        assert db.execute("SELECT cases FROM state_totals").fetchall() == [(20,)]
     assert list(tmp_path.iterdir()) == [path]
 
 
